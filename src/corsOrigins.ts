@@ -1,6 +1,5 @@
 /**
- * CORS_ORIGIN の解釈（設定値の読み取り。config.ts と同じ層で、src/http/ には依存しない）。カンマ区切りで複数のオリジンを書ける。
- * 未設定・空は '*'（ローカル開発の既定。本番では埋め込み先に限ることを勧める）。
+ * CORS_ORIGIN の解釈。カンマ区切りで複数のオリジンを書ける。未設定・空なら、どのオリジンにも許可しない。
  *
  * ブラウザの Origin ヘッダーは「スキーム://ホスト[:ポート]」の形なので、各値もその形（URL の origin）に
  * そろえる。末尾のスラッシュは黙って取り除き、パス付き・スキームの無い値など、オリジンとして読めない値は
@@ -9,7 +8,7 @@
  */
 export interface CorsOriginSettings {
   origins: string[];
-  /** 設定の誤り。Node は起動時、Workers は isolate ごとに一度だけ表示する */
+  /** 設定の誤り。isolate ごとに一度だけ表示する */
   problems: string[];
 }
 
@@ -18,7 +17,7 @@ export function analyzeCorsOrigins(raw: string | undefined): CorsOriginSettings 
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin !== '');
-  if (values.length === 0) return { origins: ['*'], problems: [] };
+  if (values.length === 0) return { origins: [], problems: [] };
 
   const problems: string[] = [];
   const origins: string[] = [];
@@ -58,13 +57,19 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
 }
 
 /**
- * どのサイトからでも叩ける設定なら、その旨の警告文を返す。他人のサイトに埋め込まれると、
- * 自分の Spotify の枠と LLM の費用（ムード文の生成）を使われる。
+ * 設定のとおりに動いていても、気付きにくい状態を知らせる文。知らせることが無ければ null。
+ * - 空: ほかのサイトに貼った embed.js は「取得できませんでした」としか出せない
+ * - *: 他人のサイトに貼られると、自分の Spotify の枠を使われる
  */
-export function openCorsWarning(origins: string[]): string | null {
-  if (!origins.includes('*')) return null;
-  return (
-    'CORS_ORIGIN が未設定（*）のため、どのサイトからでも API を呼べます。' +
-    '埋め込み先のオリジン（例: https://yoursite.example）に限ってください。カンマ区切りで複数書けます。'
-  );
+export function corsNotice(origins: string[]): string | null {
+  if (origins.length === 0) {
+    return (
+      'CORS_ORIGIN が空なので、ほかのサイトの embed.js からは読めません。' +
+      '貼るサイトのオリジン（例: https://yoursite.example）を設定してください。/embed と /badge.svg は、そのままで使えます。'
+    );
+  }
+  if (origins.includes('*')) {
+    return 'CORS_ORIGIN が * なので、どのサイトからでも API を呼べます。貼るサイトのオリジンに限ることを勧めます。';
+  }
+  return null;
 }

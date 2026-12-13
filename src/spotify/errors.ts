@@ -17,9 +17,7 @@ export class SpotifyApiError extends Error {
   }
 }
 
-function describe(status: number, rawPath: string, body: string): string {
-  // `/artists?ids=...` は50件分のIDが並ぶ。ログに全部出しても読めないので畳む。
-  const path = rawPath.length > 80 ? `${rawPath.slice(0, 80)}…` : rawPath;
+function describe(status: number, path: string, body: string): string {
   const detail = body.trim() ? ` ${body.trim().slice(0, 200)}` : '';
   if (status === 403) {
     return (

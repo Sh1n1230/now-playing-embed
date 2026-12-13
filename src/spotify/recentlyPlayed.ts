@@ -1,14 +1,5 @@
 /**
- * 直近に再生し終えた曲（静的モード専用）。
- *
- * 静的モードは GitHub Actions の実行時点しか見ない。schedule は実測で
- * 数時間おきにしか走らないため、currently-playing だけだと「実行の瞬間に
- * たまたま再生中」でない限り新しい曲を拾えず、カードが何日も前の曲で
- * 固まる。停止中はこれで「最後に聴き終えた曲」を補う。
- *
- * `user-read-recently-played` スコープが必要。v1.3.0 より前に発行した
- * refresh_token には含まれないため、失敗しても例外にせず null を返し、
- * 呼び出し側は従来どおり前回のスナップショットを引き継ぐ。
+ * 直近に再生し終えた曲。`user-read-recently-played` スコープが必要。
  */
 import { readSpotifyJson, spotifyFetch } from './client.js';
 import { isCatalogTrack, toTrackSummary } from './track.js';

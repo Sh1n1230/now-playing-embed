@@ -1,13 +1,11 @@
-/**
- * カード描画のデザイントークン。SVG と iframe用HTML で共有する。
- */
+/** カードの色とフォント。public/embed.js も同じ値を持つ（一致は spec で確かめている）。 */
 
 export interface Theme {
   bg: string;
   fg: string;
-  /** 曲名など、ムード文より一段落とす情報 */
+  /** 枠（placeholder）の上の文字 */
   sub: string;
-  /** アーティスト名・補助ラベル */
+  /** アーティスト名・見出し */
   muted: string;
   accent: string;
   border: string;
@@ -59,22 +57,6 @@ export function resolvePageTheme(name: string | undefined): PageThemeName {
 export const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', 'Segoe UI', 'Yu Gothic UI', sans-serif";
 
-/**
- * 表示は日本語向けなので日本時間に固定する。実行環境のローカル時刻に任せると、
- * UTC で動く GitHub Actions では 0〜9 時（JST）の生成が前日の日付になる。
- */
-const DATE_FORMAT_JST = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Tokyo',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-/** SVGのタイトル等に使う日付表記（YYYY-MM-DD、日本時間）。 */
-export function formatDateJa(date: Date): string {
-  return DATE_FORMAT_JST.format(date);
-}
-
 const DATETIME_FORMAT_JST = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Tokyo',
   year: 'numeric',
@@ -86,13 +68,8 @@ const DATETIME_FORMAT_JST = new Intl.DateTimeFormat('en-US', {
 });
 
 /**
- * 「10/16 21:04」のような日時（日本時間）。静的モードの「最後に聴いた」時刻に使う。
- * 静的な生成物は数時間おきにしか作り直されないので、生成時刻を基準にした
- * 「約1時間前」を焼き込むと、閲覧時には実際より新しく見えてしまう。
- *
- * 年は、基準の時刻（now。生成した時刻）と違うときだけ付ける（「2025/10/16 21:04」）。静的モードは停止中も
- * 前回の曲を引き継ぐので、何か月も前の曲が残ることがあり、年が無いと今年の日付に見える。
- * タイムゾーンは付けない: 表示は日本語向けで日本時間に固定している（docs/static-mode.md にも書いている）。
+ * 「10/16 21:04」のような日時（日本時間）。年は now と違うときだけ付ける（「2025/10/16 21:04」）。
+ * 付けないと、何か月も前の日時が今年の日付に見える。
  */
 export function formatDateTimeJa(date: Date, now: Date = new Date()): string {
   const partsOf = (value: Date) => DATETIME_FORMAT_JST.formatToParts(value);

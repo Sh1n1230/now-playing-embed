@@ -1,11 +1,5 @@
-import { VERSION } from '../version.js';
-
-/**
- * 外部（Spotify・LLM・ジャケ写の CDN）への fetch に付ける User-Agent。
- * 相手側のログで、どのアプリのどの版からの呼び出しかを切り分けられるようにする。
- * Node（undici）でも Workers でも、fetch の headers で指定できる。
- */
-export const USER_AGENT = `spotify-embedded/${VERSION} (+https://github.com/Sh1n1230/SpotifyEmbedded)`;
+/** 外部（Spotify とジャケットの CDN）への fetch に付ける User-Agent。相手側のログで、どのアプリかを切り分けられるようにする。 */
+export const USER_AGENT = 'now-playing-embed (+https://github.com/Sh1n1230/now-playing-embed)';
 
 /** init の headers に User-Agent を足す（呼び出し側が指定していればそれを残す）。 */
 export function withUserAgent(headers?: HeadersInit): Headers {

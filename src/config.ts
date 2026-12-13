@@ -1,70 +1,73 @@
-import { requireAuthValue } from './authStore.js';
+/**
+ * 設定の読み取り。値はすべて環境変数から読む（Workers では nodejs_compat が Secrets と vars を process.env に入れる）。
+ *
+ * import した時点では読まず、使うときに読む。Workers の環境変数はリクエスト時に解決され、
+ * setup（src/cli/setup.ts）は設定がまだ無い状態で動くため。
+ */
 import { parseCorsOrigins } from './corsOrigins.js';
 
-/** ポートの既定値 */
-const DEFAULT_PORT = 3000;
-/** TCP のポート番号の上限 */
-const MAX_PORT = 65535;
-
-/** PORT を読む。1〜65535 の整数でなければ、何が悪いかを示して throw する（3000abc を 3000 として読まない）。 */
-export function parsePort(value: string | undefined): number {
-  if (value === undefined || value === '') return DEFAULT_PORT;
-  const port = /^\d+$/.test(value) ? Number(value) : NaN;
-  if (!Number.isInteger(port) || port < 1 || port > MAX_PORT) {
-    throw new Error(`PORT は 1〜${MAX_PORT} の整数で指定してください（今の値: ${value}）`);
-  }
-  return port;
-}
+/** これが無いと何も取得できない環境変数。setup が .dev.vars に書くのもこの3つだけ。 */
+export const REQUIRED_ENV = ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SPOTIFY_REFRESH_TOKEN'] as const;
+export type RequiredEnv = (typeof REQUIRED_ENV)[number];
 
 /**
- * 秘匿値は getter による遅延評価にしている。
- *
- * import した瞬間に必須チェックが走ると、まだ設定が存在しない状態で
- * 実行される `npm run setup` がモジュールの読み込みだけで落ちる。
- * 実際に値を使う時点で初めて解決し、未設定なら次の操作を案内する。
- *
- * 解決順は authStore が持つ（環境変数 → data/auth.json）。環境変数が
- * 最優先なので、.env だけで運用している既存の構成は挙動が変わらない。
+ * 必須の設定が無い。コードの不具合ではなく運用者が直す設定の欠落なので、500 ではなく 503 で返す
+ * （環境変数名は公開エンドポイントには出さず、ログにだけ出す）。
  */
+export class MissingConfigError extends Error {
+  constructor(names: readonly string[]) {
+    super(
+      `${names.join(', ')} が設定されていません。\`npm run setup\` を実行し、` +
+        'デプロイ先には `npx wrangler secret bulk .dev.vars` で登録してください。'
+    );
+    this.name = 'MissingConfigError';
+  }
+}
+
+const warnedInnerWhitespace = new Set<string>();
+
+/**
+ * 環境変数の値。前後の空白・改行を取り除き、空なら未設定（undefined）とする。
+ *
+ * 改行付きでパイプした値や、ダッシュボードに行末ごと貼り付けた値は末尾に改行が付く。そのままだと
+ * Basic 認証の値がずれて Spotify は invalid_client を返し、値そのものは正しいので原因にたどり着けない。
+ * 前後を除いても空白・制御文字が残る値は、貼り付けの誤りの可能性が高いので、値を出さずに一度だけ知らせる。
+ */
+export function readEnv(name: RequiredEnv): string | undefined {
+  const cleaned = process.env[name]?.trim();
+  if (!cleaned) return undefined;
+  if (/[\s\p{Cc}]/u.test(cleaned) && !warnedInnerWhitespace.has(name)) {
+    warnedInnerWhitespace.add(name);
+    console.warn(`[config] ${name} に空白か制御文字が含まれています。貼り付けた値を確かめてください。`);
+  }
+  return cleaned;
+}
+
+function requireEnv(name: RequiredEnv): string {
+  const value = readEnv(name);
+  if (!value) throw new MissingConfigError([name]);
+  return value;
+}
+
+/** 必須項目のうち未設定のもの。空配列なら動作できる。 */
+export function missingEnv(): RequiredEnv[] {
+  return REQUIRED_ENV.filter((name) => readEnv(name) === undefined);
+}
+
 export const config = {
   spotify: {
     get clientId(): string {
-      return requireAuthValue('spotifyClientId');
+      return requireEnv('SPOTIFY_CLIENT_ID');
     },
     get clientSecret(): string {
-      return requireAuthValue('spotifyClientSecret');
+      return requireEnv('SPOTIFY_CLIENT_SECRET');
     },
     get refreshToken(): string {
-      return requireAuthValue('spotifyRefreshToken');
-    },
-    /** npm run setup の一時サーバーが受ける Redirect URI。未設定なら PORT から組み立てる。Dashboard の登録値と一致させること */
-    get redirectUri(): string {
-      return (
-        process.env['SPOTIFY_REDIRECT_URI'] ||
-        `http://127.0.0.1:${parsePort(process.env['PORT'])}/auth/callback`
-      );
+      return requireEnv('SPOTIFY_REFRESH_TOKEN');
     },
   },
-  // LLM の設定（送り先・キー・モデル）は src/llm/settings.ts の resolveLlm() が決める
-  server: {
-    get port(): number {
-      return parsePort(process.env['PORT']);
-    },
-    /** 待ち受けるホスト。HOST が無ければすべてのインターフェース。 */
-    get host(): string | undefined {
-      return process.env['HOST']?.trim() || undefined;
-    },
-    /** 許可するオリジン。CORS_ORIGIN はカンマ区切りで複数書ける。未設定なら ['*']。 */
-    get corsOrigins(): string[] {
-      return parseCorsOrigins(process.env['CORS_ORIGIN']);
-    },
-    /**
-     * レート制限のキーに使うクライアントIPのヘッダー（例: fly-client-ip, x-forwarded-for）。
-     * プロキシ配下では接続元が全員プロキシになり1つの枠を共有してしまう。ただし
-     * ヘッダーは偽装できるので、プロキシが必ず上書きする構成でだけ設定すること。
-     */
-    get trustedProxyHeader(): string | null {
-      return process.env['TRUSTED_PROXY_HEADER']?.trim().toLowerCase() || null;
-    },
+  /** 他サイトの JavaScript に読み取りを許すオリジン。未設定なら空（どこにも許可しない）。 */
+  get corsOrigins(): string[] {
+    return parseCorsOrigins(process.env['CORS_ORIGIN']);
   },
 };

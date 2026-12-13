@@ -1,9 +1,7 @@
 import { config } from '../config.js';
-import { authValueSource, saveStoredAuth } from '../authStore.js';
 import { SpotifyApiError, SpotifyRateLimitError, parseRetryAfter } from './errors.js';
 import { fetchWithTimeout, readBodyText, SPOTIFY_TIMEOUT_MS } from './timeout.js';
 import { discardBody } from '../util/body.js';
-import { sharesInFlightWork } from '../runtime.js';
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 /** エラーメッセージとログに出す、トークンエンドポイントの短い名前 */
@@ -21,11 +19,8 @@ interface TokenState {
 
 let tokenState: TokenState | null = null;
 
-/** 進行中のトークン更新。同時に来た呼び出しはこれを待つ（更新を並列に送らない）。 */
-let refreshing: Promise<TokenState> | null = null;
-
 /**
- * 更新の応答で Spotify が新しい refresh_token を返したときの値。プロセスの中では
+ * 更新の応答で Spotify が新しい refresh_token を返したときの値。isolate の中では
  * 以降これを使う（古い方が失効していても止まらないように）。
  */
 let rotatedRefreshToken: string | null = null;
@@ -33,15 +28,14 @@ let rotatedRefreshToken: string | null = null;
 /**
  * 設定を直さない限り回復しない認証の失敗（invalid_grant・invalid_client）と、そのときの認証情報。
  * 同じ認証情報のままなら、トークンエンドポイントを呼ばずに同じ失敗を返す（Spotify は invalid_grant の後に
- * 更新を再試行しないよう求めている）。認証情報が変われば（data/auth.json の書き換えなど）また試す。
+ * 更新を再試行しないよう求めている）。認証情報が変わればまた試す。
  * https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
  */
 let rememberedFailure: { credentials: string; reason: SpotifyAuthFailure } | null = null;
 
-/** テスト・CLI の単発実行向け。アクセストークン・進行中の更新・覚えている認証の失敗を捨てる。 */
+/** テスト用。アクセストークンと、覚えている認証の失敗を捨てる。 */
 export function resetAccessToken(): void {
   tokenState = null;
-  refreshing = null;
   rotatedRefreshToken = null;
   rememberedFailure = null;
 }
@@ -170,27 +164,15 @@ async function fetchAccessToken(): Promise<TokenState> {
 
 /**
  * Spotify が refresh_token を入れ替えてきた。古い方がいずれ失効すると、ある日突然
- * invalid_grant で止まるので、保存先に応じて引き継ぐ。
+ * invalid_grant で止まるので、この isolate では新しい方を使い、登録値の更新が必要だと知らせる
+ * （Secrets は Worker から書き換えられない）。値はログに出さない。
  * https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
- *
- * - data/auth.json から読んでいる: そこへ書き戻す（npm run setup と同じ保存先）
- * - 環境変数から読んでいる: こちらからは書き換えられないので、更新が必要だと知らせる。
- *   値はログに出さない
  */
 function adoptRotatedRefreshToken(token: string): void {
   rotatedRefreshToken = token;
-  if (authValueSource('spotifyRefreshToken') === 'file') {
-    try {
-      saveStoredAuth({ spotifyRefreshToken: token });
-      console.warn('[spotify] 新しい refresh_token が発行されたため、data/auth.json を更新しました。');
-      return;
-    } catch (err) {
-      console.warn('[spotify] 新しい refresh_token を保存できませんでした:', err instanceof Error ? err.message : err);
-    }
-  }
   console.warn(
-    '[spotify] Spotify が新しい refresh_token を発行しました。このプロセスでは新しい方を使いますが、' +
-      '登録している SPOTIFY_REFRESH_TOKEN（GitHub Secrets・wrangler secret など）は古いままです。' +
+    '[spotify] Spotify が新しい refresh_token を発行しました。この isolate では新しい方を使いますが、' +
+      '登録している SPOTIFY_REFRESH_TOKEN は古いままです。' +
       '`npm run setup` で取り直して登録し直してください。'
   );
 }
@@ -210,15 +192,7 @@ export async function getAccessToken(forceRefresh = false, staleToken?: string):
     }
     rememberedFailure = null;
   }
-  // Workers では、別のリクエストが作った Promise を待たない（src/runtime.ts）。値（tokenState）だけを共有する
-  if (!sharesInFlightWork()) {
-    tokenState = await fetchAccessToken();
-    return tokenState.accessToken;
-  }
-  // 401 を受けた後の取り直し（forceRefresh）も、進行中の更新があればそれを待つだけでよい
-  refreshing ??= fetchAccessToken().finally(() => {
-    refreshing = null;
-  });
-  tokenState = await refreshing;
+  // 進行中の更新は共有しない（理由は src/cache/index.ts）。共有するのは取得できた値（tokenState）だけ
+  tokenState = await fetchAccessToken();
   return tokenState.accessToken;
 }

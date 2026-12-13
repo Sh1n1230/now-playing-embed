@@ -1,7 +1,6 @@
 import { getAccessToken, SpotifyAuthError } from './auth.js';
 import { fetchWithTimeout, readBodyText, SPOTIFY_TIMEOUT_MS } from './timeout.js';
 import { discardBody } from '../util/body.js';
-
 import { SpotifyApiError, SpotifyRateLimitError, parseRetryAfter } from './errors.js';
 
 export { SpotifyAuthError } from './auth.js';
@@ -33,11 +32,11 @@ export async function readSpotifyJson<T>(res: Response, path: string): Promise<T
 /**
  * Spotify の 429 を受けたら、Retry-After の時刻まで Spotify API を呼ばない（呼び続けると制限が長引くおそれがある）。
  * https://developer.spotify.com/documentation/web-api/concepts/rate-limits
- * トークン更新（accounts.spotify.com）は別のホストなので対象外。Workers では isolate ごとの状態になる。
+ * トークン更新（accounts.spotify.com）は別のホストなので対象外。isolate ごとの状態になる。
  */
 let rateLimitedUntil = 0;
 
-/** テスト・CLI の単発実行向け。覚えている「この時刻までは呼ばない」を捨てる。 */
+/** テスト用。覚えている「この時刻までは呼ばない」を捨てる。 */
 export function resetSpotifyRateLimit(): void {
   rateLimitedUntil = 0;
 }

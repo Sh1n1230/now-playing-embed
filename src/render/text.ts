@@ -27,7 +27,7 @@ export function escapeXml(value: string): string {
 
 /**
  * SVG の id の接尾辞。同じページにインラインで置いた複数の SVG の id が衝突しないよう、内容から決める
- * 短いハッシュ（FNV-1a 32 ビット）。同じ内容なら同じ値になる（静的モードの出力が実行のたびに変わらない）。
+ * 短いハッシュ（FNV-1a 32 ビット）。同じ内容なら同じ値になる。
  */
 export function svgIdSuffix(...parts: string[]): string {
   let hash = 0x811c9dc5;
@@ -224,14 +224,4 @@ function wrapUnbounded(text: string, maxWidthEm: number): string[] {
 
   if (current.trimEnd() !== '') lines.push(current.trimEnd());
   return lines;
-}
-
-/**
- * <script> の中に埋め込む JSON。JSON.stringify は < をエスケープしないので、値に </script> が含まれると
- * そこでスクリプトが閉じてしまう。U+2028・U+2029 は JavaScript の文字列では扱いが古い環境と異なるので一緒に逃がす。
- */
-export function jsonForScript(value: unknown): string {
-  return JSON.stringify(value).replace(/[<\u2028\u2029]/g, (character) =>
-    `\\u${(character.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}`
-  );
 }

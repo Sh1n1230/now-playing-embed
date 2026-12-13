@@ -1,15 +1,9 @@
-/**
- * Authorization Code フローの共通部分。
- * ライブAPIの /auth ルートと CLI の setup の両方から使う。
- */
+/** Authorization Code フローのうち、setup（src/cli/setup.ts）が使う部分。 */
 import { fetchWithTimeout, SPOTIFY_TIMEOUT_MS } from './timeout.js';
 
-// user-read-recently-played は v1.3.0 で追加。それ以前に発行した refresh_token には
-// 含まれないが、静的モードは「取れなければ従来どおり」で動くので再認証は任意。
 export const SCOPES = [
   'user-read-currently-playing',
   'user-read-recently-played',
-  'user-top-read',
 ] as const;
 
 export interface OAuthApp {
@@ -111,7 +105,7 @@ export async function exchangeCodeForTokens(
   } catch {
     throw new Error('トークンの交換の応答を読めませんでした（JSON ではない応答）。時間をおいてもう一度試してください。');
   }
-  // refresh_token が無いと、保存しても以降のトークン更新ができない（静的モードもライブAPIも動かない）
+  // refresh_token が無いと、保存しても以降のトークン更新ができない
   if (typeof data.refresh_token !== 'string' || data.refresh_token === '') {
     throw new Error(
       'トークンの交換の応答に refresh_token がありませんでした。Spotify のアプリの設定（Redirect URI）を確かめて、もう一度試してください。'

@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { MissingConfigError } from '../authStore.js';
+import { MissingConfigError } from '../config.js';
 import {
   SpotifyApiError,
   SpotifyAuthError,
@@ -10,7 +10,7 @@ import {
 } from '../spotify/client.js';
 
 /** /api/now-playing の成功応答の Cache-Control */
-export const LIVE_JSON_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+const LIVE_JSON_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
 
 /** /api/now-playing の成功応答。 */
 export function sendLiveJson(c: Context, data: object): Response {
@@ -21,9 +21,8 @@ export function sendLiveJson(c: Context, data: object): Response {
 }
 
 /**
- * エラー応答の `code`。文（error）は人向けで変わりうるので、利用側はこちらで分岐する。一覧は docs/api.md にもある。
- * /badge.svg・/embed は JSON を返せないので、X-Spotify-Embedded-Error に `rate_limited`（= rate_limited）か
- * `spotify_unavailable`（= それ以外のすべて）を入れる。
+ * エラー応答の `code`。文（error）は人向けで変わりうるので、利用側はこちらで分岐する。
+ * /badge.svg は JSON を返せないので、代わりに X-Now-Playing-Error で示す（src/routes/badge.ts）。
  */
 export type ErrorCode =
   | 'bad_request'

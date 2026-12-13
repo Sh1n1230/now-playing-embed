@@ -1,36 +1,32 @@
 // Cloudflare Workers の設定 — https://developers.cloudflare.com/workers/wrangler/configuration/
 //
-// 秘密情報はここに書かない。`wrangler secret put SPOTIFY_CLIENT_ID` などで設定する
-// （一覧は .dev.vars.example）。
+// 秘密情報（SPOTIFY_*）はここに書かない。`npm run setup` が .dev.vars に書く。
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "spotify-embedded",
+	"name": "now-playing-embed",
 	"main": "src/worker.ts",
 	"compatibility_date": "2026-10-01",
 	// Workers のログのスタックが src/*.ts の行を指すようにする
 	"upload_source_maps": true,
-	// Buffer / node:crypto と、秘密情報を process.env に入れるために必要
+	// Buffer と、Secrets・vars を process.env に入れるために必要
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
+	"vars": {
+		// embed.js を貼るサイトのオリジン。カンマ区切りで複数書ける（例: "https://a.example,https://b.example"）。
+		// 空なら、ほかのサイトの embed.js からは読めない（/embed と /badge.svg は使える）
+		"CORS_ORIGIN": ""
+	},
 	// デモ画面と embed.js。Worker より先に配信される（ヘッダーは public/_headers）
 	"assets": {
 		"directory": "./public"
 	},
-	// ムード文の保存先。KV の namespace ID はアカウントごとに異なるので、id は書かない。
-	// 初回の `wrangler deploy` で Wrangler が namespace を自動作成して MOODS にバインドし、
-	// 2回目以降はデプロイ済みの Worker の MOODS バインディング（同じ namespace）を引き継ぐ。
-	// https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning
-	"kv_namespaces": [
-		{
-			"binding": "MOODS"
-		}
-	],
-	// IPごとに 60 秒あたり 100 リクエストまで（Node 版の src/index.ts も同じ値）
+	// 接続元の IP ごとに 60 秒あたり 100 リクエストまで（src/http/rateLimit.ts の RATE_LIMIT と同じ値）
 	"ratelimits": [
 		{
 			"name": "RATE_LIMITER",
-			"namespace_id": "1001",
+			// 同じアカウントの中で、ほかの Worker と回数を共有しないための番号
+			"namespace_id": "1002",
 			"simple": {
 				"limit": 100,
 				"period": 60
