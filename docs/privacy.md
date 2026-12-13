@@ -1,0 +1,29 @@
+# プライバシー
+
+now-playing-embed は、デプロイした人（運用者）が Spotify で聴いている曲を公開するためのものです。
+
+## 運用者の情報
+
+**Spotify から受け取るもの**: 再生中の曲と、最近再生した曲（`user-read-currently-playing` と `user-read-recently-played`）。パスワードやメールアドレスは受け取りません。
+
+**公開するもの**: 再生中の曲、または最後に聴いた曲の、曲名、アーティスト、ジャケット、Spotify へのリンクと、最後に聴いた時刻。Worker の URL を知っている人は誰でも見られます。
+
+**保存するもの**:
+
+- 曲の情報は、Worker のメモリに最大30秒、ジャケットの画像は最大24時間だけ置きます。データベースやファイルには保存しません。
+- Spotify の認証情報は、運用者の Cloudflare の Secrets と、手元の `.dev.vars` に保存します。
+
+GitHub の README に貼ったカードは、GitHub が画像を一時的に保存することがあります。
+
+## カードを見る人の情報
+
+- Cookie や解析ツールは使いません。
+- 回数の制限のために、接続元の IP アドレスを Cloudflare の機能に渡します。このプロジェクトは IP アドレスを保存しません。
+- Cloudflare は、Worker へのリクエストの記録（Workers Logs）を残します。止めるには、`wrangler.jsonc` の `observability` を `false` にします。
+- サイトに貼ったカード（`embed.js` と `/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。
+
+## 連携をやめる
+
+1. [Spotify のアプリの管理画面](https://www.spotify.com/account/apps/) で、作ったアプリのアクセス権を削除する
+2. `npx wrangler delete` で Worker を消す（登録した Secrets も消えます）
+3. 手元の `.dev.vars` を消す
