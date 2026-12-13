@@ -19,17 +19,21 @@ GitHub の README に貼ったカードは、GitHub が画像を一時的に保�
 
 - Cookie や解析ツールは使いません。
 - 回数の制限のために、接続元の IP アドレスを Cloudflare の機能に渡します。このプロジェクトは IP アドレスを保存しません。
-- Cloudflare は、Worker へのリクエストの記録（Workers Logs）を残します。止めるには、`wrangler.jsonc` の `observability` を `false` にします。
+- Cloudflare は、Worker へのリクエストの記録（Workers Logs）を残します。止めるには、`cloudflare.config.ts` の `observability` の `enabled` を `false` にします。
 - サイトに貼ったカード（`embed.js` と `/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。
 
 ## 公開する前に知っておくこと
 
 - 聴いている時間から、生活のリズムや在宅の様子を推測されることがあります。
 - 見た人が保存した内容は、公開をやめても消せません。
-- Spotify のプライベートセッション中の曲が出ないことは、保証されていません。
+- 確実に隠したいときは、Worker を止めてください。Spotify のプライベートセッション中の曲が出ないことは、保証されていません。
 
 ## 連携をやめる
 
 1. [Spotify のアプリの管理画面](https://www.spotify.com/account/apps/) で、作ったアプリのアクセス権を削除する
-2. `npx wrangler delete` で Worker を消す（登録した Secrets も消えます）
+2. `npx cf workers delete now-playing-embed` で Worker を消す
 3. 手元の `.dev.vars` を消す
+4. Spotify の Dashboard で、作ったアプリを消す
+5. README からカードを外す。GitHub に古い画像が残っていたら、[GitHub の手順](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-anonymized-urls)で消す
+
+使うのをやめたら、すぐに全部消してください（Spotify の規約で決まっています）。

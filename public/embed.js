@@ -41,6 +41,7 @@
     maxWidth: maxWidth
   };
 
+  // accent が青の理由は src/render/theme.ts に書いた。緑には戻さない
   var THEMES = {
     dark: {
       bg: '#0e1013', fg: '#f2f4f7', sub: '#c7cdd6', muted: '#8b95a1',

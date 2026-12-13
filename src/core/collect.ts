@@ -16,7 +16,10 @@ export async function collectNowPlaying(): Promise<NowPlayingResponse> {
   return response;
 }
 
-/** 再生中の曲 → 一時停止中の曲 → 再生履歴の最新の曲、の順に探す。 */
+/**
+ * 再生中の曲 → 一時停止中の曲 → 再生履歴の最新の曲、の順に探す。
+ * 曲以外（ポッドキャストなど）の再生中は「最後に聴いた曲」を時刻つきで出す。再生中の曲とは示さない。
+ */
 async function fetchCurrentOrLast(): Promise<Omit<NowPlayingResponse, 'fetched_at'>> {
   const current = await fetchNowPlaying();
   if (current) {

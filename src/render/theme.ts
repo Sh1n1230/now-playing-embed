@@ -13,7 +13,16 @@ export interface Theme {
   placeholder: string;
 }
 
-/** accent に緑は使わない。Spotify の製品だと誤解される配色を避ける（Developer Policy VI.4）。 */
+/**
+ * accent（「NOW PLAYING」とその横の棒）が青なのは、Spotify の製品だと誤解されないため。
+ *
+ * - Spotify の Developer Policy VI.4 は、自社の製品と誤解される配色を禁じている。以前の #1db954 は
+ *   Spotify のブランドの緑で、公式ロゴと同じカードに並ぶと、とくに紛らわしい。
+ * - 青は緑とはっきり見分けられ、どちらの背景でも小さい文字を読める（コントラスト比は dark 10.2、light 5.2。
+ *   WCAG AA の基準は 4.5）。
+ *
+ * 色を変えるときも、緑には戻さない。public/embed.js にも同じ値がある。
+ */
 export const THEMES = {
   dark: {
     bg: '#0e1013',

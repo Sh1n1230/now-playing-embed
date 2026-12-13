@@ -14,7 +14,7 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 <script src="https://your-worker.example/embed.js" data-theme="auto"></script>
 ```
 
-先に `wrangler.jsonc` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「取得できませんでした」と表示されます。
+先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「取得できませんでした」と表示されます。
 
 | 属性 | 値 | 既定 |
 |---|---|---|
@@ -42,9 +42,11 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 
 ## セットアップ
 
-Node.js 22 以上、Cloudflare のアカウント、Spotify Premium のアカウントが必要です。
+Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカウント、Spotify Premium のアカウントが必要です。
 
-自分の Spotify アプリを作り、自分のアカウントだけを、個人の非商用の用途でつないでください。ほかの人のアカウントをつないで公開しないでください。Spotify の[アクセスの区分](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)も確認してください。
+使う人がそれぞれ自分の Spotify アプリを作り、[Developer Terms](https://developer.spotify.com/terms) と [Developer Policy](https://developer.spotify.com/policy) に同意したうえで、自分の責任で動かします。つなぐのは自分のアカウントだけにし、個人の非商用の用途で使ってください。ほかの人のアカウントをつないで公開しないでください。Spotify の[アクセスの区分](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)も確認してください。
+
+Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効にしてください。Spotify の規約が、開発者のアカウントと管理画面に求めています。
 
 1. [Spotify の Dashboard](https://developer.spotify.com/dashboard) でアプリを作り、Redirect URI に `http://127.0.0.1:8899/callback` を登録する
 2. 認証情報を取る（`.dev.vars` に保存され、Git には入りません）
@@ -54,14 +56,13 @@ Node.js 22 以上、Cloudflare のアカウント、Spotify Premium のアカウ
    npm run setup
    ```
 
-3. デプロイし、認証情報を登録する
+3. デプロイする（`.dev.vars` の認証情報も Cloudflare に登録されます）
 
    ```sh
    npm run deploy
-   npx wrangler secret bulk .dev.vars
    ```
 
-Spotify の承認は6か月で失効します。失効する前に `npm run setup` と `npx wrangler secret bulk .dev.vars` をもう一度実行してください。
+Spotify の承認は6か月で失効します。失効する前に `npm run setup` と `npm run deploy` をもう一度実行してください。
 
 Spotify を呼べる回数は、同じ開発者アカウントのアプリ全体で共有されます。取得した結果は 30 秒使い回し、上限を超えたら Spotify が指定した時間まで呼びません。その間は「取得できませんでした」と表示します。
 
@@ -69,7 +70,19 @@ Spotify を呼べる回数は、同じ開発者アカウントのアプリ全体
 
 この Worker の URL を知っている人は誰でも、再生中の曲か、最後に聴いた曲とその時刻を見られます。詳しくは [プライバシー](docs/privacy.md) を読んでください。
 
-`.dev.vars` の中身（Client Secret や refresh token）は、Issue やスクリーンショットに載せないでください。載せてしまったら、すぐに Spotify の Dashboard で Client Secret を作り直してください。
+`.dev.vars` の中身（Client Secret や refresh token）は、Issue やスクリーンショットに載せないでください。漏れたときは、次の順に対応してください。
+
+1. Spotify の Dashboard で Client Secret を作り直す
+2. [Spotify のアプリの管理画面](https://www.spotify.com/account/apps/) で、作ったアプリのアクセス権を削除する
+3. **24時間以内に** security@spotify.com へ連絡する（規約で決まっています）
+4. `npm run setup` と `npm run deploy` をもう一度実行する
+
+## 表示の決まり
+
+- **Spotify 専用です。** ほかの音楽サービスの曲や歌詞を組み合わせる機能は入れません。
+- **AI は使いません。** 曲の情報を AI に渡すことは、Spotify の規約で禁止されています。
+- **ポッドキャストは表示しません。** 再生中は、最後に聴いた曲を時刻つきで出します。
+- **「NOW PLAYING」は青です。** 緑は Spotify のブランドの色で、使うと Spotify の製品だと誤解されやすくなります。[Developer Policy](https://developer.spotify.com/policy) の VI.4 は、そう誤解される配色を禁じています。そこで、緑とはっきり見分けられ、明るい背景でも暗い背景でも読みやすい青にしました。公式ロゴは決まりどおり白か黒です。
 
 ## 開発
 
