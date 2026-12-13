@@ -110,14 +110,18 @@ function isToken(value: string): boolean {
   return /^[\w.~+/=-]+$/.test(value);
 }
 
-function ask(rl: Interface, query: string, secret: boolean): Promise<string> {
+export function ask(rl: Interface, query: string, secret: boolean): Promise<string> {
   if (!secret) return questionOrFail(rl, query);
 
   // 入力エコーを伏せる。readline の内部 API なので、使えない環境ではそのまま表示される（機能は失われない）
   const target = rl as unknown as { _writeToOutput?: (text: string) => void };
   const original = target._writeToOutput?.bind(rl);
   if (original) {
-    target._writeToOutput = (text) => original(text.includes(query) || text.trim() === '' ? text : '*');
+    // Backspace などのあとは「プロンプト＋入力済みの文字」がまとめて来るので、プロンプト以外を必ず伏せる
+    target._writeToOutput = (text) => {
+      const shown = text.startsWith(query) ? query : '';
+      original(shown + text.slice(shown.length).replace(/[^\r\n]/g, '*'));
+    };
   }
   return questionOrFail(rl, query).finally(() => {
     if (original) target._writeToOutput = original;

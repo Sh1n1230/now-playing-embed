@@ -2,12 +2,39 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createInterface } from 'node:readline';
+import { PassThrough } from 'node:stream';
 import { join } from 'node:path';
 import type { ExecutionContext } from '@cloudflare/workers-types';
 
-import { askSpotifyApp, browserCommand, renewalDate, runOAuthFlow, upsertVarsFile } from '../cli/setup.js';
+import { ask, askSpotifyApp, browserCommand, renewalDate, runOAuthFlow, upsertVarsFile } from '../cli/setup.js';
 import { corsNotice } from '../corsOrigins.js';
 import { givenNothingPlaying, jsonOk, logged, respondTo } from './support.js';
+
+describe('Client Secret の入力', () => {
+  // Backspace や矢印キーのあとは、readline がプロンプトと入力済みの文字をまとめて書き直す
+  it.each([
+    ['そのまま入力', [...'sEcReT'], 'sEcReT'],
+    ['Backspace で直す', [...'sEcReTx', '\x7f'], 'sEcReT'],
+    ['途中に戻って書き足す', [...'sEcRe', '\x1b[D', '\x1b[D', 'X'], 'sEcXRe'],
+  ])('画面に出さない: %s', async (_name, keys, expected) => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    let screen = '';
+    output.on('data', (chunk: Buffer) => (screen += chunk.toString()));
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const rl = createInterface({ input, output, terminal: true });
+
+    const answer = ask(rl, '  Client Secret: ', true);
+    for (const key of keys) input.write(key);
+    input.write('\r');
+
+    expect(await answer).toBe(expected);
+    rl.close();
+    expect(screen).toContain('Client Secret: ');
+    expect(screen.replaceAll('Client Secret: ', '')).not.toMatch(/[sEcRTxX]{2}|[sERTxX]/);
+  });
+});
 
 describe('Worker の入口', () => {
   const request = async (env: object = {}) => {
