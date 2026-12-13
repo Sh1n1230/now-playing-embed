@@ -18,7 +18,7 @@ export class MissingConfigError extends Error {
   constructor(names: readonly string[]) {
     super(
       `${names.join(', ')} が設定されていません。\`npm run setup\` を実行し、` +
-        'デプロイ先には `npx wrangler secret bulk .dev.vars` で登録してください。'
+        'デプロイ先には `npm run deploy` で登録してください。'
     );
     this.name = 'MissingConfigError';
   }

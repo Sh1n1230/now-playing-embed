@@ -38,7 +38,7 @@ describe('/api/now-playing', () => {
   });
 
   it.each([
-    ['広告', () => jsonOk({ is_playing: true, item: null })],
+    ['広告・ポッドキャスト', () => jsonOk({ is_playing: true, item: null })],
     ['ローカルファイル', () => jsonOk({ is_playing: true, item: aLocalFile() })],
     ['本文の無い 200', () => new Response('')],
     ['本文の無い 202', () => new Response('', { status: 202 })],
@@ -350,9 +350,8 @@ describe('レート制限', () => {
     expect(rateLimitKey(address)).toBe(key);
   });
 
-  it('上限は wrangler.jsonc の設定と一致する', () => {
-    const config = readFileSync('wrangler.jsonc', 'utf8');
-    expect(config).toContain(`"limit": ${RATE_LIMIT.limit},`);
-    expect(config).toContain(`"period": ${RATE_LIMIT.windowSeconds}`);
+  it('上限は cloudflare.config.ts の設定と一致する', () => {
+    const config = readFileSync('cloudflare.config.ts', 'utf8');
+    expect(config).toContain(`{ limit: ${RATE_LIMIT.limit}, period: ${RATE_LIMIT.windowSeconds} }`);
   });
 });

@@ -6,10 +6,10 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['.wrangler/'],
+    ignores: ['.cloudflare/', '.wrangler/'],
   },
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'cloudflare.config.ts', 'vite.config.ts'],
     extends: [eslint.configs.recommended, tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {

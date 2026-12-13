@@ -1,5 +1,5 @@
 /**
- * Cloudflare Workers の入口。設定は wrangler.jsonc。
+ * Cloudflare Workers の入口。設定は cloudflare.config.ts。
  *
  * public/ は Static Assets として Worker より先に配信される（ヘッダーは public/_headers）。
  */
@@ -31,7 +31,7 @@ function reportConfig(env: Env): void {
   const missing = missingEnv();
   if (missing.length > 0) console.error('[config]', new MissingConfigError(missing).message);
   if (!env.RATE_LIMITER) {
-    console.warn('[rate-limit] RATE_LIMITER のバインディングが無いため、回数を制限せずに動きます。wrangler.jsonc を確かめてください。');
+    console.warn('[rate-limit] RATE_LIMITER のバインディングが無いため、回数を制限せずに動きます。cloudflare.config.ts を確かめてください。');
   }
   const { origins, problems } = analyzeCorsOrigins(process.env['CORS_ORIGIN']);
   for (const problem of problems) console.warn('[cors]', problem);

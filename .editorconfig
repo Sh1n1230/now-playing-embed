@@ -11,7 +11,3 @@ indent_size = 2
 # Markdown の行末の空白2つは改行の意味を持つ
 [*.md]
 trim_trailing_whitespace = false
-
-# wrangler.jsonc はタブで字下げしている
-[wrangler.jsonc]
-indent_style = tab

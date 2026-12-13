@@ -1,7 +1,7 @@
 /** 接続元ごとのレート制限。数えるのは Workers の RATE_LIMITER バインディング。 */
 import type { Context } from 'hono';
 
-/** 接続元ごとに 60 秒あたり 100 リクエスト。wrangler.jsonc の ratelimits と一致することは spec で確かめている。 */
+/** 接続元ごとに 60 秒あたり 100 リクエスト。cloudflare.config.ts の RATE_LIMITER と一致することは spec で確かめている。 */
 export const RATE_LIMIT = { limit: 100, windowSeconds: 60 } as const;
 
 export interface RateLimitDecision {

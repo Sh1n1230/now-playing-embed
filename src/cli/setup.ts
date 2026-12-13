@@ -1,7 +1,7 @@
 /**
  * 対話セットアップ（npm run setup）。Spotify の承認を受けて refresh_token を取り、.dev.vars に保存する。
  *
- * .dev.vars は wrangler dev が読み、デプロイ先への登録（wrangler secret bulk）にも使う。
+ * .dev.vars は npm run dev が読み、npm run deploy がデプロイ先にも登録する。
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -52,9 +52,8 @@ export async function setup(): Promise<void> {
     console.log(`✓ ${VARS_FILE} に保存しました（Git には入りません）`);
     console.log(`  refresh_token は${REFRESH_TOKEN_LIFETIME_MONTHS}か月で失効します。${renewalDate(new Date())} までに、もう一度 npm run setup を実行してください。`);
     console.log('\n次の手順:');
-    console.log('  npm run dev                             手元で動かす');
-    console.log(`  npx wrangler secret bulk ${VARS_FILE}      デプロイ先に登録する（取り直したときも必要）`);
-    console.log('  npm run deploy                          デプロイする\n');
+    console.log('  npm run dev       手元で動かす');
+    console.log('  npm run deploy    認証情報を登録してデプロイする（取り直したときも必要）\n');
   } finally {
     rl.close();
   }
