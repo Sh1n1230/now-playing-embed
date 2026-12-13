@@ -239,6 +239,16 @@ describe('/embed', () => {
   });
 });
 
+describe('/spotify-logo.svg', () => {
+  it('他サイトの embed.js から画像として読める。レート制限では数えない', async () => {
+    const res = await rateLimitedApp().request('/spotify-logo.svg?theme=light');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('image/svg+xml');
+    expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+    expect(await res.text()).toContain('fill="#000"');
+  });
+});
+
 describe('共通のヘッダー', () => {
   it.each(['/api/now-playing', '/badge.svg', '/health', '/unknown'])('%s は iframe に入れられない', async (path) => {
     givenNothingPlaying();

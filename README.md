@@ -78,4 +78,6 @@ npm run typecheck && npm run lint && npm test
 
 [MIT](LICENSE)
 
+Spotify のロゴ（`src/render/spotifyLogo.ts`）は Spotify AB の商標で、MIT ライセンスの対象外です。使うときは Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) に従ってください。
+
 このプロジェクトは Spotify とは関係がなく、Spotify の承認や後援を受けたものではありません。

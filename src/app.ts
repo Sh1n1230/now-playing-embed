@@ -14,6 +14,7 @@ import {
 } from './http/securityHeaders.js';
 import { badgeRoute, unavailableBadge } from './routes/badge.js';
 import { embedRoute } from './routes/embed.js';
+import { logoRoute } from './routes/logo.js';
 import { openRoute, redirectToSpotify } from './routes/open.js';
 
 export function createApp(rateLimiter?: RateLimiter): Hono {
@@ -49,6 +50,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
   // Spotify を呼ばないものは、レート制限の対象にしない
   app.get('/health', (c) => c.json({ status: 'ok' }));
   app.get('/embed', embedRoute);
+  app.get('/spotify-logo.svg', logoRoute);
 
   if (rateLimiter) {
     app.use(async (c, next) => {

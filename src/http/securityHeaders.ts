@@ -22,7 +22,7 @@ const CARD_PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'unsafe-inline'",
-  `img-src ${IMAGE_CSP_SOURCES}`,
+  `img-src 'self' ${IMAGE_CSP_SOURCES}`,
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -38,7 +38,12 @@ export const DEMO_PAGE_CSP = [...CARD_PAGE_CSP, "frame-ancestors 'none'"].join('
  * 他サイトに埋め込まれるためのパス。Cross-Origin-Embedder-Policy: require-corp のサイトは、
  * このヘッダーが無い他オリジンの画像・iframe・スクリプトを読み込まない。
  */
-export const EMBEDDABLE_PATHS: readonly string[] = ['/badge.svg', '/embed', '/api/now-playing'];
+export const EMBEDDABLE_PATHS: readonly string[] = [
+  '/badge.svg',
+  '/embed',
+  '/api/now-playing',
+  '/spotify-logo.svg',
+];
 export const CROSS_ORIGIN_RESOURCE_POLICY = 'cross-origin';
 
 /** embed.js は他人のサイトに貼られるので、修正が届くまでの時間を決めておく。 */

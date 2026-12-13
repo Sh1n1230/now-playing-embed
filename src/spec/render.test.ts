@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
+import { LOGO_HEIGHT, LOGO_WIDTH } from '../render/spotifyLogo.js';
 import { THEMES, formatDateTimeJa } from '../render/theme.js';
 import { ART_300, ART_640, aNowPlaying, aTrack, callsTo, respondTo, respondWith } from './support.js';
 
@@ -51,6 +52,22 @@ describe('SVG のカード', () => {
     expect(root.querySelector('text[font-size="11.5"]')).toBeNull();
   });
 
+  it.each([
+    ['dark', '#fff'],
+    ['light', '#000'],
+  ] as const)('%s のカードには、Spotify のロゴを %s で添える', (theme, color) => {
+    const logo = render({ theme }).root.querySelector('svg');
+    expect(logo?.getAttribute('fill')).toBe(color);
+  });
+
+  it('ロゴは 70px 以上で、曲名が2行でも、上にアイコンの高さの半分以上の余白が空く', () => {
+    expect(LOGO_WIDTH).toBeGreaterThanOrEqual(70);
+    const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: 'とても長い曲名'.repeat(20) }) }) });
+    const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
+    const descent = 11.5 * 0.3;
+    expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+  });
+
   it('ジャケットは切り抜かない（正方形でなくても全体を収める）', () => {
     const { root } = render({ artDataUri: 'data:image/jpeg;base64,AQID' });
     expect(root.querySelector('image')?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
@@ -71,7 +88,7 @@ describe('SVG のカード', () => {
   it('曲が無いとき・取得できないときは、文だけを出す', () => {
     const { root } = render({ nowPlaying: aNowPlaying({ is_playing: false, track: null }) });
     expect(root.textContent).toContain('再生していません');
-    expect(root.querySelector('image, style')).toBeNull();
+    expect(root.querySelector('image, style, svg')).toBeNull();
     expect(renderUnavailableCard('light')).toContain('取得できませんでした');
   });
 });

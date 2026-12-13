@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import { EQ_BARS } from '../render/card.js';
 import { SIZE_PREFIX } from '../render/image.js';
+import { LOGO_WIDTH } from '../render/spotifyLogo.js';
 import { STRINGS } from '../render/strings.js';
 import { FONT_STACK, THEMES } from '../render/theme.js';
 import type { NowPlayingResponse } from '../types/index.js';
@@ -81,7 +82,7 @@ describe('カードの中身', () => {
     expect(card().getAttribute('href')).toBe('https://open.spotify.com/track/track-1');
     expect(card().getAttribute('rel')).toBe('noopener noreferrer');
     expect(card().getAttribute('aria-label')).toBe('再生中: Midnight Drive / Neon District（Spotifyで開く）');
-    expect(shadow().querySelector('img')?.src).toBe(ART_300);
+    expect(shadow().querySelector<HTMLImageElement>('.art')?.src).toBe(ART_300);
   });
 
   it('API の文字列は HTML として解釈せず、https でない URL は使わない', async () => {
@@ -89,7 +90,7 @@ describe('カードの中身', () => {
     givenResponses(aNowPlaying({ track }));
     await embed();
     expect(shadow().querySelector('.track')?.textContent).toBe('<img src=x>');
-    expect(shadow().querySelector('img, a')).toBeNull();
+    expect(shadow().querySelector('.art, a')).toBeNull();
   });
 
   it('アーティストが空なら、行を作らず「曲名 / 」でも終わらせない', async () => {
@@ -111,6 +112,18 @@ describe('カードの中身', () => {
     expect(card().textContent).toContain('2025/8/5 09:04');
     await advance(30 * SECOND);
     expect(card().textContent).toBe('LAST PLAYEDMidnight DriveNeon District');
+  });
+
+  it.each([
+    ['dark', 'dark', null],
+    ['light', 'light', null],
+    ['auto', 'dark', 'light'],
+  ])('曲には Spotify のロゴを、テーマ（%s）の背景に合う色で添える', async (theme, color, lightColor) => {
+    const url = (name: string) => `https://card.example/spotify-logo.svg?theme=${name}`;
+    givenResponses(aNowPlaying());
+    await embed({ theme });
+    expect(shadow().querySelector<HTMLImageElement>('.logo')).toMatchObject({ src: url(color), alt: 'Spotify' });
+    expect(shadow().querySelector('source')?.srcset ?? null).toBe(lightColor && url(lightColor));
   });
 
   it('曲が無ければ「再生していません」を出す', async () => {
@@ -269,6 +282,7 @@ describe('embed.js はビルドを通さないので、サーバー側と同じ�
       for (const color of Object.values(theme)) expect(SOURCE).toContain(`'${color}'`);
     }
     expect(SOURCE).toContain(FONT_STACK);
+    expect(SOURCE).toContain(`.logo { display: block; width: ${LOGO_WIDTH}px;`);
     for (const prefix of Object.values(SIZE_PREFIX)) expect(SOURCE).toContain(prefix);
     EQ_BARS.forEach(({ dur, heights }, i) => {
       const height = Math.max(...heights);

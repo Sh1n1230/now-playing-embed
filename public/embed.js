@@ -152,6 +152,7 @@
       '@keyframes eq2 { 0%, 100% { transform: scaleY(0.462); } 50% { transform: scaleY(1.000); } }',
       '.track { font-size: 17px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }',
       '.artist { font-size: 11.5px; color: var(--np-muted); margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.logo { display: block; width: 80px; margin-top: 14px; }',
       '.idle { font-size: 17px; font-weight: 700; color: var(--np-muted); margin: 0; }',
       '@media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: scaleY(0.667); } }'
     ].join('\n');
@@ -180,6 +181,23 @@
     // API 由来の URL は https のものだけ使う（javascript: などを href に入れない）
     function isHttps(url) {
       return typeof url === 'string' && /^https:\/\//i.test(url);
+    }
+
+    /** Spotify のロゴ。曲の情報には必ず添える。背景が暗ければ白、明るければ黒（auto は閲覧者の設定に合わせる）。 */
+    function renderLogo() {
+      function logoUrl(theme) { return base + '/spotify-logo.svg?theme=' + theme; }
+      var picture = el('picture');
+      if (options.theme === 'auto') {
+        var light = el('source');
+        light.media = '(prefers-color-scheme: light)';
+        light.srcset = logoUrl('light');
+        picture.appendChild(light);
+      }
+      var img = el('img', 'logo');
+      img.src = logoUrl(options.theme === 'light' ? 'light' : 'dark');
+      img.alt = 'Spotify';
+      picture.appendChild(img);
+      return picture;
     }
 
     /** 「9/21 21:04」の形。閲覧者の時刻で出し、年は今年と違うときだけ付ける。日時でなければ空。 */
@@ -247,6 +265,7 @@
       } else {
         body.appendChild(el('p', 'track', track.name));
         if (track.artist) body.appendChild(el('p', 'artist', track.artist));
+        body.appendChild(renderLogo());
       }
 
       card.appendChild(body);

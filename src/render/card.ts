@@ -2,6 +2,7 @@
 import type { NowPlayingResponse, TrackSummary } from '../types/index.js';
 import { THEMES, FONT_STACK, formatDateTimeJa, type Theme, type ThemeName } from './theme.js';
 import { escapeXml, svgIdSuffix, wrapToWidth, truncateToWidth } from './text.js';
+import { LOGO_HEIGHT, renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 
 const WIDTH = 460;
@@ -10,7 +11,7 @@ const PAD = 18;
 const ART_SIZE = 124;
 const TEXT_X = PAD + ART_SIZE + 16;
 const TEXT_WIDTH = WIDTH - TEXT_X - 20;
-const LABEL_Y = 44;
+const LABEL_Y = 28;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
@@ -37,7 +38,8 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: themeName 
     theme,
     `${renderArt(artDataUri, theme, idSuffix)}
     ${label}
-    ${renderTrack(track, theme)}`
+    ${renderTrack(track, theme)}
+    ${renderSpotifyLogo(themeName, `x="${TEXT_X}" y="${(PAD + ART_SIZE - LOGO_HEIGHT).toFixed(2)}"`)}`
   );
 }
 
@@ -52,7 +54,7 @@ function renderMessageCard(label: string, message: string, themeName: ThemeName)
     message,
     theme,
     `${renderLabel(label, PAD, theme.muted)}
-    <text x="${PAD}" y="84" font-size="17" font-weight="700" fill="${theme.muted}">${escapeXml(message)}</text>`
+    <text x="${PAD}" y="${LABEL_Y + 40}" font-size="17" font-weight="700" fill="${theme.muted}">${escapeXml(message)}</text>`
   );
 }
 
@@ -91,18 +93,18 @@ function renderLabel(label: string, x: number, color: string): string {
   return `<text x="${x}" y="${LABEL_Y}" font-size="10" font-weight="600" letter-spacing="1.4" fill="${color}">${escapeXml(label)}</text>`;
 }
 
-/** 曲名（2行まで）とアーティスト。アーティストの位置は曲名の行数に追従させる。 */
+/** 曲名（2行まで）とアーティスト。2行でも、下のロゴとの間に決まりの余白（アイコンの高さの半分）が空く。 */
 function renderTrack(track: TrackSummary, theme: Theme): string {
   const size = 17;
   const lineHeight = 21;
   const lines = wrapToWidth(track.name, TEXT_WIDTH / size, 2);
-  const firstY = LABEL_Y + (lines.length > 1 ? 30 : 40);
+  const firstY = LABEL_Y + 28;
   const parts = lines.map(
     (line, i) =>
       `<text x="${TEXT_X}" y="${firstY + i * lineHeight}" font-size="${size}" font-weight="700" fill="${theme.fg}">${escapeXml(line)}</text>`
   );
   if (track.artist) {
-    const artistY = firstY + (lines.length - 1) * lineHeight + 24;
+    const artistY = firstY + (lines.length - 1) * lineHeight + 22;
     parts.push(
       `<text x="${TEXT_X}" y="${artistY}" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateToWidth(track.artist, TEXT_WIDTH / 11.5))}</text>`
     );
