@@ -14,6 +14,7 @@ import {
 } from './http/securityHeaders.js';
 import { badgeRoute, unavailableBadge } from './routes/badge.js';
 import { embedRoute } from './routes/embed.js';
+import { openRoute, redirectToSpotify } from './routes/open.js';
 
 export function createApp(rateLimiter?: RateLimiter): Hono {
   const app = new Hono();
@@ -59,6 +60,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
 
   app.get('/api/now-playing', async (c) => sendLiveJson(c, await collectNowPlaying()));
   app.get('/badge.svg', badgeRoute);
+  app.get('/open', openRoute);
 
   app.onError(handleError);
   app.notFound((c) => sendError(c, 404, 'not_found', 'Not found'));
@@ -68,5 +70,6 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
 function rateLimited(c: Context, retryAfterSeconds: number): Response {
   c.header('Retry-After', String(retryAfterSeconds));
   if (c.req.path === '/badge.svg') return unavailableBadge(c, 'rate_limited');
+  if (c.req.path === '/open') return redirectToSpotify(c);
   return sendError(c, 429, 'rate_limited', 'Too many requests, please try again later.');
 }

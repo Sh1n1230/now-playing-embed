@@ -18,8 +18,8 @@ interface RecentlyPlayedResponse {
 
 export interface RecentlyPlayedData {
   track: TrackSummary;
-  /** 再生し終えた時刻（ISO 8601） */
-  playedAt: string;
+  /** 再生した時刻（ISO 8601）。Spotify の値が日時として読めなければ null */
+  playedAt: string | null;
 }
 
 export async function fetchRecentlyPlayed(): Promise<RecentlyPlayedData | null> {
@@ -32,7 +32,7 @@ export async function fetchRecentlyPlayed(): Promise<RecentlyPlayedData | null> 
   // 新しい順に並んでいるので、最初のカタログの曲が「最後に聴いた曲」になる。
   for (const item of data?.items ?? []) {
     if (item?.track && isCatalogTrack(item.track)) {
-      return { track: toTrackSummary(item.track), playedAt: item.played_at };
+      return { track: toTrackSummary(item.track), playedAt: Number.isNaN(Date.parse(item.played_at)) ? null : item.played_at };
     }
   }
   return null;

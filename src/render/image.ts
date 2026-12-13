@@ -1,5 +1,5 @@
 /**
- * ジャケ写を data URI に変換する。
+ * ジャケットを data URI に変換する。
  *
  * GitHub の camo プロキシは SVG 内の外部リソース参照（<image href="https://...">）を
  * 描画しない。README に貼れる SVG にするには、画像そのものを base64 で
@@ -8,7 +8,7 @@
 import { withUserAgent } from '../util/userAgent.js';
 import { discardBody } from '../util/body.js';
 
-/** ジャケ写の取得の上限。失敗してもプレースホルダを描くだけなので短めにする。 */
+/** ジャケットの取得の上限。失敗してもプレースホルダを描くだけなので短めにする。 */
 const IMAGE_TIMEOUT_MS = 5_000;
 
 /** これを超える画像は埋め込まない（SVGが肥大化してレンダリングが不安定になる）。 */
@@ -17,7 +17,7 @@ const MAX_IMAGE_BYTES = 512 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 /**
- * Spotify のジャケ写URLはパスのプレフィックスがサイズを表す。
+ * Spotify のジャケットURLはパスのプレフィックスがサイズを表す。
  * 640px / 300px / 64px の3種が返るので、必要なサイズへ差し替える。
  * 未知の形式なら元のURLをそのまま使う。
  */
@@ -43,8 +43,8 @@ export function albumArtAtSize(url: string, size: 640 | 300 | 64): string {
 const MAX_REDIRECTS = 3;
 
 /**
- * ページ（/embed・デモ画面）の CSP の img-src。ジャケ写は Spotify の CDN から読む。
- * トラックのジャケ写は i.scdn.co で配られる（mosaic.scdn.co などの兄弟ホストも *.scdn.co に入る）。
+ * ページ（/embed・デモ画面）の CSP の img-src。ジャケットは Spotify の CDN から読む。
+ * トラックのジャケットは i.scdn.co で配られる（mosaic.scdn.co などの兄弟ホストも *.scdn.co に入る）。
  * Spotify は一部の画像を image-cdn-*.spotifycdn.com でも配るので、表示が欠けないようそちらも許す。
  * SVG に焼き込む側（isAllowedImageUrl）は README に載るものの境界なので、より狭い *.scdn.co だけのまま。
  */

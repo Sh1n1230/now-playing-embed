@@ -62,11 +62,13 @@
   // 固定の文言。src/render/strings.ts と同じ（一致は spec で確かめている）
   var S = {
     nowPlaying: 'NOW PLAYING',
+    lastPlayed: 'LAST PLAYED',
     nothingPlaying: 'NOTHING PLAYING',
     unavailableLabel: 'UNAVAILABLE',
     idle: '再生していません',
     unavailable: '取得できませんでした',
     speechPlaying: '再生中',
+    speechLastPlayed: '最後に再生',
     openInSpotify: '（Spotifyで開く）',
     noArt: 'no art'
   };
@@ -180,10 +182,20 @@
       return typeof url === 'string' && /^https:\/\//i.test(url);
     }
 
+    /** 「9/21 21:04」の形。閲覧者の時刻で出し、年は今年と違うときだけ付ける。日時でなければ空。 */
+    function formatTime(iso) {
+      var date = new Date(iso || NaN);
+      if (isNaN(date.getTime())) return '';
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      var year = date.getFullYear() === new Date().getFullYear() ? '' : date.getFullYear() + '/';
+      return year + (date.getMonth() + 1) + '/' + date.getDate() + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    }
+
     /** data が null なら「取得できませんでした」のカードを描く。 */
     function renderCard(data) {
       var track = data && data.track;
       var playing = !!(data && data.is_playing && track);
+      var when = data && !playing ? formatTime(data.played_at) : '';
 
       var linkable = !!(track && isHttps(track.spotify_url));
       var card = document.createElement(linkable ? 'a' : 'div');
@@ -194,7 +206,7 @@
         card.rel = 'noopener noreferrer';
         card.setAttribute(
           'aria-label',
-          S.speechPlaying + ': ' +
+          (playing ? S.speechPlaying : S.speechLastPlayed + (when ? '（' + when + '）' : '')) + ': ' +
             // アーティストが空なら「曲名 / 」で終わらせない
             (track.artist ? track.name + ' / ' + track.artist : track.name) + S.openInSpotify
         );
@@ -223,7 +235,10 @@
         eq.appendChild(el('i'));
         label.appendChild(eq);
       }
-      var labelText = !data ? S.unavailableLabel : track ? S.nowPlaying : S.nothingPlaying;
+      var labelText = S.nothingPlaying;
+      if (!data) labelText = S.unavailableLabel;
+      else if (playing) labelText = S.nowPlaying;
+      else if (track) labelText = S.lastPlayed + (when ? ' · ' + when : '');
       label.appendChild(el('span', null, labelText));
       body.appendChild(label);
 
@@ -282,6 +297,7 @@
     function show(data) {
       var key = JSON.stringify(data ? [
         !!data.is_playing,
+        formatTime(data.played_at),
         data.track ? [data.track.id, data.track.name, data.track.artist, data.track.album_art_url, data.track.spotify_url] : null
       ] : 'unavailable');
       if (key === lastKey) return;

@@ -20,8 +20,10 @@ export interface SpotifyTrack {
 
 export interface SpotifyPlaybackState {
   is_playing: boolean;
-  /** 再生中のものが無い・広告などのときは null */
+  /** 再生中のものが無い・広告などのときは null。一時停止中は、止めた曲が入ることがある */
   item: SpotifyTrack | null;
+  /** 再生状態が最後に変わった時刻（ミリ秒） */
+  timestamp?: number;
 }
 
 /** 公開する曲の情報。カードの表示に使うものだけを返す。 */
@@ -38,6 +40,9 @@ export interface TrackSummary {
 /** /api/now-playing の応答。 */
 export interface NowPlayingResponse {
   is_playing: boolean;
+  /** 再生中の曲。再生していなければ最後に聴いた曲。どちらも分からなければ null */
   track: TrackSummary | null;
+  /** 最後に聴いた時刻（ISO 8601）。再生中、または曲が無いときは null */
+  played_at: string | null;
   fetched_at: string;
 }

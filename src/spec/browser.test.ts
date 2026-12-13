@@ -99,6 +99,20 @@ describe('カードの中身', () => {
     expect(card().getAttribute('aria-label')).toBe('再生中: Midnight Drive（Spotifyで開く）');
   });
 
+  it('再生していなければ、最後に聴いた曲と時刻を出す', async () => {
+    const at = (month: number, year = 2026) => new Date(year, month, 5, 9, 4).toISOString();
+    const last = (played_at: string | null) => aNowPlaying({ is_playing: false, played_at });
+    givenResponses(last(at(7)), last(at(7, 2025)), last(null));
+    await embed();
+    expect(card().textContent).toBe('LAST PLAYED · 8/5 09:04Midnight DriveNeon District');
+    expect(card().getAttribute('aria-label')).toContain('最後に再生（8/5 09:04）: ');
+    expect(shadow().querySelector('.eq')).toBeNull();
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('2025/8/5 09:04');
+    await advance(30 * SECOND);
+    expect(card().textContent).toBe('LAST PLAYEDMidnight DriveNeon District');
+  });
+
   it('曲が無ければ「再生していません」を出す', async () => {
     givenResponses(aNowPlaying({ is_playing: false, track: null }));
     await embed();

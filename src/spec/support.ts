@@ -88,16 +88,22 @@ export function aTrack(overrides: Partial<TrackSummary> = {}): TrackSummary {
 }
 
 export function aNowPlaying(overrides: Partial<NowPlayingResponse> = {}): NowPlayingResponse {
-  return { is_playing: true, track: aTrack(), fetched_at: NOW_ISO, ...overrides };
+  return { is_playing: true, track: aTrack(), played_at: null, fetched_at: NOW_ISO, ...overrides };
 }
 
 export function givenPlaying(track: SpotifyTrack): void {
   respondTo('/me/player/currently-playing', () => jsonOk({ is_playing: true, item: track }));
 }
 
-/** デバイスが無いときなど。Spotify は 204（本文なし）を返す。 */
-export function givenNothingPlaying(): void {
+/** 一時停止中。timestamp は再生状態が最後に変わった時刻。 */
+export function givenPaused(track: SpotifyTrack, timestamp?: number): void {
+  respondTo('/me/player/currently-playing', () => jsonOk({ is_playing: false, item: track, timestamp }));
+}
+
+/** デバイスが無いときなど。Spotify は 204（本文なし）を返す。再生履歴は新しい順。 */
+export function givenNothingPlaying(history: { track: SpotifyTrack; played_at: string }[] = []): void {
   respondTo('/me/player/currently-playing', () => new Response(null, { status: 204 }));
+  respondTo('/me/player/recently-played', () => jsonOk({ items: history }));
 }
 
 // ── セットアップ ─────────────────────────────────────────────────────────────

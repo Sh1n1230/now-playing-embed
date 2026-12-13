@@ -9,7 +9,7 @@ export interface Theme {
   muted: string;
   accent: string;
   border: string;
-  /** ジャケ写が取得できなかったときのプレースホルダ */
+  /** ジャケットが取得できなかったときのプレースホルダ */
   placeholder: string;
 }
 

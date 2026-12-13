@@ -18,8 +18,10 @@ import {
   aTrack,
   callsTo,
   givenNothingPlaying,
+  givenPaused,
   givenPlaying,
   jsonOk,
+  logged,
   respondTo,
 } from './support.js';
 
@@ -32,12 +34,7 @@ describe('/api/now-playing', () => {
     const res = await get('/api/now-playing');
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
-    expect(await res.json()).toEqual({ is_playing: true, track: aTrack(), fetched_at: NOW_ISO });
-  });
-
-  it('何も再生していなければ、曲なしで返す', async () => {
-    givenNothingPlaying();
-    expect(await (await get('/api/now-playing')).json()).toEqual({ is_playing: false, track: null, fetched_at: NOW_ISO });
+    expect(await res.json()).toEqual({ is_playing: true, track: aTrack(), played_at: null, fetched_at: NOW_ISO });
   });
 
   it.each([
@@ -45,7 +42,8 @@ describe('/api/now-playing', () => {
     ['ローカルファイル', () => jsonOk({ is_playing: true, item: aLocalFile() })],
     ['本文の無い 200', () => new Response('')],
     ['本文の無い 202', () => new Response('', { status: 202 })],
-  ])('%s は、再生していないものとして扱う', async (_name, respond) => {
+  ])('%s は、曲が無いものとして扱う', async (_name, respond) => {
+    givenNothingPlaying();
     respondTo('/me/player/currently-playing', respond);
     expect(await (await get('/api/now-playing')).json()).toMatchObject({ is_playing: false, track: null });
   });
@@ -79,6 +77,94 @@ describe('/api/now-playing', () => {
     const body = await res.text();
     expect(JSON.parse(body)).toMatchObject({ code: 'spotify_error', spotify_status: 500 });
     expect(body).not.toContain('internal detail');
+  });
+});
+
+describe('再生していないときは、最後に聴いた曲を返す', () => {
+  const PLAYED_AT = '2026-09-21T10:00:00.000Z';
+  const json = async (): Promise<unknown> => (await get('/api/now-playing')).json();
+
+  it('一時停止中なら、止めた曲と止めた時刻を返し、再生履歴は呼ばない', async () => {
+    givenPaused(aSpotifyTrack(), Date.parse(PLAYED_AT));
+    expect(await json()).toEqual({ is_playing: false, track: aTrack(), played_at: PLAYED_AT, fetched_at: NOW_ISO });
+    expect(callsTo('/recently-played')).toHaveLength(0);
+  });
+
+  it.each([undefined, 0, Date.parse(NOW_ISO) + 60_000])('止めた時刻が %s なら、取得した時刻で代える', async (timestamp) => {
+    givenPaused(aSpotifyTrack(), timestamp);
+    expect(await json()).toMatchObject({ played_at: NOW_ISO });
+  });
+
+  it('止めた曲も分からなければ、再生履歴の最新の曲を返す。ローカルファイルは飛ばす', async () => {
+    givenNothingPlaying([
+      { track: aLocalFile(), played_at: NOW_ISO },
+      { track: aSpotifyTrack(), played_at: PLAYED_AT },
+    ]);
+    expect(await json()).toEqual({ is_playing: false, track: aTrack(), played_at: PLAYED_AT, fetched_at: NOW_ISO });
+  });
+
+  it('再生履歴も 30 秒は取り直さない。再生中は呼ばない', async () => {
+    givenNothingPlaying();
+    await json();
+    await json();
+    expect(callsTo('/recently-played')).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 30_000);
+    givenPlaying(aSpotifyTrack());
+    await json();
+    expect(callsTo('/recently-played')).toHaveLength(1);
+  });
+
+  it('再生履歴だけが失敗したら、失敗にせず曲なしで返し、ログに残す', async () => {
+    givenNothingPlaying();
+    respondTo('/recently-played', () => new Response('', { status: 403 }));
+    expect(await json()).toMatchObject({ is_playing: false, track: null, played_at: null });
+    expect(logged('warn')).toContain('再生履歴を取得できませんでした');
+  });
+
+  it('再生履歴の時刻が読めなければ、時刻だけを省く', async () => {
+    givenNothingPlaying([{ track: aSpotifyTrack(), played_at: 'broken' }]);
+    expect(await json()).toMatchObject({ track: aTrack(), played_at: null });
+    expect(await (await get('/badge.svg')).text()).toContain('>LAST PLAYED<');
+  });
+
+  it('/badge.svg にも、最後に聴いた時刻（日本時間）つきで出す', async () => {
+    givenPaused(aSpotifyTrack(), Date.parse(PLAYED_AT));
+    const svg = await (await get('/badge.svg')).text();
+    expect(svg).toContain('LAST PLAYED · 9/21 19:00');
+    expect(svg).toContain('aria-label="最後に再生（9/21 19:00）: Midnight Drive / Neon District"');
+    expect(svg).not.toContain('now-playing-eq');
+  });
+});
+
+describe('/open', () => {
+  const HOME = 'https://open.spotify.com/';
+  const open = async (app = createApp()) => {
+    const res = await app.request('/open');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    return res.headers.get('Location');
+  };
+
+  it('カードに出ている曲のページへ転送する', async () => {
+    givenPlaying(aSpotifyTrack());
+    expect(await open()).toBe('https://open.spotify.com/track/track-1');
+  });
+
+  it.each(['https://evil.example/', 'https://open.spotify.com.evil.example/', 'javascript:alert(1)'])(
+    'Spotify 以外（%s）へは転送しない',
+    async (spotify) => {
+      givenPlaying(aSpotifyTrack({ external_urls: { spotify } }));
+      expect(await open()).toBe(HOME);
+    }
+  );
+
+  it('曲が無い・取得できない・回数を超えたときは、Spotify のトップページへ送る', async () => {
+    givenNothingPlaying();
+    expect(await open()).toBe(HOME);
+    expect(await open(rateLimitedApp())).toBe(HOME);
+    vi.setSystemTime(Date.now() + 30_000);
+    respondTo('/currently-playing', () => new Response('', { status: 500 }));
+    expect(await open()).toBe(HOME);
   });
 });
 

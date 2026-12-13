@@ -1,6 +1,6 @@
 /** now-playing カードの SVG（/badge.svg）。 */
 import type { NowPlayingResponse, TrackSummary } from '../types/index.js';
-import { THEMES, FONT_STACK, type Theme, type ThemeName } from './theme.js';
+import { THEMES, FONT_STACK, formatDateTimeJa, type Theme, type ThemeName } from './theme.js';
 import { escapeXml, svgIdSuffix, wrapToWidth, truncateToWidth } from './text.js';
 import { STRINGS } from './strings.js';
 
@@ -20,18 +20,23 @@ export interface CardInput {
 }
 
 export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: themeName }: CardInput): string {
-  const { track } = nowPlaying;
+  const { is_playing: playing, track, played_at: playedAt } = nowPlaying;
   if (!track) return renderMessageCard(STRINGS.nothingPlaying, STRINGS.idle, themeName);
 
   const theme = THEMES[themeName];
   // 同じページに複数のカードをインラインで置いても id が衝突しないよう、内容から決まる接尾辞を付ける
   const idSuffix = svgIdSuffix(themeName, track.id);
+  const when = playedAt ? formatDateTimeJa(new Date(playedAt)) : '';
+  const speech = playing ? STRINGS.speechPlaying : `${STRINGS.speechLastPlayed}${when && `（${when}）`}`;
+  const label = playing
+    ? `${equalizer(TEXT_X, LABEL_Y, theme.accent)}
+    ${renderLabel(STRINGS.nowPlaying, TEXT_X + 20, theme.accent)}`
+    : renderLabel(`${STRINGS.lastPlayed}${when && ` · ${when}`}`, TEXT_X, theme.muted);
   return renderFrame(
-    `${STRINGS.speechPlaying}: ${trackCredit(track)}`,
+    `${speech}: ${trackCredit(track)}`,
     theme,
     `${renderArt(artDataUri, theme, idSuffix)}
-    ${equalizer(TEXT_X, LABEL_Y, theme.accent)}
-    ${renderLabel(STRINGS.nowPlaying, TEXT_X + 20, theme.accent)}
+    ${label}
     ${renderTrack(track, theme)}`
   );
 }

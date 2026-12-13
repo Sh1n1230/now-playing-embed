@@ -1,12 +1,10 @@
 /** GET /badge.svg — README にも貼れる SVG のカード。 */
 import type { Context } from 'hono';
 import { artCache } from '../cache/index.js';
-import { collectNowPlaying } from '../core/collect.js';
+import { collectNowPlayingOrNull } from '../core/collect.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
 import { resolveTheme } from '../render/theme.js';
-import { SpotifyAuthError } from '../spotify/client.js';
-import type { NowPlayingResponse } from '../types/index.js';
 
 /** SVG を直接開かれたときに備える CSP。画像は data URI で埋めているので外部は一切不要。 */
 const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
@@ -43,16 +41,8 @@ async function cachedArt(url: string): Promise<string | null> {
 }
 
 export async function badgeRoute(c: Context): Promise<Response> {
-  let nowPlaying: NowPlayingResponse;
-  try {
-    nowPlaying = await collectNowPlaying();
-  } catch (err) {
-    // 覚えていた認証の失敗を返しただけのとき（Spotify は呼んでいない）は、表示のたびに同じ案内を出さない
-    if (!(err instanceof SpotifyAuthError && err.repeated)) {
-      console.error('[badge] 再生状況を取得できませんでした:', err instanceof Error ? err.message : err);
-    }
-    return unavailableBadge(c, 'spotify_unavailable');
-  }
+  const nowPlaying = await collectNowPlayingOrNull();
+  if (!nowPlaying) return unavailableBadge(c, 'spotify_unavailable');
 
   const artUrl = nowPlaying.track?.album_art_url;
   return sendSvg(

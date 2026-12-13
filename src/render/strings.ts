@@ -4,10 +4,12 @@
  */
 export const STRINGS = {
   nowPlaying: 'NOW PLAYING',
+  lastPlayed: 'LAST PLAYED',
   nothingPlaying: 'NOTHING PLAYING',
   unavailableLabel: 'UNAVAILABLE',
   idle: '再生していません',
   unavailable: '取得できませんでした',
   speechPlaying: '再生中',
+  speechLastPlayed: '最後に再生',
   noArt: 'no art',
 } as const;
