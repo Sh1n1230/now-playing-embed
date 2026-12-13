@@ -13,13 +13,14 @@ export interface Theme {
   placeholder: string;
 }
 
+/** accent に緑は使わない。Spotify の製品だと誤解される配色を避ける（Developer Policy VI.4）。 */
 export const THEMES = {
   dark: {
     bg: '#0e1013',
     fg: '#f2f4f7',
     sub: '#c7cdd6',
     muted: '#8b95a1',
-    accent: '#1db954',
+    accent: '#7cc4ff',
     border: '#232931',
     placeholder: '#1e242b',
   },
@@ -28,7 +29,7 @@ export const THEMES = {
     fg: '#11151a',
     sub: '#39424d',
     muted: '#6b7681',
-    accent: '#15803d',
+    accent: '#0969da',
     border: '#e4e8ed',
     placeholder: '#eceff3',
   },

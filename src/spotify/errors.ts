@@ -39,8 +39,12 @@ export class SpotifyRateLimitError extends Error {
   }
 }
 
-/** Retry-After の上限（秒）。極端な値（1e+21 など）を利用者にそのまま渡さない。 */
-export const MAX_RETRY_AFTER_SECONDS = 3600;
+/**
+ * Retry-After の上限（24日）。クォータの超過では待ち時間がとても長くなることがあるので、短く切らずに守る。
+ * 上限は、embed.js がこの秒数を setTimeout に渡すため（約24.8日を超えると、待たずにすぐ動いてしまう）。
+ * https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal
+ */
+export const MAX_RETRY_AFTER_SECONDS = 24 * 86_400;
 
 /**
  * HTTP-date の3つの形式（RFC 9110 §5.6.7）。Date.parse は「1.5」のような値も日付として

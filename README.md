@@ -42,7 +42,9 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 
 ## セットアップ
 
-Node.js 22 以上と、Cloudflare のアカウントが必要です。
+Node.js 22 以上、Cloudflare のアカウント、Spotify Premium のアカウントが必要です。
+
+自分の Spotify アプリを作り、自分のアカウントだけを、個人の非商用の用途でつないでください。ほかの人のアカウントをつないで公開しないでください。Spotify の[アクセスの区分](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)も確認してください。
 
 1. [Spotify の Dashboard](https://developer.spotify.com/dashboard) でアプリを作り、Redirect URI に `http://127.0.0.1:8899/callback` を登録する
 2. 認証情報を取る（`.dev.vars` に保存され、Git には入りません）
@@ -61,9 +63,13 @@ Node.js 22 以上と、Cloudflare のアカウントが必要です。
 
 Spotify の承認は6か月で失効します。失効する前に `npm run setup` と `npx wrangler secret bulk .dev.vars` をもう一度実行してください。
 
+Spotify を呼べる回数は、同じ開発者アカウントのアプリ全体で共有されます。取得した結果は 30 秒使い回し、上限を超えたら Spotify が指定した時間まで呼びません。その間は「取得できませんでした」と表示します。
+
 ## 公開される情報
 
 この Worker の URL を知っている人は誰でも、再生中の曲か、最後に聴いた曲とその時刻を見られます。詳しくは [プライバシー](docs/privacy.md) を読んでください。
+
+`.dev.vars` の中身（Client Secret や refresh token）は、Issue やスクリーンショットに載せないでください。載せてしまったら、すぐに Spotify の Dashboard で Client Secret を作り直してください。
 
 ## 開発
 
@@ -73,6 +79,8 @@ npm run typecheck && npm run lint && npm test
 ```
 
 テストには架空の曲だけを使います。Spotify から取得した実際のデータを、リポジトリに入れたり AI のツールに読ませたりしないでください（[Spotify Developer Terms](https://developer.spotify.com/terms) で禁止されています）。
+
+`main` へは Pull Request で変更を入れ、squash merge します。Pull Request のタイトルは Conventional Commits の形にします。
 
 ## ライセンス
 

@@ -44,11 +44,11 @@
   var THEMES = {
     dark: {
       bg: '#0e1013', fg: '#f2f4f7', sub: '#c7cdd6', muted: '#8b95a1',
-      accent: '#1db954', border: '#232931', placeholder: '#1e242b'
+      accent: '#7cc4ff', border: '#232931', placeholder: '#1e242b'
     },
     light: {
       bg: '#ffffff', fg: '#11151a', sub: '#39424d', muted: '#6b7681',
-      accent: '#15803d', border: '#e4e8ed', placeholder: '#eceff3'
+      accent: '#0969da', border: '#e4e8ed', placeholder: '#eceff3'
     }
   };
 
@@ -264,7 +264,11 @@
         body.appendChild(el('p', 'idle', data ? S.idle : S.unavailable));
       } else {
         body.appendChild(el('p', 'track', track.name));
-        if (track.artist) body.appendChild(el('p', 'artist', track.artist));
+        if (track.artist) {
+          var artist = el('p', 'artist', track.artist);
+          artist.title = track.artist; // 1行に省略されても、全文を見られるようにする
+          body.appendChild(artist);
+        }
         body.appendChild(renderLogo());
       }
 
