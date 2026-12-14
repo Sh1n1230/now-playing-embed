@@ -124,5 +124,7 @@ jobs:
           echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
 
+      # actionlint 1.7.12 does not know cache-mode, which scorecard.yml uses (added to GitHub Actions in September 2026).
+      # Ignore only that finding; https://github.com/ossf/scorecard-action#workflow-linters
       - name: Check the workflows
-        run: '"$RUNNER_TEMP/actionlint"'
+        run: '"$RUNNER_TEMP/actionlint" -ignore ''unexpected key "cache-mode"'''
