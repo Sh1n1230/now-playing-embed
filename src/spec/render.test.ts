@@ -10,7 +10,7 @@ import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/
 import { ARTIST_SIZE, LOGO_WIDTH, MAX_WIDTH } from '../render/layout.js';
 import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
 import { THEMES } from '../render/theme.js';
-import { ART_300, ART_640, aNowPlaying, aTrack, callsTo, respondTo, respondWith } from './support.js';
+import { ART_300, ART_640, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
 
 /** Titles in Japanese, because full-width characters take the most space and break between any two characters. */
 const SHORT_TITLE = '短い曲名';
@@ -217,5 +217,16 @@ describe('only small images from the Spotify CDN are embedded in the SVG', () =>
     respondTo('i.scdn.co', respond);
     expect(await fetchImageDataUri(ART_300)).toBeNull();
     expect(callsTo('evil.example')).toHaveLength(0);
+  });
+
+  it.each([
+    ['an error status', () => new Response('', { status: 404 })],
+    ['a failed connection', () => Promise.reject(new TypeError(`fetch failed: ${ART_300}`))],
+    ['endless redirects', () => new Response(null, { status: 302, headers: { location: ART_300 } })],
+  ])('logs %s without the URL, which identifies the album', async (_name, respond) => {
+    respondTo('i.scdn.co', respond);
+    expect(await fetchImageDataUri(ART_300)).toBeNull();
+    expect(logged('warn')).toContain('[image]');
+    expect(logged('warn')).not.toContain('/image/');
   });
 });
