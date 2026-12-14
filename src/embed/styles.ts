@@ -35,7 +35,7 @@ export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): stri
   const full = maxWidth === 'full';
 
   // - The width fits the content, so that a short title leaves no empty space on the right
-  // - The whole card is a link, so the title is underlined on hover and focus to show that it can be clicked
+  // - The whole card is a link, so its border changes color on hover, and it gets an outline on keyboard focus
   // - The margins put the text at the same height as in the SVG card
   // - Text wraps instead of being truncated (the full text in a title attribute cannot be read by touch or keyboard)
   return `:host, * { box-sizing: border-box; }
@@ -61,7 +61,6 @@ a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px;
 ${bars}
 .track, .idle { font-size: ${TITLE_SIZE}px; line-height: ${TITLE_LINE_HEIGHT}px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
 .idle { color: var(--np-muted); }
-a.card:hover .track, a.card:focus-visible .track { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .artist { font-size: ${ARTIST_SIZE}px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }
 .logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;
