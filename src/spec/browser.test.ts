@@ -251,9 +251,19 @@ describe('placement and appearance', () => {
   });
 });
 
-describe.each(['README.md', 'docs/ja/README.md'])('the options in %s', (file) => {
-  const readme = readFileSync(file, 'utf8');
-  const rows = [...readme.matchAll(/^\| `data-([a-z-]+)` \| (.+) \| (.+) \|$/gm)].map(([, name = '', values = '', initial = '']) => ({ name, values, initial }));
+it.each([
+  ['README.md', 'docs/embedding.md'],
+  ['docs/ja/README.md', 'docs/ja/embedding.md'],
+])('the snippets in %s are the same as in %s', (readme, details) => {
+  const snippets = (file: string) =>
+    [...readFileSync(file, 'utf8').matchAll(/^ *(\S.*https:\/\/your-worker\.example\/(?:badge\.svg|embed).*)$/gm)].map(([, line]) => line).filter((line) => /^[[<]/.test(line ?? ''));
+  expect(snippets(readme)).toHaveLength(3);
+  expect(snippets(readme).sort()).toEqual(snippets(details).sort());
+});
+
+describe.each(['docs/embedding.md', 'docs/ja/embedding.md'])('the options in %s', (file) => {
+  const text = readFileSync(file, 'utf8');
+  const rows = [...text.matchAll(/^\| `data-([a-z-]+)` \| (.+) \| (.+) \|$/gm)].map(([, name = '', values = '', initial = '']) => ({ name, values, initial }));
   const row = (name: string) => rows.find((r) => r.name === name) ?? { values: '', initial: '' };
   const range = (name: string) => (/(\d+)\D+(\d+)/.exec(row(name).values) ?? []).slice(1);
   const initial = (name: string) => row(name).initial.replaceAll('`', '');
@@ -286,7 +296,7 @@ describe.each(['README.md', 'docs/ja/README.md'])('the options in %s', (file) =>
   it('are the query parameters that /embed reads', () => {
     const route = readFileSync('src/routes/embed.ts', 'utf8');
     const read = [...route.matchAll(/query\('([a-z_]+)'\)/g)].map(([, name]) => name);
-    const line = readme.split('\n').find((text) => text.includes('`max_width`')) ?? '';
+    const line = text.split('\n').find((candidate) => candidate.includes('`max_width`')) ?? '';
     const documented = [...line.matchAll(/`([a-z_]+)`/g)].map(([, name]) => name);
     expect(documented.sort()).toEqual(read.sort());
   });
