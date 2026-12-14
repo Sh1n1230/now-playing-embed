@@ -1,0 +1,18 @@
+name: 機能の提案
+description: 追加・変更してほしいこと
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Spotify の規約に関わるため入れられない機能があります。先に [CONTRIBUTING.md](https://github.com/Sh1n1230/now-playing-embed/blob/main/CONTRIBUTING.md) の「変えてよい範囲」を確かめてください。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 解決したいこと
+      description: 困っていることや、実現したいことから書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 提案（任意）

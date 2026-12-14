@@ -1,0 +1,36 @@
+name: 不具合の報告
+description: 動作がおかしいとき
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **`.dev.vars` の中身（Client Secret・refresh token）は、絶対に貼らないでください。** 貼ってしまったら、[漏れたときの対応](https://github.com/Sh1n1230/now-playing-embed/blob/main/docs/credentials.md)をしてください。
+        実際の曲名が写ったスクリーンショットやログも載せず、架空の曲名に置き換えてください。
+  - type: dropdown
+    id: where
+    attributes:
+      label: どこで起きますか
+      options:
+        - README のカード（/badge.svg）
+        - サイトに貼ったカード（embed.js）
+        - iframe（/embed）
+        - セットアップ・デプロイ
+        - そのほか
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか
+      description: 期待した動作と、実際の動作を書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現の手順
+  - type: input
+    id: version
+    attributes:
+      label: 使っているコミットと Node.js の版
+      placeholder: '例: abc1234、Node.js 24.22.0'

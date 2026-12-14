@@ -1,0 +1,17 @@
+node_modules/
+# 秘密情報。cf は .env.<環境名>・.dev.vars.<環境名> も読むので、派生ファイルもまとめて除く
+# （Cloudflare の推奨: https://developers.cloudflare.com/workers/configuration/environment-variables/#local-development-with-secrets）
+.env*
+*.log
+.DS_Store
+.claude/
+
+# Cloudflare Workers（.dev.vars は npm run setup が書く認証情報）
+.dev.vars*
+# cf の出力と手元の状態
+.cloudflare/
+# Wrangler を使っていたころの手元の状態。cf 1.1.0 では作られないが、残っている環境のために除く
+.wrangler/
+
+# npm run test:coverage の出力
+coverage/
