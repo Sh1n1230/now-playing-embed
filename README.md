@@ -2,13 +2,23 @@
 
 A now-playing card for Spotify.
 
-Spotify で聴いている曲のカードを、自分のサイトや GitHub の README に出します。Cloudflare Workers で動きます。再生していないときは、最後に聴いた曲を出します。
+Spotify で聴いている曲のカードを、自分のサイトや GitHub の README に出します。再生していないときは、最後に聴いた曲を出します。
 
-## 使い方
+カードは表示のたびに Cloudflare Workers が作ります。曲が変わっても、サイトや README を書き換える必要はありません。曲の情報はデータベースにもファイルにも保存しないので、Worker のほかに用意するサーバーはありません。
 
-`https://your-worker.example` は、デプロイした Worker の URL に置き換えてください。
+## カードの貼り方
 
-### サイトに貼る
+先に[デプロイ](#デプロイの手順)を済ませ、`https://your-worker.example` を、デプロイした Worker の URL に置き換えてください。
+
+### GitHub の README
+
+```markdown
+[![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
+```
+
+`/open` は、カードに出ている曲の Spotify のページへ転送します。画像を表示した後に曲が変わると、転送先は新しい曲になります。明るい背景には `badge.svg?theme=light` を使ってください。
+
+### サイト（script タグ）
 
 ```html
 <script src="https://your-worker.example/embed.js" data-theme="auto"></script>
@@ -24,29 +34,17 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 | `data-transparent` | `true` で背景を透過 | なし |
 | `data-refresh` | 更新の間隔（秒）。10〜3600 | `30` |
 
-### iframe で貼る
+### サイト（iframe）
 
 ```html
 <iframe src="https://your-worker.example/embed?theme=auto" width="492" height="200" style="border:0" title="Now playing"></iframe>
 ```
 
-`theme`、`max_width`、`transparent`、`refresh` を指定できます（値は上の表と同じ）。`CORS_ORIGIN` の設定は要りません。JavaScript を禁止した iframe では表示されません。
+`theme`、`max_width`、`transparent`、`refresh` を指定できます（値は上の表と同じ）。`CORS_ORIGIN` の設定は要りません。JavaScript が動かないときは、README と同じ画像のカードを出します。この画像は自動では更新されません。
 
-### README に貼る
-
-```markdown
-[![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
-```
-
-`/open` は、カードに出ている曲の Spotify のページへ転送します。画像を表示した後に曲が変わると、転送先は新しい曲になります。明るい背景には `badge.svg?theme=light` を使ってください。
-
-## セットアップ
+## デプロイの手順
 
 Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカウント、Spotify Premium のアカウントが必要です。
-
-使う人がそれぞれ自分の Spotify アプリを作り、[Developer Terms](https://developer.spotify.com/terms) と [Developer Policy](https://developer.spotify.com/policy) に同意したうえで、自分の責任で動かします。つなぐのは自分のアカウントだけにし、個人の非商用の用途で使ってください。ほかの人のアカウントをつないで公開しないでください。Spotify の[アクセスの区分](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)も確認してください。
-
-Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効にしてください。Spotify の規約が、開発者のアカウントと管理画面に求めています。
 
 1. [Spotify の Dashboard](https://developer.spotify.com/dashboard) でアプリを作り、Redirect URI に `http://127.0.0.1:8899/callback` を登録する
 2. 認証情報を取る（`.dev.vars` に保存され、Git には入りません）
@@ -62,28 +60,29 @@ Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効�
    npm run deploy
    ```
 
-Spotify の承認は6か月で失効します。失効する前に `npm run setup` と `npm run deploy` をもう一度実行してください。
+Spotify の承認は6か月で失効します。更新の手順と、認証情報が漏れたときの対応は、[認証情報の扱い](docs/credentials.md)にあります。
 
-Spotify を呼べる回数は、同じ開発者アカウントのアプリ全体で共有されます。取得した結果は 30 秒使い回し、上限を超えたら Spotify が指定した時間まで呼びません。その間は「取得できませんでした」と表示します。
+## 使う人が守ること
+
+使う人がそれぞれ自分の Spotify アプリを作り、[Developer Terms](https://developer.spotify.com/terms) と [Developer Policy](https://developer.spotify.com/policy) に同意したうえで、自分の責任で動かします。つなぐのは自分のアカウントだけにし、個人の非商用の用途で使ってください。ほかの人のアカウントをつないで公開しないでください。Spotify の[アクセスの区分](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)も確認してください。
+
+Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効にしてください。Spotify の規約が、開発者のアカウントと管理画面に求めています。
 
 ## 公開される情報
 
-この Worker の URL を知っている人は誰でも、再生中の曲か、最後に聴いた曲とその時刻を見られます。カードだけでなく、`/api/now-playing` の JSON も誰でも読めます（`CORS_ORIGIN` が制限するのは、ほかのサイトのブラウザからの読み取りだけです）。詳しくは [プライバシー](docs/privacy.md) を読んでください。
+この Worker の URL を知っている人は誰でも、再生中の曲か、最後に聴いた曲とその時刻を見られます。カードだけでなく、`/api/now-playing` の JSON も誰でも読めます（`CORS_ORIGIN` が制限するのは、ほかのサイトのブラウザからの読み取りだけです）。公開する前に、[プライバシー](docs/privacy.md)を読んでください。
 
-`.dev.vars` の中身（Client Secret や refresh token）は、Issue やスクリーンショットに載せないでください。漏れたときは、次の順に対応してください。
+## 「取得できませんでした」と表示されるとき
 
-1. Spotify の Dashboard で Client Secret を作り直す
-2. [Spotify のアプリの管理画面](https://www.spotify.com/account/apps/) で、作ったアプリのアクセス権を削除する
-3. **24時間以内に** security@spotify.com へ連絡する（規約で決まっています）
-4. `npm run setup` と `npm run deploy` をもう一度実行する
+サイトに script タグで貼ったカードだけに出るなら、`CORS_ORIGIN` に貼ったサイトのオリジンがあるかを確かめてください。
 
-## 表示の決まり
+どのカードにも出るなら、認証情報の期限切れか、Spotify を呼べる回数の超過が考えられます。回数は、同じ開発者アカウントのアプリ全体で共有されます。この Worker は取得した結果を 30 秒使い回し、上限を超えたら Spotify が指定した時間まで呼びません。
 
-- **Spotify 専用です。** ほかの音楽サービスの曲や歌詞を組み合わせる機能は入れません。
-- **AI は使いません。** 曲の情報を AI に渡すことは、Spotify の規約で禁止されています。
-- **ポッドキャストは表示しません。** 再生中は、最後に聴いた曲を時刻つきで出します。
-- **README のカードの時刻は日本時間です。** 画像は見る人の時刻を知れないためです。変えるときは `src/render/theme.ts` の `TIME_ZONE` を書き換えます。サイトに貼るカードの時刻は、見る人の端末に合わせます。
-- **「NOW PLAYING」は青です。** 緑は Spotify のブランドの色で、使うと Spotify の製品だと誤解されやすくなります。[Developer Policy](https://developer.spotify.com/policy) の Section VI（Visual Differentiation）は、そう誤解される配色を禁じています。そこで、緑とはっきり見分けられ、明るい背景でも暗い背景でも読みやすい青にしました。公式ロゴは決まりどおり白か黒です。
+## 困ったときの問い合わせ先
+
+不具合と質問は [Issue](https://github.com/Sh1n1230/now-playing-embed/issues) に書いてください。脆弱性は公開の Issue に書かず、[セキュリティポリシー](SECURITY.md)の手順で報告してください。
+
+[Sh1n1230](https://github.com/Sh1n1230) が個人で保守しているので、返答の期日は決めていません。
 
 ## 開発
 
@@ -92,9 +91,7 @@ npm run dev        # 手元で動かす
 npm run typecheck && npm run lint && npm test
 ```
 
-テストには架空の曲だけを使います。Spotify から取得した実際のデータを、リポジトリに入れたり AI のツールに読ませたりしないでください（[Spotify Developer Terms](https://developer.spotify.com/terms) で禁止されています）。
-
-`main` へは Pull Request で変更を入れ、squash merge します。Pull Request のタイトルは Conventional Commits の形にします。
+変更を送る手順と、入れられない機能は [CONTRIBUTING.md](CONTRIBUTING.md)、カードに表示する内容と色の理由は[表示の決まり](docs/display-rules.md)にあります。
 
 ## ライセンス
 
