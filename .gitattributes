@@ -4,3 +4,5 @@
 *.jpg binary
 *.gif binary
 *.ico binary
+# Third-party code, kept as distributed (CONTRIBUTING.md, "Check the writing")
+.claude/skills/yomiyasu/** linguist-vendored

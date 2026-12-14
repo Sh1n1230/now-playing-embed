@@ -1,39 +1,43 @@
-# プライバシー
+# Privacy
 
-now-playing-embed は、デプロイした人（運用者）が Spotify で聴いている曲を公開するためのものです。この文書は、このリポジトリのままデプロイしたときの動作を説明しています。デプロイする人は、自分のサイトに合わせて書き直し、問い合わせ先を加えて公開してください。
+English | [日本語](ja/privacy.md)
 
-## 運用者の情報
+now-playing-embed exists to publish the tracks that the person who deployed it (the operator) listens to on Spotify. This document describes what happens when this repository is deployed without changes. If you deploy it, adapt this document to your own site, add your contact information, and publish it.
 
-**Spotify から受け取るもの**: 再生中の曲と、最近再生した曲（`user-read-currently-playing` と `user-read-recently-played`）。パスワードやメールアドレスは受け取りません。
+## Information about the operator
 
-**公開するもの**: 再生中の曲、または最後に聴いた曲の、曲名、アーティスト、ジャケット、Spotify へのリンクと、最後に聴いた時刻。Worker の URL を知っている人は誰でも見られます。
+**Received from Spotify**: the track being played and recently played tracks (`user-read-currently-playing` and `user-read-recently-played`). Passwords and email addresses aren't received.
 
-**保存するもの**:
+**Published**: the title, artist, artwork, and Spotify link of the track being played or the last played track, and the time the last track was played. Anyone who knows the URL of the Worker can see them.
 
-- 曲の情報は、Worker のメモリに最大30秒、ジャケットの画像は最大10分だけ置きます。データベースやファイルには保存しません。
-- Spotify の認証情報は、運用者の Cloudflare の Secrets と、手元の `.dev.vars` に保存します。
+**Stored** are the following two things.
 
-GitHub の README に貼ったカードは、GitHub が画像を一時的に保存することがあります。
+- Track information stays in the memory of the Worker for up to 30 seconds, and artwork images for up to 10 minutes. They aren't saved to a database or a file.
+- The Spotify credentials are stored in the secrets of the operator's Cloudflare account and in `.dev.vars` on the operator's machine.
 
-## カードを見る人の情報
+GitHub might temporarily store the cards added to a GitHub README as images.
 
-- Cookie や解析ツールは使いません。
-- 回数の制限のために、接続元の IP アドレスを Cloudflare の機能に渡します。このプロジェクトは IP アドレスを保存しません。
-- Cloudflare は、Worker へのリクエストの記録（Workers Logs）を残します。止めるには、`cloudflare.config.ts` の `observability` の `enabled` を `false` にします。
-- サイトに貼ったカード（`embed.js` と `/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。
+## Information about viewers
 
-## 公開する前に知っておくこと
+- The card doesn't use cookies or analytics tools.
+- To limit the number of requests, the IP address of the client is passed to a Cloudflare feature. This project doesn't store IP addresses.
+- Cloudflare keeps records of requests to the Worker (Workers Logs). To stop this, set `enabled` under `observability` to `false` in `cloudflare.config.ts`.
+- Cards added to a site (`embed.js` and `/embed`) load the artwork from Spotify's CDN. This reveals the viewer's IP address to Spotify.
 
-- 聴いている時間から、生活のリズムや在宅の様子を推測されることがあります。
-- 見た人が保存した内容は、公開をやめても消せません。
-- 確実に隠したいときは、Worker を止めてください。Spotify のプライベートセッション中の曲が出ないことは、保証されていません。
+## Before you publish
 
-## 連携をやめる
+- The times when you listen can reveal your daily routine or whether you are at home.
+- What viewers have saved can't be deleted, even after you stop publishing.
+- If you need to be certain that something stays hidden, stop the Worker. There is no guarantee that tracks played in a Spotify private session stay off the card.
 
-1. [Spotify のアプリの管理画面](https://www.spotify.com/account/apps/) で、作ったアプリのアクセス権を削除する
-2. `npx cf workers delete now-playing-embed` で Worker を消す
-3. 手元の `.dev.vars` を消す
-4. Spotify の Dashboard で、作ったアプリを消す
-5. README からカードを外す。GitHub に古い画像が残っていたら、[GitHub の手順](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-anonymized-urls)で消す
+## Disconnect
 
-使うのをやめたら、すぐに全部消してください（Spotify の規約で決まっています）。
+1. On [Spotify's page for managing apps](https://www.spotify.com/account/apps/), remove the access of the app you created.
+2. Delete the Worker with `npx cf workers delete now-playing-embed`.
+3. Delete `.dev.vars` on your machine.
+4. Delete the app you created in the Spotify Dashboard.
+5. Remove the card from your README. If an old image remains on GitHub, remove it by following [GitHub's instructions](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-anonymized-urls).
+
+When you stop using the card, delete all of these immediately. Spotify's terms require this.
+
+<!-- Translated from docs/ja/privacy.md (sha256: 6afd62eb0d734115). Run `npm run docs:stamp` after updating. -->

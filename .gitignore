@@ -4,7 +4,12 @@ node_modules/
 .env*
 *.log
 .DS_Store
-.claude/
+# Personal Claude Code files. Only the skill that npm run lint:ja uses is shared
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/yomiyasu/
+__pycache__/
 
 # Cloudflare Workers (.dev.vars holds the credentials that npm run setup writes)
 .dev.vars*
@@ -12,6 +17,10 @@ node_modules/
 .cloudflare/
 # Local state from when this project used Wrangler. cf 1.1.0 does not create it, but some checkouts still have it
 .wrangler/
+
+# Styles that vale sync downloads (only our vocabulary is committed)
+.vale/styles/*
+!.vale/styles/config/
 
 # Output of npm run test:coverage
 coverage/

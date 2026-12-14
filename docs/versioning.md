@@ -1,65 +1,69 @@
-# バージョンの付け方
+# Versioning
 
-このプロジェクトは [Semantic Versioning 2.0.0](https://semver.org/) に従います。バージョン番号は、新しい版に上げたときに、貼ったカードや設定を直す必要があるかを表します。
+English | [日本語](ja/versioning.md)
 
-## 公開 API
+This project follows [Semantic Versioning 2.0.0](https://semver.org/). The version number tells you whether an upgrade requires changes to the cards you added or to your configuration.
 
-利用者が貼ったり設定したりするものを、公開 API とします。互換性を判断する対象は、次の表にあるものだけです。
+## Public API
 
-| 対象 | 約束する内容 |
+The public API is what users add to their pages or configure. Compatibility is judged only by what is in the following table.
+
+| Item | What is promised |
 |---|---|
-| URL | `/embed.js`、`/embed`、`/badge.svg`、`/open`、`/api/now-playing` のパスと役割 |
-| `embed.js` の属性 | `data-target`、`data-theme`、`data-max-width`、`data-transparent`、`data-refresh` の名前、使える値、既定値 |
-| `/embed` のクエリ | `theme`、`max_width`、`transparent`、`refresh` の名前、使える値、既定値 |
-| `/badge.svg` のクエリ | `theme` の名前、使える値、既定値 |
-| `/api/now-playing` の JSON | 成功したときのフィールドの名前と型（`src/types/index.ts` の `NowPlayingResponse`） |
-| 設定 | `CORS_ORIGIN`、`TIME_ZONE`、`SPOTIFY_CLIENT_ID`、`SPOTIFY_CLIENT_SECRET`、`SPOTIFY_REFRESH_TOKEN` の名前と意味 |
-| コマンド | `npm run setup` と `npm run deploy` |
-| 実行環境 | `package.json` の `engines` にある Node.js の版 |
+| URLs | The paths and roles of `/embed.js`, `/embed`, `/badge.svg`, `/open`, and `/api/now-playing` |
+| Attributes of `embed.js` | The names, accepted values, and defaults of `data-target`, `data-theme`, `data-max-width`, `data-transparent`, and `data-refresh` |
+| Query of `/embed` | The names, accepted values, and defaults of `theme`, `max_width`, `transparent`, and `refresh` |
+| Query of `/badge.svg` | The name, accepted values, and default of `theme` |
+| JSON of `/api/now-playing` | The names and types of the fields in a successful response (`NowPlayingResponse` in `src/types/index.ts`) |
+| Configuration | The names and meanings of `CORS_ORIGIN`, `TIME_ZONE`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REFRESH_TOKEN` |
+| Commands | `npm run setup` and `npm run deploy` |
+| Runtime | The Node.js versions in `engines` in `package.json` |
 
-次のものは内部の実装なので、どの版でも変えることがあります。
+The following are internal and can change in any version.
 
-- `src/` のモジュールと関数、上の表に無い URL（`/health`、`/spotify-logo.svg`、デモ画面）
-- カードの中の HTML、CSS、SVG の構造と、色や文言
-- エラーの応答の本文、ログ、キャッシュの秒数、回数制限の値
-- 開発用のコマンドと依存
+- Modules and functions in `src/`, and URLs that aren't in the table (`/health`, `/spotify-logo.svg`, and the demo page)
+- The structure of the HTML, CSS, and SVG inside the card, and its colors and text
+- The body of error responses, logs, cache durations, and rate limits
+- Commands and dependencies for development
 
-## 今の段階（0.y.z）
+## Current stage (0.y.z)
 
-今は 0.y.z で、初期の開発の段階です。公開 API は安定しておらず、どの版でも変わることがあります。版を上げる前に、[変更履歴](../CHANGELOG.md)を確認してください。
+The version is 0.y.z, which means initial development. The public API isn't stable and can change in any version. Check the [changelog](../CHANGELOG.md) before you upgrade.
 
-この段階では、次のように上げます。
+At this stage, version numbers change as follows.
 
-- 公開 API の互換性を壊す変更、または機能の追加: minor（0.1.0 → 0.2.0）
-- 互換性を保つ不具合の修正だけ: patch（0.1.0 → 0.1.1）
+- A change that breaks the public API, or a new feature: minor (0.1.0 → 0.2.0)
+- Only bug fixes that keep compatibility: patch (0.1.0 → 0.1.1)
 
-1.0.0 にするのは、実際の Spotify のアカウントで継続して動いていて、公開 API を壊す変更の予定が無いときです。
+The version becomes 1.0.0 once the project has been running continuously with a real Spotify account and no changes that break the public API are planned.
 
-## 1.0.0 からの上げ方
+## From 1.0.0 on
 
-| 変更 | 上げる番号 |
+| Change | Number to raise |
 |---|---|
-| 公開 API の互換性を壊す | major |
-| 互換性を保って公開 API に機能を足す。公開 API の一部を廃止予定にする | minor |
-| 互換性を保つ不具合の修正 | patch |
+| Breaks the public API | major |
+| Adds features to the public API while keeping compatibility, or deprecates a part of it | minor |
+| Fixes bugs while keeping compatibility | patch |
 
-作業の量や見た目の変化の大きさでは決めません。Spotify の規約や API の変更に合わせるための変更も、同じ表で決めます。その場合は、理由が外部の変更であることを変更履歴に書きます。
+The amount of work or how much the appearance changes doesn't matter. Changes made to follow Spotify's terms or API use the same table. In that case, the changelog says that the reason is an external change.
 
-## 廃止するときの手順
+## Deprecation
 
-1. 文書と変更履歴に、廃止予定であることと代わりの方法を書き、minor を上げて出す
-2. 廃止予定を載せた minor の版を少なくとも1つ出してから、次の major で消す
+1. Write in the documents and the changelog that the item is deprecated and what replaces it, and release a new minor version.
+2. After at least one minor version with the deprecation notice, remove the item in the next major version.
 
-Spotify の規約への対応などで待てないときは、この手順を省くことがあります。その場合も番号は互換性で決め、省いた理由を変更履歴に書きます。
+These steps might be skipped when a change can't wait, for example to follow Spotify's terms. Even then, compatibility decides the version number, and the changelog gives the reason for skipping them.
 
-## リリースの手順
+## Release steps
 
-版は `package.json` の `version` と、`v` を付けた Git のタグ（例: `v0.1.0`）で表します。フォークして使う人は、手元の `package.json` でどの版かを確かめられます。
+A version is the `version` in `package.json` and a Git tag that starts with `v` (for example, `v0.1.0`). People who use a fork can check their version in their own `package.json`.
 
-1. `CHANGELOG.md` の `[Unreleased]` を、その版の見出し（例: `## [0.1.0] - 2026-01-31`）に変える
-2. `npm version <版> --no-git-tag-version` で `package.json` と `package-lock.json` をそろえ、1 と合わせて Pull Request で `main` に入れる
-3. `main` のそのコミットにタグを付け、GitHub Release を作る
+1. Change `[Unreleased]` in `docs/ja/CHANGELOG.md` and `CHANGELOG.md` to the heading of the version (for example, `## [0.1.0] - 2026-01-31`), and run `npm run docs:stamp`.
+2. Update `package.json` and `package-lock.json` with `npm version <version> --no-git-tag-version`, and merge this into `main` together with step 1 in a pull request.
+3. Tag that commit on `main` and create a GitHub release.
 
-出した版の内容は変えません。タグも付け直しません。誤りがあれば、新しい版で直します。
+A released version never changes, and its tag is never moved. Mistakes are fixed in a new version.
 
-プレリリース（`1.0.0-rc.1` など）とビルドメタデータ（`+` 以降）は使いません。
+Pre-releases (such as `1.0.0-rc.1`) and build metadata (`+` and what follows) aren't used.
+
+<!-- Translated from docs/ja/versioning.md (sha256: 6273a5904b966d13). Run `npm run docs:stamp` after updating. -->

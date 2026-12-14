@@ -1,35 +1,43 @@
-# 表示の決まり
+# Display rules
 
-カードに何をどう表示するかと、その理由を説明します。変えるときは、Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) と [Developer Policy](https://developer.spotify.com/policy) も確認してください。
+English | [日本語](ja/display-rules.md)
 
-## 表示する内容
+This document explains what the card shows, how it shows it, and why. Before you change the display, also check Spotify's [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) and [Developer Policy](https://developer.spotify.com/policy).
 
-- **Spotify 専用です。** ほかの音楽サービスの曲や歌詞を組み合わせる機能は入れません。
-- **AI は使いません。** 曲の情報を AI に渡すことは、Spotify の規約で禁止されています。
-- **ポッドキャストは表示しません。** 再生中は、最後に聴いた曲を時刻つきで出します。
+## What the card shows
 
-## 色と大きさ
+- It's only for Spotify. Features that combine it with tracks or lyrics from other music services aren't accepted.
+- It doesn't use AI. Spotify's terms forbid passing track information to AI.
+- It doesn't show podcasts. While one is playing, the card shows the last played track with its time.
 
-どの貼り方でも、色は見る人の OS のダーク・ライトの設定に合わせます。README 用の画像も、カードの背景を塗ります。貼り付け先の背景の色は分からず、塗らないと文字が背景に紛れて読めないことがあるためです。
+## Colors and size
 
-カードの幅は、中身に合わせて縮みます。曲名が短いときに、右側が空かないようにするためです。
+However you add the card, its colors follow the dark or light setting of the viewer's OS. The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
 
-曲名の下線は、カードにカーソルを乗せたときと、キーボードで選んだときだけ出します。
+The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
 
-## 時刻
+The title is underlined only while the pointer is over the card or the card has keyboard focus.
 
-README のカードの時刻は、`cloudflare.config.ts` の `TIME_ZONE` に書いたタイムゾーンで出します。既定は UTC です。画像は見る人の時刻を知れないので、どこの時刻かが分かるように「UTC」や「GMT+9」を付けます。
+## Playing indicator
 
-サイトに貼るカードの時刻は、見る人の端末に合わせます。ただし、JavaScript が動かないときに出る画像は README のカードと同じものなので、`TIME_ZONE` の時刻です。
+While a track is playing, three bars next to "NOW PLAYING" move. The text alone conveys the meaning, but the bars stay because they let viewers tell at a glance whether the track is playing or was the last one played. For viewers whose OS is set to reduce motion, the bars are shown without moving.
 
-月は「Sep」のように英語の略称で書きます。「9/10」と書くと、月と日のどちらが先かが国によって違うためです。
+## Times
 
-## 言語
+The time on the README card is in the time zone set by `TIME_ZONE` in `cloudflare.config.ts`, which is UTC by default. An image can't know the viewer's local time, so the card adds "UTC" or "GMT+9" to tell which time zone it uses.
 
-カードの固定の文言は英語で、`lang="en"` を付けます。この指定は固定の文言のためのものです。曲名とアーティスト名の言語は、Spotify の応答からは分かりません。
+The time on cards added to a site follows the viewer's device. The image that appears where JavaScript doesn't run is the same as the README card, so it uses `TIME_ZONE`.
 
-## 「NOW PLAYING」が青い理由
+Months are written as English abbreviations such as Sep. In a date like 9/10, whether the month or the day comes first depends on the country.
 
-緑は Spotify のブランドの色で、使うと Spotify の製品だと誤解されやすくなります。[Developer Policy](https://developer.spotify.com/policy) の Section VI（Visual Differentiation）は、そう誤解される配色を禁じています。そこで、緑とはっきり見分けられ、明るい背景でも暗い背景でも読みやすい青にしました。
+## Language
 
-公式ロゴは決まりどおり白か黒です。
+The fixed text on the card is in English and marked with `lang="en"`. The mark is meant for the fixed text. Spotify's responses don't tell the language of track and artist names.
+
+## Why "NOW PLAYING" is blue
+
+Green is Spotify's brand color, and using it makes the card easier to mistake for a Spotify product. Section VI (Visual Differentiation) of the [Developer Policy](https://developer.spotify.com/policy) forbids color schemes that cause this confusion. This blue is clearly different from green and is readable on both light and dark backgrounds.
+
+The official logo is white or black, as the guidelines require.
+
+<!-- Translated from docs/ja/display-rules.md (sha256: 53ee04702481f6fa). Run `npm run docs:stamp` after updating. -->

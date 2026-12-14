@@ -238,6 +238,46 @@ describe('placement and appearance', () => {
   });
 });
 
+describe.each(['README.md', 'docs/ja/README.md'])('the options in %s', (file) => {
+  const readme = readFileSync(file, 'utf8');
+  const rows = [...readme.matchAll(/^\| `data-([a-z-]+)` \| (.+) \| (.+) \|$/gm)].map(([, name = '', values = '', initial = '']) => ({ name, values, initial }));
+  const row = (name: string) => rows.find((r) => r.name === name) ?? { values: '', initial: '' };
+  const range = (name: string) => (/(\d+)\D+(\d+)/.exec(row(name).values) ?? []).slice(1);
+  const initial = (name: string) => row(name).initial.replaceAll('`', '');
+
+  it('are the attributes that embed.js reads', () => {
+    const read = [...SOURCE.matchAll(/getAttribute\('data-([a-z-]+)'\)/g)].map(([, name]) => name);
+    expect(rows.map((r) => r.name).sort()).toEqual([...new Set(read)].sort());
+  });
+
+  it('have the range and default of data-max-width', async () => {
+    const [min, max] = range('max-width');
+    for (const [value, width] of [['0', min], ['99999', max], ['', initial('max-width')]] as const) {
+      document.body.innerHTML = '';
+      await embed({ 'max-width': value });
+      expect(css()).toContain(`max-width: ${width}px;`);
+    }
+  });
+
+  it.each([['0', 0], ['99999', 1], ['', null]] as const)('have the interval for data-refresh="%s"', async (value, index) => {
+    const seconds = Number(index === null ? initial('refresh') : range('refresh')[index]);
+    givenResponses(aNowPlaying());
+    await embed({ refresh: value });
+    await advance(seconds * SECOND - 1);
+    expect(fetches()).toBe(1);
+    await advance(1);
+    expect(fetches()).toBe(2);
+  });
+
+  it('are the query parameters that /embed reads', () => {
+    const route = readFileSync('src/routes/embed.ts', 'utf8');
+    const read = [...route.matchAll(/query\('([a-z_]+)'\)/g)].map(([, name]) => name);
+    const line = readme.split('\n').find((text) => text.includes('`max_width`')) ?? '';
+    const documented = [...line.matchAll(/`([a-z_]+)`/g)].map(([, name]) => name);
+    expect(documented.sort()).toEqual(read.sort());
+  });
+});
+
 describe('requests', () => {
   it('stop while the tab is hidden and resume at once when it is visible, in a single cycle', async () => {
     givenResponses(aNowPlaying());

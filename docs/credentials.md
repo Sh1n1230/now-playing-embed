@@ -1,26 +1,30 @@
-# 認証情報の扱い
+# Handling credentials
 
-Client Secret と refresh token があると、ほかの人が運用者のアカウントの再生状況を読めます。この文書は、保存される場所、漏れたときの対応、更新の時期を説明します。
+English | [日本語](ja/credentials.md)
 
-## 保存される場所
+With your Client Secret and refresh token, someone else can read the playback state of your account. This document explains where the credentials are stored, what to do if they leak, and when to renew them.
 
-`npm run setup` は、認証情報を手元の `.dev.vars` に書きます。このファイルは Git に入りません。`npm run deploy` は、同じ内容を Cloudflare の Secrets に登録します。
+## Where they're stored
 
-GitHub には登録しません。このリポジトリの CI は認証情報を使わず、デプロイもしません。
+`npm run setup` writes the credentials to `.dev.vars` on your machine. Git ignores this file. `npm run deploy` registers the same values as secrets in Cloudflare.
 
-`.dev.vars` の中身は、Issue、Pull Request、スクリーンショットに載せないでください。
+They're never registered with GitHub. The CI of this repository doesn't use credentials and doesn't deploy.
 
-## 漏れたときの対応
+Don't include the contents of `.dev.vars` in issues, pull requests, or screenshots.
 
-次の順に対応してください。
+## If they leak
 
-1. Spotify の Dashboard で Client Secret を作り直す
-2. [Spotify のアプリの管理画面](https://www.spotify.com/account/apps/) で、作ったアプリのアクセス権を削除する
-3. **24時間以内に** security@spotify.com へ連絡する（規約で決まっています）
-4. `npm run setup` と `npm run deploy` をもう一度実行する
+Follow these steps in order.
 
-## 6か月ごとの更新
+1. Rotate the Client Secret in the Spotify Dashboard.
+2. On [Spotify's page for managing apps](https://www.spotify.com/account/apps/), remove the access of the app you created.
+3. **Within 24 hours**, contact security@spotify.com. Spotify's terms require this.
+4. Run `npm run setup` and `npm run deploy` again.
 
-Spotify の承認は6か月で失効します。失効する前に `npm run setup` と `npm run deploy` をもう一度実行してください。期限の日付は、`npm run setup` の最後に表示されます。
+## Renew every 6 months
 
-使うのをやめるときの手順は、[プライバシー](privacy.md#連携をやめる) にあります。
+Spotify's authorization expires after 6 months. Before it expires, run `npm run setup` and `npm run deploy` again. `npm run setup` shows the deadline at the end.
+
+To stop using the card, follow the steps in [Privacy](privacy.md#disconnect).
+
+<!-- Translated from docs/ja/credentials.md (sha256: 79fb66f71a270372). Run `npm run docs:stamp` after updating. -->

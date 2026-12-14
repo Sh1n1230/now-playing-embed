@@ -1,6 +1,6 @@
-# 質問も Issue で受け付ける。テンプレートに当てはまらないものは空の Issue で
+# Questions are welcome as issues too. Whatever does not fit a template goes into a blank issue
 blank_issues_enabled: true
 contact_links:
-  - name: 脆弱性の報告
+  - name: 脆弱性の報告 / Report a vulnerability
     url: https://github.com/Sh1n1230/now-playing-embed/security/advisories/new
-    about: 公開の Issue ではなく、こちらから非公開で報告してください。
+    about: 公開の Issue ではなく、こちらから非公開で報告してください。 / Report it privately here, not in a public issue.

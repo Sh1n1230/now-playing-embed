@@ -20,10 +20,13 @@ jobs:
 
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          # Skip URLs that only appear as examples
+          # Skip URLs that only appear as examples, and the card of the author
+          # (a request calls Spotify, and the redirect of /open would put the track in the log)
           args: >-
             --no-progress
             --exclude '\.example([/:]|$)'
+            --exclude 'github\.com/your-name/'
             --exclude '127\.0\.0\.1'
-            README.md CONTRIBUTING.md SECURITY.md docs/*.md
+            --exclude 'now-playing-embed\.sh1n1230\.workers\.dev'
+            *.md docs/*.md docs/ja/*.md
           fail: true

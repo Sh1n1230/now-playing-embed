@@ -1,30 +1,32 @@
-# コントリビューションの手引き
+# Contributing
 
-## 変えてよい範囲
+English | [日本語](docs/ja/CONTRIBUTING.md)
 
-見た目、貼り方、セットアップ、テスト、文書は、自由に試して提案してください。
+## What you can change
 
-次のものは Spotify の規約に関わるため、提案されても入れられません。
+Feel free to experiment with the appearance, the ways to add the card, the setup, the tests, and the documents, and to propose changes. You can write issues and pull requests in English or Japanese.
 
-- 曲の情報を LLM などの AI に渡す機能
-- 曲の履歴の保存や集計
-- 再生の操作
-- ほかの音楽サービスの曲や歌詞との組み合わせ
+The following can't be accepted, because Spotify's terms restrict them.
 
-カードの表示を変えるときは、[表示の決まり](docs/display-rules.md)と、Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) を確認してください。ロゴを必ず添え、ジャケットは切り抜かず、何も重ねず、ぼかしません。
+- Features that pass track information to an LLM or other AI
+- Storing or aggregating the playback history
+- Controlling playback
+- Combining the card with tracks or lyrics from other music services
 
-## 載せてはいけないもの
+Before you change the display of the card, check the [display rules](docs/display-rules.md) and Spotify's [Design & Branding Guidelines](https://developer.spotify.com/documentation/design). Always include the logo, and don't crop, cover, or blur the artwork.
 
-Issue、Pull Request、テスト、スクリーンショットに、次のものを載せないでください。
+## What you must not post
 
-- `.dev.vars` の中身（Client Secret、refresh token）
-- Spotify から取得した実際のデータ（API の応答、実際の曲のカード、曲名を含むログ）
+Don't include the following in issues, pull requests, tests, or screenshots.
 
-Spotify から取得したデータは、AI のツールにも読ませないでください（[Spotify Developer Terms](https://developer.spotify.com/terms) で禁止されています）。例には `src/spec/support.ts` のような架空の曲を使います。
+- The contents of `.dev.vars` (Client Secret and refresh token)
+- Real data from Spotify (API responses, cards with real tracks, and logs that contain track titles)
 
-## 手元での検査
+Don't let AI tools read data from Spotify either. The [Spotify Developer Terms](https://developer.spotify.com/terms) forbid it. For examples, use fictional tracks like the ones in `src/spec/support.ts`. The card at the top of the README is real data of the author, so don't let AI tools load its image or the page it links to.
 
-CI（`.github/workflows/ci.yml`）と同じ検査を、手元でも実行できます。認証情報は要りません。
+## Run the checks locally
+
+You can run the same checks as CI (`.github/workflows/ci.yml`) on your machine. They don't need credentials.
 
 ```sh
 npm ci --ignore-scripts
@@ -33,46 +35,79 @@ npm run lint
 npm run test:coverage
 npm run build
 npx cf deploy --prebuilt --dry-run
+npm run lint:ja
+npm run lint:en
 ```
 
-最後の2つは、デプロイするものと同じバンドルを作り、アップロードせずに検査します。
+`build` and `cf deploy` build the same bundle that gets deployed and check it without uploading. The last two check the documents. See [Documents and languages](#documents-and-languages).
 
-### カバレッジ
+### Coverage
 
-`vitest.config.ts` の `thresholds` を下回ると、CI が失敗します。テストの無い経路を大きく足す変更を止めるための値で、実測より4ポイントほど下に置いています。変えるときは、実測値と理由を Pull Request に書いてください。
+CI fails if coverage drops below the `thresholds` in `vitest.config.ts`. They exist to stop changes that add large untested paths, and are set about 4 points below the measured values. If you change them, write the measured values and the reason in the pull request.
 
-`public/embed.js` は、この集計に入りません。jsdom の上で文字列として動かしているため、行ごとの記録が取れないからです。振る舞いは `src/spec/browser.test.ts` で確かめています。
+`public/embed.js` isn't part of these numbers. It runs as a string on jsdom, so no line-by-line record is available. `src/spec/browser.test.ts` checks its behavior.
 
-Pull Request に差分を表示する [GitHub のカバレッジ機能](https://docs.github.com/en/code-security/how-tos/maintain-quality-code/set-up-code-coverage)は、Code Quality を有効にする必要があります。2026-12-14 の時点で、このリポジトリでは有効にできません。使えるようになったら、成果物に残している `coverage/cobertura-coverage.xml` を `actions/upload-code-coverage` で送ります。
+[GitHub's code coverage feature](https://docs.github.com/en/code-security/how-tos/maintain-quality-code/set-up-code-coverage), which shows differences in pull requests, requires Code Quality to be enabled. As of 2026-12-14, it can't be enabled for this repository. Once it's available, use `actions/upload-code-coverage` to send the `coverage/cobertura-coverage.xml` that is kept in the artifacts.
 
-## Pull Request
+## Documents and languages
 
-`main` へは Pull Request で変更を入れ、squash merge します。タイトルがそのまま `main` のコミットメッセージになるので、[Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形（例: `fix: 429 の間は Spotify を呼ばない`）にしてください。
+Code, comments, test names, and the text of the card and the logs are in English. Documents exist in both Japanese and English.
 
-CI のジョブの名前や Node.js の版を変えるときは、`main` のルールセットの必須のチェックも確かめてください。名前が食い違うと、Pull Request をマージできなくなります。
+The Japanese documents (`docs/ja/`) are the originals, and the English ones (in the root of the repository and in `docs/`) are their translations. The English version has the same name. It's in the root for names in capitals, such as `docs/ja/README.md`, and in `docs/` for the others. If they disagree, the Japanese version is correct. The maintainer's native language is Japanese, which allows precise wording for fine distinctions in terms and privacy. The templates for issues and pull requests have both languages in one file.
 
-利用者から見て変わることは、`CHANGELOG.md` の `[Unreleased]` に書いてください。[公開 API](docs/versioning.md#公開-api) の互換性を壊すときは、`feat!:` のようにタイトルの型に `!` を付け、利用者が直す方法も書いてください。
+### Change a document
 
-## レビューのコメント
+1. Edit the Japanese document (`docs/ja/`).
+2. Make the same change in the English document of the same name.
+3. Run `npm run docs:stamp`.
 
-指摘の重さが伝わるように、[Conventional Comments](https://conventionalcomments.org/) のラベルを先頭に付けます。
+`docs:stamp` records at the end of the English document which content of the Japanese one it was translated from. If only the Japanese changes, the record no longer matches and `npm test` fails. The test also compares the headings, lists, tables, code, and links of both languages, but it can't tell whether the translation means the same. Compare both texts before you record them.
 
-| ラベル | 使うとき |
+If you can't write Japanese, edit only the English document and say so in the pull request. The maintainer then updates the Japanese. It's fine if `npm test` fails until then.
+
+### Check the writing
+
+| Command | Checks | Uses |
+|---|---|---|
+| `npm run lint:ja` | Japanese documents | [yomiyasu](https://github.com/nanaism/yomiyasu) (requires Python 3) |
+| `npm run lint:en` | English documents | [Vale](https://vale.sh/) with rules based on the [Google developer documentation style guide](https://developers.google.com/style) |
+
+For both, CI fails only on errors. Follow the other findings only when they make the text easier to read. Don't make sentences about privacy or Spotify's terms less specific to satisfy a finding.
+
+If a correct word is reported, add it to `.yomiyasu-words/allow.txt` for Japanese or to `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` for English. To exempt a single place in English, surround it with the name of the rule, as in `<!-- vale Google.Passive = NO -->` and `<!-- vale Google.Passive = YES -->`.
+
+yomiyasu is in `.claude/skills/yomiyasu`, and Claude Code can also use it as a skill for revising text. Don't edit its contents. To update it, reinstall it with `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <version>`.
+
+## Pull requests
+
+Changes go into `main` through pull requests, which are squash merged. The title becomes the commit message on `main`, so write it in the form of [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (for example, `fix: do not call Spotify during a 429`).
+
+If you change the names of CI jobs or the Node.js versions, also check the required checks in the ruleset of `main`. If the names don't match, pull requests can't be merged.
+
+Write changes that matter to users under `[Unreleased]` in `docs/ja/CHANGELOG.md` and `CHANGELOG.md`. If you break the compatibility of the [public API](docs/versioning.md#public-api), add `!` to the type in the title, as in `feat!:`, and explain what users have to change.
+
+## Review comments
+
+Start each comment with a label from [Conventional Comments](https://conventionalcomments.org/), so that its weight is clear.
+
+| Label | When to use it |
 |---|---|
-| `praise:` | 良いところを伝える |
-| `issue:` | 直すべき問題。直し方の案（`suggestion:`）も書く |
-| `suggestion:` | 改善の提案。理由も書く |
-| `todo:` | 小さいが必要な変更 |
-| `question:` | 問題かどうか分からず、確かめたい |
-| `nitpick:` | 好みの範囲。直さなくてよい |
-| `note:` | 知らせるだけで、対応は要らない |
+| `praise:` | To point out something good |
+| `issue:` | A problem to fix. Also propose a fix (`suggestion:`) |
+| `suggestion:` | A proposed improvement. Also give the reason |
+| `todo:` | A small but necessary change |
+| `question:` | You aren't sure whether it's a problem and want to check |
+| `nitpick:` | A matter of taste. Doesn't have to be fixed |
+| `note:` | For information only. No action needed |
 
-マージの前に直すものは `issue (blocking):`、後でもよいものは `suggestion (non-blocking):` のように書きます。
+Mark what must be fixed before merging as `issue (blocking):`, and what can wait as `suggestion (non-blocking):`.
 
-レビューには、良いと思ったところを `praise:` で少なくとも1つ書きます。見つからないときに、無理に書く必要はありません。`issue:` には、直し方の案を `suggestion:` で添えます。
+In a review, write at least one `praise:` for something you find good. If you don't find anything, you don't have to force one. Add a proposed fix as a `suggestion:` to each `issue:`.
 
-## 依存の更新
+## Dependency updates
 
-Dependabot が、npm の minor と patch、GitHub Actions の更新を週に1回提案します。公開から7日たった版だけが対象です。脆弱性の修正は、この待ち時間やメジャー更新の除外とは関係なく提案されます。
+Once a week, Dependabot proposes minor and patch updates from npm and updates of GitHub Actions. Only versions released at least 7 days ago are included. Security fixes are proposed regardless of this wait and of the exclusion of major updates. Dependabot doesn't cover yomiyasu, the Vale rules (`.vale.ini`), or actionlint, so update them by hand.
 
-npm のメジャー更新は提案されません。破壊的変更を1つずつ確かめる必要があるためです。四半期に一度（1・4・7・10月）、`npm outdated` で洗い出して手で上げます。`cloudflare.config.ts` の `compatibilityDate` も、このとき見直します。
+Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
+
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: c702ecfa8bf6276b). Run `npm run docs:stamp` after updating. -->

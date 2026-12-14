@@ -1,14 +1,18 @@
-# 変更履歴
+# Changelog
 
-利用者から見た変更を、版ごとに記録します。版の付け方は[バージョンの付け方](docs/versioning.md)にあります。
+English | [日本語](docs/ja/CHANGELOG.md)
+
+Changes that matter to users, by version. [Versioning](docs/versioning.md) explains how versions are numbered.
 
 ## [Unreleased]
 
-最初の版です。
+The first version.
 
-- サイトに貼るカード（`embed.js` と `/embed`）。JavaScript が動かない `/embed` では、画像のカードを出します
-- `embed.js` のカードは同じタブで、`/embed` のカードは新しいタブで Spotify を開きます
-- README に貼る画像のカード（`/badge.svg`）と、曲の Spotify のページへの転送（`/open`）
-- 再生していないときは、最後に聴いた曲と時刻を表示。画像のカードの時刻のタイムゾーンは `TIME_ZONE` で選べます（既定は UTC）
-- カード、`npm run setup`、ログの文言は英語
-- 認証情報を取る `npm run setup` と、登録もまとめて行う `npm run deploy`
+- Cards for sites (`embed.js` and `/embed`). Where JavaScript doesn't run, `/embed` shows the card as an image
+- Cards from `embed.js` open Spotify in the same tab, and cards from `/embed` open it in a new tab
+- An image card for READMEs (`/badge.svg`), and a redirect to the Spotify page of the track (`/open`)
+- The last played track and its time when nothing is playing. `TIME_ZONE` sets the time zone on the image card (UTC by default)
+- Text in English on the card, in `npm run setup`, and in logs
+- `npm run setup` to get credentials, and `npm run deploy`, which also registers them
+
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: eb1743936dd820e2). Run `npm run docs:stamp` after updating. -->
