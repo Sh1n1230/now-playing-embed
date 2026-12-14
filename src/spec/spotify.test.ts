@@ -181,6 +181,15 @@ describe('届かない・読めない応答', () => {
     expect((await api()).status).toBe(200);
   });
 
+  it('取り直しても 401 になる失敗も15秒覚え、案内は1度だけログに出す', async () => {
+    respondTo(PLAYING, () => new Response(null, { status: 401 }));
+    await api();
+    const calls = callsTo('spotify.com').length;
+    expect((await api()).status).toBe(502);
+    expect(callsTo('spotify.com')).toHaveLength(calls);
+    expect(logged('error').split('unauthorized')).toHaveLength(2);
+  });
+
   it('Spotify への呼び出しには、時間の上限を付ける', async () => {
     givenPlaying(aSpotifyTrack());
     await api();

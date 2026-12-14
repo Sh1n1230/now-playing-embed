@@ -187,6 +187,17 @@ describe('/badge.svg', () => {
     expect(callsTo('i.scdn.co')).toHaveLength(1);
   });
 
+  it('ジャケットの取得の失敗も15秒覚える', async () => {
+    givenPlaying(aSpotifyTrack());
+    respondTo('i.scdn.co', () => new Response('', { status: 500 }));
+    await get('/badge.svg');
+    await get('/badge.svg');
+    expect(callsTo('i.scdn.co')).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 15_000);
+    await get('/badge.svg');
+    expect(callsTo('i.scdn.co')).toHaveLength(2);
+  });
+
   it('ジャケットが取れなくても、曲は出す', async () => {
     givenPlaying(aSpotifyTrack());
     respondTo('i.scdn.co', () => new Response('', { status: 500 }));

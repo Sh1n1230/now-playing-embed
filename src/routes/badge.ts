@@ -1,6 +1,6 @@
 /** GET /badge.svg — README にも貼れる SVG のカード。 */
 import type { Context } from 'hono';
-import { artCache } from '../cache/index.js';
+import { artCache, artFailureCache } from '../cache/index.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
@@ -30,13 +30,15 @@ function unavailableBadge(c: Context): Response {
   return sendSvg(c, renderUnavailableCard(resolveTheme(c.req.query('theme'))));
 }
 
-/** 取得の失敗（null）はキャッシュしない。fetchImageDataUri は投げない。 */
+/** 取得の失敗（null）は短い間だけ覚える。fetchImageDataUri は投げない。 */
 async function cachedArt(url: string): Promise<string | null> {
   const target = albumArtAtSize(url, ART_SIZE);
   const cached = artCache.get(target);
   if (cached) return cached;
+  if (artFailureCache.get(target)) return null;
   const dataUri = await fetchImageDataUri(target);
   if (dataUri) artCache.set(target, dataUri);
+  else artFailureCache.set(target, true);
   return dataUri;
 }
 

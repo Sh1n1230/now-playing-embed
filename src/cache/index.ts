@@ -59,9 +59,12 @@ export class TtlCache<V = unknown> {
 
 // 30 秒。短いと Spotify の制限に近づき、長いと「再生中」の表示が古くなる
 export const nowPlayingCache = new TtlCache<NowPlayingResponse>(30, 1);
-// 15 秒。Spotify の障害中に、リクエストのたびに呼んで待つのを防ぐ。短くして、直ったらすぐ戻るようにする
-export const failureCache = new TtlCache<Error>(15, 1);
+// 失敗は 15 秒。障害中に、リクエストのたびに呼んで待つのを防ぐ（/badge.svg は回数制限の対象外なので、ここで抑える）。
+// 短くして、直ったらすぐ戻るようにする
+const FAILURE_TTL_SECONDS = 15;
+export const failureCache = new TtlCache<Error>(FAILURE_TTL_SECONDS, 1);
 // キーは画像の URL。SVG に焼き込む data URI を使い回す。同時に表示するのは1曲なので少数で足りる
 // （1件は最大 512KB の画像の base64。20 件でも約 14MB で、Workers の上限 128MB に対して十分小さい）
 // 10 分。1曲を聴いている間だけ使い回せればよい。Spotify の規約は、必要な間だけの一時的な保存を認めている
 export const artCache = new TtlCache<string>(600, 20);
+export const artFailureCache = new TtlCache<true>(FAILURE_TTL_SECONDS, 20);

@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-import { artCache, failureCache, nowPlayingCache } from '../cache/index.js';
+import { artCache, artFailureCache, failureCache, nowPlayingCache } from '../cache/index.js';
 import { resetAccessToken } from '../spotify/auth.js';
 import { resetSpotifyRateLimit } from '../spotify/client.js';
 import type { NowPlayingResponse, SpotifyTrack, TrackSummary } from '../types/index.js';
@@ -120,6 +120,7 @@ beforeEach(() => {
   nowPlayingCache.flushAll();
   failureCache.flushAll();
   artCache.flushAll();
+  artFailureCache.flushAll();
   resetAccessToken();
   resetSpotifyRateLimit();
 
