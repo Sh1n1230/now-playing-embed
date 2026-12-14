@@ -55,7 +55,19 @@ Check these two points before you start.
 
 The README of your fork still shows the author's card at the top. Replace it with your own, or remove it.
 
-For what to do if your credentials leak, see [Handling credentials](docs/credentials.md).
+### Start from the Cloudflare button
+
+Instead of step 1, you can also start from this button.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Sh1n1230/now-playing-embed)
+
+It creates a copy of this repository in your GitHub account, and Cloudflare deploys it each time you push to `main`. Keep `now-playing-embed` as the name of the Worker.
+
+The first deployment fails, because there are no Spotify credentials yet. Clone the new repository and continue with steps 2 to 4 to make it work.
+
+### If your credentials leak
+
+For the steps to take, see [Handling credentials](docs/credentials.md).
 
 <a id="embedding"></a>
 
@@ -150,4 +162,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: 1d971b41d9abf05a). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: fa4acc6d33e7320a). Run `npm run docs:stamp` after updating. -->

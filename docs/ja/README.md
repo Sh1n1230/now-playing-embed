@@ -55,7 +55,19 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
 
 fork の README の冒頭には、作者のカードが残っています。自分のカードに置き換えるか、消してください。
 
-認証情報が漏れたときの対応は、[認証情報の扱い](credentials.md)にあります。
+### Cloudflare のボタンから始める
+
+手順1の代わりに、次のボタンからも始められます。
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Sh1n1230/now-playing-embed)
+
+このリポジトリのコピーがあなたの GitHub に作られ、`main` に push するたびに Cloudflare がデプロイするようになります。Worker の名前は `now-playing-embed` のままにしてください。
+
+最初のデプロイは、Spotify の認証情報がまだ無いので失敗します。作られたリポジトリを手元に clone し、手順2から4を続けると動きます。
+
+### 認証情報が漏れたとき
+
+対応の手順は、[認証情報の扱い](credentials.md)にあります。
 
 <a id="embedding"></a>
 
