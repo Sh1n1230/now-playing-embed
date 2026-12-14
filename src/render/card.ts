@@ -2,7 +2,7 @@
 import type { NowPlayingResponse, TrackSummary } from '../types/index.js';
 import { THEMES, FONT_STACK, formatDateTimeJa, type Theme, type ThemeName, type ThemeOption } from './theme.js';
 import { escapeXml, svgIdSuffix, visualWidth, wrapToWidth, truncateToWidth } from './text.js';
-import { LOGO_COLORS, LOGO_HEIGHT, LOGO_WIDTH, renderSpotifyLogo } from './spotifyLogo.js';
+import { LOGO_COLORS, LOGO_WIDTH, renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 
 /** 幅は中身に合わせて縮める（短い曲名のときに右側を空けない）。これより広くはしない。 */
@@ -20,6 +20,8 @@ const TITLE_SIZE = 17;
 export const ARTIST_SIZE = 12;
 /** 「NOW PLAYING」の左に置く3本のバーの幅と、その右の間隔 */
 const EQ_WIDTH = 20;
+/** 最後の文字の行のベースラインから、ロゴの上端まで。決まりの余白（アイコンの高さの半分、約 11px）より広く取る */
+const LOGO_GAP = 16;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
@@ -54,8 +56,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option }: 
     `${renderArt(artDataUri, colors, idSuffix)}
     ${playing ? equalizer(TEXT_X, LABEL_Y, colors) : ''}
     ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artist, colors)}
-    ${renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${TEXT_X}" y="${(PAD + ART_SIZE - LOGO_HEIGHT).toFixed(2)}"`)}`
+    ${renderTrack(titleLines, artist, colors)}`
   );
 }
 
@@ -163,7 +164,7 @@ function renderLabel(label: string, x: number, fill: string): string {
   return `<text x="${x}" y="${LABEL_Y}" font-size="${LABEL_SIZE}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
 }
 
-/** 曲名（2行まで）とアーティスト。2行でも、下のロゴとの間に決まりの余白（アイコンの高さの半分）が空く。 */
+/** 曲名（2行まで）、アーティスト、Spotify のロゴを、上から続けて置く。 */
 function renderTrack(titleLines: string[], artist: string, colors: Colors): string {
   const lineHeight = 21;
   const firstY = LABEL_Y + 24;
@@ -171,10 +172,12 @@ function renderTrack(titleLines: string[], artist: string, colors: Colors): stri
     (line, i) =>
       `<text x="${TEXT_X}" y="${firstY + i * lineHeight}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`
   );
+  let lastY = firstY + (titleLines.length - 1) * lineHeight;
   if (artist) {
-    const artistY = firstY + (titleLines.length - 1) * lineHeight + 19;
-    parts.push(`<text x="${TEXT_X}" y="${artistY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(artist)}</text>`);
+    lastY += 19;
+    parts.push(`<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(artist)}</text>`);
   }
+  parts.push(renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${TEXT_X}" y="${lastY + LOGO_GAP}"`));
   return parts.join('\n    ');
 }
 

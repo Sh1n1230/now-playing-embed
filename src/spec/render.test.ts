@@ -68,6 +68,19 @@ describe('SVG のカード', () => {
     expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
   });
 
+  it('ロゴは文字のすぐ下に続け、カードの下の余白にはみ出さない', () => {
+    const layout = (name: string) => {
+      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+      const logoY = Number(root.querySelector('svg')?.getAttribute('y'));
+      const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
+      return { gap: logoY - artistY, bottom: Number(root.getAttribute('height')) - (logoY + LOGO_HEIGHT) };
+    };
+    const short = layout('短い曲名');
+    const long = layout('とても長い曲名'.repeat(20));
+    expect(short.gap).toBe(long.gap);
+    expect(long.bottom).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+  });
+
   it('ジャケットは切り抜かない（正方形でなくても全体を収める）', () => {
     const { root } = render({ artDataUri: 'data:image/jpeg;base64,AQID' });
     expect(root.querySelector('image')?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
