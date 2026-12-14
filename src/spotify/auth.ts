@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { SpotifyApiError, SpotifyRateLimitError, parseRetryAfter } from './errors.js';
+import { SpotifyApiError, SpotifyRateLimitError, errorReason, parseRetryAfter } from './errors.js';
 import { fetchWithTimeout, readBodyText, SPOTIFY_TIMEOUT_MS } from './timeout.js';
 import { discardBody } from '../util/body.js';
 
@@ -146,8 +146,8 @@ async function refreshAccessToken(): Promise<TokenState> {
       throw new SpotifyAuthError(failure);
     }
     // 5xx and the like are not configuration problems, so they are not authentication errors. SpotifyApiError gives them a 502 and
-    // a log with a shortened body, like failures of the Spotify API
-    throw new SpotifyApiError(res.status, TOKEN_PATH, body);
+    // a log with the reason, like failures of the Spotify API
+    throw new SpotifyApiError(res.status, TOKEN_PATH, errorReason(body));
   }
 
   const text = await readBodyText(res, TOKEN_PATH, SPOTIFY_TIMEOUT_MS);
@@ -155,7 +155,7 @@ async function refreshAccessToken(): Promise<TokenState> {
   try {
     data = JSON.parse(text) as typeof data;
   } catch {
-    throw new SpotifyApiError(res.status, TOKEN_PATH, `The response is not JSON: ${text}`);
+    throw new SpotifyApiError(res.status, TOKEN_PATH, 'The response is not JSON');
   }
   if (typeof data.access_token !== 'string' || data.access_token === '') {
     throw new SpotifyApiError(res.status, TOKEN_PATH, 'The response has no access_token');
