@@ -109,6 +109,7 @@ describe('カードの中身', () => {
     givenResponses(last(at(7)), last(at(7, 2025)), last(null));
     await embed();
     expect(card().textContent).toBe('LAST PLAYED · 8/5 09:04Midnight DriveNeon District');
+    expect(shadow().querySelector('time')?.dateTime).toBe(at(7));
     expect(card().getAttribute('aria-label')).toContain('最後に再生（8/5 09:04）: ');
     expect(shadow().querySelector('.eq')).toBeNull();
     await advance(30 * SECOND);

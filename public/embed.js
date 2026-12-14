@@ -259,8 +259,14 @@
       var labelText = S.nothingPlaying;
       if (!data) labelText = S.unavailableLabel;
       else if (playing) labelText = S.nowPlaying;
-      else if (track) labelText = S.lastPlayed + (when ? ' · ' + when : '');
-      label.appendChild(el('span', null, labelText));
+      else if (track) labelText = S.lastPlayed + (when ? ' · ' : '');
+      var labelNode = el('span', null, labelText);
+      if (track && when) {
+        var time = el('time', null, when);
+        time.dateTime = data.played_at;
+        labelNode.appendChild(time);
+      }
+      label.appendChild(labelNode);
       body.appendChild(label);
 
       if (!track) {

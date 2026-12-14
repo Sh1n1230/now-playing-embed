@@ -32,8 +32,10 @@ export function renderEmbedPage({ theme, transparent, maxWidth, refresh }: Embed
 <style>${pageCss(theme, transparent)}</style>
 </head>
 <body>
+<main>
 <script src="/embed.js" ${attributes.join(' ')}></script>
 ${renderNoscriptCard(theme)}
+</main>
 </body>
 </html>
 `;
