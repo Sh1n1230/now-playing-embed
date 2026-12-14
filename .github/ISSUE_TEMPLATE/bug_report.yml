@@ -1,36 +1,39 @@
-name: 不具合の報告
-description: 動作がおかしいとき
+name: 不具合の報告 / Bug report
+description: 動作がおかしいとき / Something doesn't work
 body:
   - type: markdown
     attributes:
       value: |
-        **`.dev.vars` の中身（Client Secret・refresh token）は、絶対に貼らないでください。** 貼ってしまったら、[漏れたときの対応](https://github.com/Sh1n1230/now-playing-embed/blob/main/docs/credentials.md)をしてください。
+        **`.dev.vars` の中身（Client Secret・refresh token）は、絶対に貼らないでください。** 貼ってしまったら、[漏れたときの対応](https://github.com/Sh1n1230/now-playing-embed/blob/main/docs/ja/credentials.md#漏れたときの対応)をしてください。
         実際の曲名が写ったスクリーンショットやログも載せず、架空の曲名に置き換えてください。
+
+        **Never paste the contents of `.dev.vars` (Client Secret and refresh token).** If you did, follow the steps in [If they leak](https://github.com/Sh1n1230/now-playing-embed/blob/main/docs/credentials.md#if-they-leak).
+        Don't post screenshots or logs with real track titles either. Replace them with fictional ones.
   - type: dropdown
     id: where
     attributes:
-      label: どこで起きますか
+      label: どこで起きますか / Where does it happen?
       options:
-        - README のカード（/badge.svg）
-        - サイトに貼ったカード（embed.js）
-        - iframe（/embed）
-        - セットアップ・デプロイ
-        - そのほか
+        - README のカード / README card (/badge.svg)
+        - サイトに貼ったカード / Card on a site (embed.js)
+        - iframe (/embed)
+        - セットアップ・デプロイ / Setup or deployment
+        - そのほか / Other
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: 何が起きましたか
-      description: 期待した動作と、実際の動作を書いてください。
+      label: 何が起きましたか / What happened?
+      description: 期待した動作と、実際の動作を書いてください。 / Describe what you expected and what actually happened.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 再現の手順
+      label: 再現の手順 / Steps to reproduce
   - type: input
     id: version
     attributes:
-      label: 使っているコミットと Node.js の版
-      placeholder: '例: abc1234、Node.js 24.22.0'
+      label: 使っているコミットと Node.js の版 / Commit and Node.js version
+      placeholder: 'abc1234, Node.js 24.22.0'

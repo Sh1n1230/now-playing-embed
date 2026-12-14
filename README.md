@@ -1,108 +1,153 @@
-# now-playing-embed
+# :musical_note: now-playing-embed
 
-A now-playing card for Spotify.
+English | [日本語](docs/ja/README.md)
 
-Spotify で聴いている曲のカードを、自分のサイトや GitHub の README に出します。再生していないときは、最後に聴いた曲を出します。
+Show a card with the track you are playing on Spotify. Put it on your site or in a GitHub README. When nothing is playing, the card shows the last track you played.
 
-カードは表示のたびに Cloudflare Workers が作ります。曲が変わっても、サイトや README を書き換える必要はありません。曲の情報はデータベースにもファイルにも保存しないので、Worker のほかに用意するサーバーはありません。
+<p align="center">
+  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg" alt="Card with the track that the author is playing on Spotify"></a>
+  <br><sub>The track the author is playing now, or the last one they played. This README shows it with this tool.</sub>
+</p>
 
-## カードの貼り方
+[![CI](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml/badge.svg)](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/Sh1n1230/now-playing-embed)](LICENSE)
+[![justforfunnoreally.dev badge](https://img.shields.io/badge/justforfunnoreally-dev-9ff)](https://justforfunnoreally.dev)
 
-先に[デプロイ](#デプロイの手順)を済ませ、`https://your-worker.example` を、デプロイした Worker の URL に置き換えてください。
+[Releases](https://github.com/Sh1n1230/now-playing-embed/releases) · [Changelog](CHANGELOG.md)
 
-### GitHub の README
+## :sparkles: Features
 
-```markdown
-[![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
-```
+- :arrows_counterclockwise: Cloudflare Workers draws the card each time it's displayed. You don't have to edit your site or README when the track changes.
+- :pushpin: Add it to a GitHub README as an image, or to a site with a script tag or an iframe.
+- :package: Track information is never saved to a database or a file, so you don't need any server besides the Worker.
 
-`/open` は、カードに出ている曲の Spotify のページへ転送します。画像を表示した後に曲が変わると、転送先は新しい曲になります。色は見る人の OS のダーク・ライトの設定に合わせます。固定するときは `badge.svg?theme=dark` か `badge.svg?theme=light` にしてください。
+<a id="quick-start"></a>
 
-最後に聴いた時刻は UTC で出ます。変えるときは、`cloudflare.config.ts` の `TIME_ZONE` に `Asia/Tokyo` のような名前を書いてデプロイしてください。
+## :rocket: Quick start
 
-### サイト（script タグ）
+You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a Cloudflare account, and a Spotify Premium account.
 
-```html
-<script src="https://your-worker.example/embed.js"></script>
-```
+Check these two points before you start.
 
-先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「Could not load the track」と表示されます。
+- Deploying makes what you listen to public. For who can see what, see [Published information](#published-information).
+- Spotify's authorization expires after 6 months, and you have to [renew it](docs/credentials.md#renew-every-6-months) each time.
 
-| 属性 | 値 | 既定 |
-|---|---|---|
-| `data-target` | カードを入れる要素の CSS セレクタ | スクリプトの直後 |
-| `data-theme` | `auto`（閲覧者の OS の設定に合わせる）/ `dark` / `light` | `auto` |
-| `data-max-width` | カードの最大幅。240〜1920（px）/ `full`（親の幅まで広げる） | `460` |
-| `data-transparent` | `true` で背景を透過 | なし |
-| `data-refresh` | 更新の間隔（秒）。10〜3600 | `30` |
+1. [Fork](https://github.com/Sh1n1230/now-playing-embed/fork) this repository and clone your fork. Replace `your-name` with your GitHub username.
 
-### サイト（iframe）
+   ```sh
+   git clone https://github.com/your-name/now-playing-embed.git
+   cd now-playing-embed
+   ```
 
-```html
-<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
-```
-
-`theme`、`max_width`、`transparent`、`refresh` を指定できます（値は上の表と同じ）。`CORS_ORIGIN` の設定は要りません。JavaScript が動かないときは、README と同じ画像のカードを出します。この画像は自動では更新されません。
-
-## デプロイの手順
-
-Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカウント、Spotify Premium のアカウントが必要です。
-
-1. [Spotify の Dashboard](https://developer.spotify.com/dashboard) でアプリを作り、Redirect URI に `http://127.0.0.1:8899/callback` を登録する
-2. 認証情報を取る（`.dev.vars` に保存され、Git には入りません）
+2. Create an app in the [Spotify Dashboard](https://developer.spotify.com/dashboard) and register `http://127.0.0.1:8899/callback` as a Redirect URI.
+3. Get your credentials. They're saved to `.dev.vars`, which Git ignores.
 
    ```sh
    npm install
    npm run setup
    ```
 
-3. デプロイする（`.dev.vars` の認証情報も Cloudflare に登録されます）
+4. Deploy. This also registers the credentials in `.dev.vars` with Cloudflare.
 
    ```sh
    npm run deploy
    ```
 
-Spotify の承認は6か月で失効します。更新の手順と、認証情報が漏れたときの対応は、[認証情報の扱い](docs/credentials.md)にあります。
+The README of your fork still shows the author's card at the top. Replace it with your own, or remove it.
 
-## 使う人が守ること
+For what to do if your credentials leak, see [Handling credentials](docs/credentials.md).
 
-使う人がそれぞれ自分の Spotify アプリを作り、[Developer Terms](https://developer.spotify.com/terms) と [Developer Policy](https://developer.spotify.com/policy) に同意したうえで、自分の責任で動かします。つなぐのは自分のアカウントだけにし、個人の非商用の用途で使ってください。ほかの人のアカウントをつないで公開しないでください。Spotify の[アクセスの区分](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)も確認してください。
+<a id="embedding"></a>
 
-Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効にしてください。Spotify の規約が、開発者のアカウントと管理画面に求めています。
+## :pushpin: Add the card
 
-## 公開される情報
+Replace `https://your-worker.example` with the URL of the Worker you deployed.
 
-この Worker の URL を知っている人は誰でも、再生中の曲か、最後に聴いた曲とその時刻を見られます。カードだけでなく、`/api/now-playing` の JSON も誰でも読めます（`CORS_ORIGIN` が制限するのは、ほかのサイトのブラウザからの読み取りだけです）。公開する前に、[プライバシー](docs/privacy.md)を読んでください。
+### GitHub README
 
-## 「Could not load the track」と表示されるとき
-
-サイトに script タグで貼ったカードだけに出るなら、`CORS_ORIGIN` に貼ったサイトのオリジンがあるかを確かめてください。
-
-どのカードにも出るなら、認証情報の期限切れか、Spotify を呼べる回数の超過が考えられます。回数は、同じ開発者アカウントのアプリ全体で共有されます。この Worker は取得した結果を 30 秒使い回し、上限を超えたら Spotify が指定した時間まで呼びません。
-
-## 困ったときの問い合わせ先
-
-不具合と質問は [Issue](https://github.com/Sh1n1230/now-playing-embed/issues) に書いてください。脆弱性は公開の Issue に書かず、[セキュリティポリシー](SECURITY.md)の手順で報告してください。
-
-[Sh1n1230](https://github.com/Sh1n1230) が個人で保守しているので、返答の期日は決めていません。
-
-## バージョンと互換性
-
-[Semantic Versioning](https://semver.org/) に従います。今は初期の開発の段階（0.y.z）で、URL、属性、JSON の形などが変わることがあります。版を上げる前に[変更履歴](CHANGELOG.md)を確認してください。互換性の対象と番号の上げ方は、[バージョンの付け方](docs/versioning.md)にあります。
-
-## 開発
-
-```sh
-npm run dev        # 手元で動かす
-npm run typecheck && npm run lint && npm test
+```markdown
+[![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
 ```
 
-変更を送る手順と、入れられない機能は [CONTRIBUTING.md](CONTRIBUTING.md)、カードに表示する内容と色の理由は[表示の決まり](docs/display-rules.md)にあります。
+`/open` redirects to the Spotify page of the track on the card. If the track changes after the image was displayed, the redirect goes to the new track.
 
-## ライセンス
+The colors follow the dark or light setting of the viewer's OS. To fix them, use `badge.svg?theme=dark` or `badge.svg?theme=light`.
 
-[MIT](LICENSE)
+The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy.
 
-Spotify のロゴ（`src/render/spotifyLogo.ts`）は Spotify AB の商標で、MIT ライセンスの対象外です。使うときは Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) に従ってください。
+### Site (script tag)
 
-このプロジェクトは Spotify とは関係がなく、Spotify の承認や後援を受けたものではありません。
+```html
+<script src="https://your-worker.example/embed.js"></script>
+```
+
+First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`) and deploy. Otherwise, the card shows "Could not load the track" instead of the track.
+
+| Attribute | Value | Default |
+|---|---|---|
+| `data-target` | CSS selector of the element to put the card in | Right after the script |
+| `data-theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
+| `data-max-width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the parent) | `460` |
+| `data-transparent` | `true` for a transparent background | None |
+| `data-refresh` | Seconds between updates. 10 to 3600 | `30` |
+
+### Site (iframe)
+
+```html
+<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+```
+
+You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
+
+## :handshake: Your responsibilities
+
+Each user creates their own Spotify app, agrees to the [Developer Terms](https://developer.spotify.com/terms) and the [Developer Policy](https://developer.spotify.com/policy), and runs this project at their own risk. Connect only your own account, and use it only for personal, non-commercial purposes. Don't connect and publish anyone else's account. Also check Spotify's [access tiers](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers).
+
+Turn on multi-factor authentication for your Spotify, Cloudflare, and GitHub accounts. Spotify's terms require it for developer accounts and management consoles.
+
+<a id="published-information"></a>
+
+## :eyes: Published information
+
+Anyone who knows the URL of your Worker can see the track you are playing, or the last track you played and when you played it. This applies to the JSON at `/api/now-playing` as well as the card. `CORS_ORIGIN` only restricts reads from browsers on other sites. Before you publish the card, read [Privacy](docs/privacy.md).
+
+## :question: Troubleshooting
+
+When you see "Could not load the track" on a card, check the following.
+
+| Where it appears | What to check |
+|---|---|
+| Only on cards added to a site with a script tag | Whether `CORS_ORIGIN` contains the origin of that site |
+| On every card | Whether your credentials have expired ([how to renew them](docs/credentials.md#renew-every-6-months)), and whether you have exceeded the number of calls that Spotify allows |
+
+All apps of the same developer account share the number of calls that Spotify allows. This Worker reuses each result for 30 seconds. Once the limit is exceeded, it doesn't call Spotify until the time that Spotify specifies.
+
+For questions and problems you can't solve, open an [issue](https://github.com/Sh1n1230/now-playing-embed/issues). English and Japanese are both welcome. One person maintains this project, so there is no promised response time. Don't report vulnerabilities in a public issue. Follow the [security policy](SECURITY.md) instead.
+
+## :books: Documentation
+
+| Document | Contents |
+|---|---|
+| [Handling credentials](docs/credentials.md) | Where they're stored, what to do if they leak, and renewing them every 6 months |
+| [Privacy](docs/privacy.md) | What is published and stored, and how to disconnect |
+| [Display rules](docs/display-rules.md) | What the card shows, its colors, times, and language, and the reasons |
+| [Versioning](docs/versioning.md) | What compatibility covers, how version numbers change, and how to release |
+| [Changelog](CHANGELOG.md) | Changes in each version |
+
+This project is in initial development (0.y.z), so URLs, attributes, the JSON format, and so on can change. Check the changelog before you upgrade.
+
+## :computer: Development and contributing
+
+[@Sh1n1230](https://github.com/Sh1n1230) made this project to put the card on their own site and README, and maintains it. It's public so that anyone who wants the same thing can use it. Gaining users or revenue isn't a goal.
+
+Experimental proposals and detours are welcome too. To run it locally, use `npm run dev`. For how to submit changes, and for features that can't be accepted, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## :scroll: License
+
+[MIT License](LICENSE)
+
+The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark of Spotify AB and isn't covered by the MIT License. Neither are the track information and artwork that come from Spotify. When you use them, follow Spotify's [Design & Branding Guidelines](https://developer.spotify.com/documentation/design).
+
+This project isn't affiliated with, endorsed by, or sponsored by Spotify.
+
+<!-- Translated from docs/ja/README.md (sha256: 1d971b41d9abf05a). Run `npm run docs:stamp` after updating. -->

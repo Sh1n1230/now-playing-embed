@@ -1,22 +1,26 @@
-# セキュリティポリシー
+# Security policy
 
-## 脆弱性の報告
+English | [日本語](docs/ja/SECURITY.md)
 
-脆弱性は、公開の Issue や Pull Request に書かないでください。リポジトリの Security タブにある「Report a vulnerability」（[報告フォーム](https://github.com/Sh1n1230/now-playing-embed/security/advisories/new)）から、非公開で報告してください。英語でも受け付けます（Reports in English are welcome.）。
+## Report a vulnerability
 
-再現の手順、確かめたコミット、想定される影響を書いてください。認証情報と、Spotify から取得した実際のデータは載せないでください。
+Don't describe vulnerabilities in public issues or pull requests. Report them privately through "Report a vulnerability" in the Security tab of the repository ([report form](https://github.com/Sh1n1230/now-playing-embed/security/advisories/new)). You can write in English or Japanese.
 
-個人で保守しているので、返答の期日は決めていません。修正してから Security Advisory を公開します。
+Include the steps to reproduce the problem, the commit you checked, and the impact you expect. Don't include credentials or real data from Spotify.
 
-## 対象
+One person maintains this project, so there is no promised response time. A security advisory is published after the fix.
 
-修正するのは `main` の最新のコミットだけです。
+## Scope
 
-このリポジトリのコードと、GitHub Actions のワークフローが対象です。次のものは対象外です。
+Only the latest commit on `main` receives fixes.
 
-- Worker の URL を知っている人が、再生中の曲や最後に聴いた曲を見られること（[プライバシー](docs/privacy.md)で説明している動作）
-- Spotify、Cloudflare、GitHub のサービスの問題
+The code and the GitHub Actions workflows in this repository are in scope. The following are out of scope:
 
-## 認証情報が漏れたとき
+- That anyone who knows the URL of the Worker can see the track being played or the last played track. [Privacy](docs/privacy.md) describes this behavior.
+- Problems in the services of Spotify, Cloudflare, or GitHub.
 
-自分の Client Secret や refresh token が漏れたときは、[認証情報の扱い](docs/credentials.md#漏れたときの対応)の手順で対応してください。
+## If your credentials leak
+
+If your own Client Secret or refresh token leaks, follow the steps in [Handling credentials](docs/credentials.md#if-they-leak).
+
+<!-- Translated from docs/ja/SECURITY.md (sha256: 4445a10058337259). Run `npm run docs:stamp` after updating. -->

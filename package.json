@@ -20,6 +20,10 @@
     "setup": "tsx src/cli/setup.ts",
     "typecheck": "tsc",
     "lint": "eslint",
+    "lint:ja": "tsx tools/lintJapanese.ts",
+    "lint:en": "vale sync --if-needed && vale .",
+    "docs:check": "tsx tools/translations.ts check",
+    "docs:stamp": "tsx tools/translations.ts stamp",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
@@ -32,6 +36,7 @@
     "@eslint/js": "^10.0.1",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.20.7",
+    "@vale-cli/vale": "^3.30.0",
     "@vitest/coverage-v8": "^4.1.12",
     "cf": "^1.1.0",
     "eslint": "^10.15.0",
