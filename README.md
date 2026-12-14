@@ -84,6 +84,10 @@ Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効�
 
 [Sh1n1230](https://github.com/Sh1n1230) が個人で保守しているので、返答の期日は決めていません。
 
+## バージョンと互換性
+
+[Semantic Versioning](https://semver.org/) に従います。今は初期の開発の段階（0.y.z）で、URL、属性、JSON の形などが変わることがあります。版を上げる前に[変更履歴](CHANGELOG.md)を確認してください。互換性の対象と番号の上げ方は、[バージョンの付け方](docs/versioning.md)にあります。
+
 ## 開発
 
 ```sh

@@ -51,6 +51,8 @@ Pull Request に差分を表示する [GitHub のカバレッジ機能](https://
 
 CI のジョブの名前や Node.js の版を変えるときは、`main` のルールセットの必須のチェックも確かめてください。名前が食い違うと、Pull Request をマージできなくなります。
 
+利用者から見て変わることは、`CHANGELOG.md` の `[Unreleased]` に書いてください。[公開 API](docs/versioning.md#公開-api) の互換性を壊すときは、`feat!:` のようにタイトルの型に `!` を付け、利用者が直す方法も書いてください。
+
 ## レビューのコメント
 
 指摘の重さが伝わるように、[Conventional Comments](https://conventionalcomments.org/) のラベルを先頭に付けます。
@@ -66,6 +68,8 @@ CI のジョブの名前や Node.js の版を変えるときは、`main` のル�
 | `note:` | 知らせるだけで、対応は要らない |
 
 マージの前に直すものは `issue (blocking):`、後でもよいものは `suggestion (non-blocking):` のように書きます。
+
+レビューには、良いと思ったところを `praise:` で少なくとも1つ書きます。見つからないときに、無理に書く必要はありません。`issue:` には、直し方の案を `suggestion:` で添えます。
 
 ## 依存の更新
 
