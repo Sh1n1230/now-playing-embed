@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 
-import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
+import { ARTIST_SIZE, renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
 import { LOGO_HEIGHT, LOGO_WIDTH } from '../render/spotifyLogo.js';
@@ -49,7 +49,7 @@ describe('SVG のカード', () => {
   it('アーティストが空なら、行を描かず「曲名 / 」でも終わらせない', () => {
     const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ artist: '' }) }) });
     expect(root.getAttribute('aria-label')).toBe('再生中: Midnight Drive');
-    expect(root.querySelector('text[font-size="11.5"]')).toBeNull();
+    expect(root.querySelectorAll('text')).toHaveLength(render().root.querySelectorAll('text').length - 1);
   });
 
   it.each([
@@ -64,7 +64,7 @@ describe('SVG のカード', () => {
     expect(LOGO_WIDTH).toBeGreaterThanOrEqual(70);
     const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: 'とても長い曲名'.repeat(20) }) }) });
     const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
-    const descent = 11.5 * 0.3;
+    const descent = ARTIST_SIZE * 0.3;
     expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
   });
 

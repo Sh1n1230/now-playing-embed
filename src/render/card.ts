@@ -12,6 +12,7 @@ const ART_SIZE = 124;
 const TEXT_X = PAD + ART_SIZE + 16;
 const TEXT_WIDTH = WIDTH - TEXT_X - 20;
 const LABEL_Y = 28;
+export const ARTIST_SIZE = 12;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
@@ -90,7 +91,7 @@ function renderArt(dataUri: string | null, theme: Theme, idSuffix: string): stri
 }
 
 function renderLabel(label: string, x: number, color: string): string {
-  return `<text x="${x}" y="${LABEL_Y}" font-size="10" font-weight="600" letter-spacing="1.4" fill="${color}">${escapeXml(label)}</text>`;
+  return `<text x="${x}" y="${LABEL_Y}" font-size="12" font-weight="600" letter-spacing="1" fill="${color}">${escapeXml(label)}</text>`;
 }
 
 /** 曲名（2行まで）とアーティスト。2行でも、下のロゴとの間に決まりの余白（アイコンの高さの半分）が空く。 */
@@ -106,7 +107,7 @@ function renderTrack(track: TrackSummary, theme: Theme): string {
   if (track.artist) {
     const artistY = firstY + (lines.length - 1) * lineHeight + 22;
     parts.push(
-      `<text x="${TEXT_X}" y="${artistY}" font-size="11.5" fill="${theme.muted}">${escapeXml(truncateToWidth(track.artist, TEXT_WIDTH / 11.5))}</text>`
+      `<text x="${TEXT_X}" y="${artistY}" font-size="${ARTIST_SIZE}" fill="${theme.muted}">${escapeXml(truncateToWidth(track.artist, TEXT_WIDTH / ARTIST_SIZE))}</text>`
     );
   }
   return parts.join('\n    ');

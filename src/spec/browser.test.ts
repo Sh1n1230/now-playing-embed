@@ -155,6 +155,22 @@ describe('置き場所と見た目の指定', () => {
     expect(gzipSync(SOURCE).length).toBeLessThanOrEqual(MAX_GZIP_BYTES);
   });
 
+  it('ページに直接貼ったカードは同じタブで、iframe の中のカードは新しいタブで開く', async () => {
+    await embed();
+    expect(card().getAttribute('target')).toBeNull();
+    document.body.innerHTML = '';
+    const top = vi.spyOn(window, 'self', 'get').mockReturnValue({} as Window & typeof globalThis);
+    await embed();
+    expect(card().getAttribute('target')).toBe('_blank');
+    top.mockRestore();
+  });
+
+  it('アーティスト名は省略せずに折り返す', async () => {
+    await embed();
+    expect(css()).toMatch(/\.artist \{[^}]*overflow-wrap: anywhere/);
+    expect(css()).not.toContain('ellipsis');
+  });
+
   it('リンクのときだけ、曲名に下線を引く', async () => {
     await embed();
     expect(css()).toContain('a.card .track { text-decoration: underline;');

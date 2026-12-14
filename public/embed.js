@@ -139,7 +139,7 @@
       // 枠の上で 4.5:1 を満たす色（muted はライトテーマで 4.0:1 しかない）
       '.art-ph { display: grid; place-items: center; font-size: 12px; color: var(--np-sub); }',
       '.body { min-width: 0; padding-top: 2px; }',
-      '.label { display: flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 600; letter-spacing: .14em; color: var(--np-muted); margin-bottom: 10px; }',
+      '.label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--np-muted); margin-bottom: 10px; }',
       '.label.live { color: var(--np-accent); }',
       // 再生中インジケータ。SVG カード（src/render/card.ts の EQ_BARS）と同じ動き（一致は spec で確かめている）。
       // 高さは固定し、transform で伸び縮みさせる（height を動かすと毎フレームレイアウトが走る）
@@ -154,7 +154,8 @@
       '.track { font-size: 17px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }',
       // カード全体がリンクなので、押せることが分かるように曲名へ下線を引く
       'a.card .track { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }',
-      '.artist { font-size: 11.5px; color: var(--np-muted); margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      // 省略せずに折り返す（title 属性の全文は、タッチやキーボードでは読めない）
+      '.artist { font-size: 12px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }',
       '.logo { display: block; width: 80px; margin-top: 14px; }',
       '.idle { font-size: 17px; font-weight: 700; color: var(--np-muted); margin: 0; }',
       '@media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: scaleY(0.667); } }'
@@ -223,7 +224,9 @@
       card.className = 'card';
       if (linkable) {
         card.href = track.spotify_url;
-        card.target = '_blank';
+        // iframe の中では Spotify のページを開けない（Spotify が枠の中での表示を断る）ので、新しいタブで開く。
+        // ページに直接貼ったカードは、戻るボタンで戻れるように同じタブで開く
+        if (window.self !== window.top) card.target = '_blank';
         card.rel = 'noopener noreferrer';
         card.setAttribute(
           'aria-label',
@@ -273,11 +276,7 @@
         body.appendChild(el('p', 'idle', data ? S.idle : S.unavailable));
       } else {
         body.appendChild(el('p', 'track', track.name));
-        if (track.artist) {
-          var artist = el('p', 'artist', track.artist);
-          artist.title = track.artist; // 1行に省略されても、全文を見られるようにする
-          body.appendChild(artist);
-        }
+        if (track.artist) body.appendChild(el('p', 'artist', track.artist));
         body.appendChild(renderLogo());
       }
 
