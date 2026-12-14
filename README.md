@@ -48,13 +48,27 @@ You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a 
    npm run deploy
    ```
 
-4. Add the card to a README. Replace `https://your-worker.example` with the URL of the Worker you deployed.
+4. Add the card. Replace `https://your-worker.example` with the URL of the Worker you deployed.
+
+   In a GitHub README, paste this Markdown.
 
    ```markdown
    [![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
    ```
 
-To add the card to a site, or to change its colors and size, see [Add the card](docs/embedding.md).
+   On a site, paste this iframe.
+
+   ```html
+   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+   ```
+
+   Instead of the iframe, you can also use a script tag. First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`), and run `npm run deploy` again.
+
+   ```html
+   <script src="https://your-worker.example/embed.js"></script>
+   ```
+
+For details, such as how to change the colors and size, see [Add the card](docs/embedding.md).
 
 Instead of step 1, you can also start from this button. The first deployment fails, because there are no credentials yet. Read the [steps that follow](docs/setup.md#start-from-the-cloudflare-button) first.
 
@@ -90,4 +104,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: 38c5a7d456c4a5de). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: 4d72cf19c4f4c2ef). Run `npm run docs:stamp` after updating. -->

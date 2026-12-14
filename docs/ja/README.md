@@ -48,13 +48,27 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
    npm run deploy
    ```
 
-4. README にカードを貼る（`https://your-worker.example` は、デプロイした Worker の URL に置き換える）
+4. カードを貼る（`https://your-worker.example` は、デプロイした Worker の URL に置き換える）
+
+   GitHub の README には、次の Markdown を貼ります。
 
    ```markdown
    [![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
    ```
 
-サイトに貼る方法と、色や大きさの変え方は、[貼り方](embedding.md)にあります。
+   サイトには、次の iframe を貼ります。
+
+   ```html
+   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+   ```
+
+   iframe の代わりに script タグでも貼れます。先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書き、もう一度 `npm run deploy` を実行してください。
+
+   ```html
+   <script src="https://your-worker.example/embed.js"></script>
+   ```
+
+色や大きさの変え方など、細かい説明は[貼り方](embedding.md)にあります。
 
 手順1の代わりに、次のボタンからも始められます。最初のデプロイは認証情報が無いので失敗します。先に[続きの手順](setup.md#cloudflare-のボタンから始める)を読んでください。
 
