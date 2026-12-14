@@ -7,13 +7,13 @@
 import type { Context } from 'hono';
 import { EMBED_PAGE_CSP } from '../http/securityHeaders.js';
 import { renderEmbedPage } from '../render/page.js';
-import { resolvePageTheme } from '../render/theme.js';
+import { resolveThemeOption } from '../render/theme.js';
 
 export function embedRoute(c: Context) {
   c.header('Content-Security-Policy', EMBED_PAGE_CSP);
   return c.html(
     renderEmbedPage({
-      theme: resolvePageTheme(c.req.query('theme')),
+      theme: resolveThemeOption(c.req.query('theme')),
       transparent: c.req.query('transparent') === 'true',
       maxWidth: c.req.query('max_width'),
       refresh: c.req.query('refresh'),

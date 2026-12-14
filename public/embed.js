@@ -5,8 +5,8 @@
  *           data-target="#now-playing"
  *           data-theme="dark"></script>
  *
- * data-theme: dark（既定）| light | auto（閲覧者の OS のダーク・ライトに合わせる）
- * data-max-width: カードの最大幅。240〜1920 の数（px）か full（親の幅いっぱい）。既定は 460
+ * data-theme: auto（既定。閲覧者の OS のダーク・ライトに合わせる）| dark | light
+ * data-max-width: カードの最大幅。幅は中身に合わせて縮む。240〜1920 の数（px）か full（親の幅いっぱいに広げる）。既定は 460
  * data-transparent="true": 背景を透過する
  * data-refresh: 取得の間隔（秒）。10〜3600、既定は 30
  *
@@ -35,7 +35,7 @@
   var themeAttribute = script.getAttribute('data-theme');
   var options = {
     target: script.getAttribute('data-target'),
-    theme: themeAttribute === 'light' || themeAttribute === 'auto' ? themeAttribute : 'dark',
+    theme: themeAttribute === 'light' || themeAttribute === 'dark' ? themeAttribute : 'auto',
     transparent: script.getAttribute('data-transparent') === 'true',
     refresh: refreshSeconds,
     maxWidth: maxWidth
@@ -127,6 +127,8 @@
       options.theme === 'auto' ? '@media (prefers-color-scheme: light) { .root { ' + themeVariables(THEMES.light) + ' } }' : '',
       '.card {',
       '  display: flex; gap: 16px; align-items: flex-start; max-width: ' + options.maxWidth + ';',
+      // 幅は中身に合わせる（短い曲名のときに右側を空けない）
+      '  width: ' + (maxWidthAttribute === 'full' ? '100%' : 'fit-content') + ';',
       '  padding: 14px; border: 1px solid var(--np-border); border-radius: 12px;',
       '  background: var(--np-bg);',
       '  color: var(--np-fg); text-decoration: none;',
@@ -139,7 +141,7 @@
       // 枠の上で 4.5:1 を満たす色（muted はライトテーマで 4.0:1 しかない）
       '.art-ph { display: grid; place-items: center; font-size: 12px; color: var(--np-sub); }',
       '.body { min-width: 0; padding-top: 2px; }',
-      '.label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--np-muted); margin-bottom: 10px; }',
+      '.label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--np-muted); margin-bottom: 6px; }',
       '.label.live { color: var(--np-accent); }',
       // 再生中インジケータ。SVG カード（src/render/card.ts の EQ_BARS）と同じ動き（一致は spec で確かめている）。
       // 高さは固定し、transform で伸び縮みさせる（height を動かすと毎フレームレイアウトが走る）
@@ -151,12 +153,12 @@
       '@keyframes eq1 { 0%, 100% { transform: scaleY(1.000); } 50% { transform: scaleY(0.364); } }',
       '.eq i:nth-child(3) { height: 13px; animation: eq2 0.75s ease-in-out infinite; }',
       '@keyframes eq2 { 0%, 100% { transform: scaleY(0.462); } 50% { transform: scaleY(1.000); } }',
-      '.track { font-size: 17px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }',
-      // カード全体がリンクなので、押せることが分かるように曲名へ下線を引く
-      'a.card .track { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }',
+      '.track { font-size: 17px; line-height: 1.25; font-weight: 700; margin: 0; overflow-wrap: anywhere; }',
+      // カード全体がリンクなので、選んだときに、押せることが分かるように曲名へ下線を引く
+      'a.card:hover .track, a.card:focus-visible .track { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }',
       // 省略せずに折り返す（title 属性の全文は、タッチやキーボードでは読めない）
       '.artist { font-size: 12px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }',
-      '.logo { display: block; width: 80px; margin-top: 14px; }',
+      '.logo { display: block; width: 80px; margin-top: 12px; }',
       '.idle { font-size: 17px; font-weight: 700; color: var(--np-muted); margin: 0; }',
       '@media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: scaleY(0.667); } }'
     ].join('\n');
@@ -243,7 +245,7 @@
         img.alt = '';
         img.decoding = 'async';
         card.appendChild(img);
-      } else {
+      } else if (track) {
         var noArt = el('div', 'art-ph', S.noArt);
         noArt.setAttribute('aria-hidden', 'true');
         card.appendChild(noArt);

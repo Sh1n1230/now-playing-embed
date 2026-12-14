@@ -232,8 +232,6 @@ describe('/embed', () => {
     expect(light).toContain(renderNoscriptCard('light'));
     expect(renderNoscriptCard('light')).toContain('<a href="/open" target="_blank" rel="noopener noreferrer">');
     expect(renderNoscriptCard('light')).toContain('src="/badge.svg?theme=light"');
-    // auto は閲覧者の設定で切り替える
-    expect(renderNoscriptCard('auto')).toContain('media="(prefers-color-scheme: light)" srcset="/badge.svg?theme=light"');
     expect(readFileSync('public/index.html', 'utf8')).toContain(renderNoscriptCard('auto'));
   });
 
@@ -244,13 +242,16 @@ describe('/embed', () => {
   });
 
   it.each([
-    ['', 'dark'],
+    ['', 'auto'],
+    ['?theme=nope', 'auto'],
     ['?theme=light', 'light'],
-    ['?theme=auto', 'light dark'],
-    // テーマ名のままだと、配色の違うサイトの iframe で背景が不透明になる
-    ['?theme=light&transparent=true', 'light dark'],
-  ])('%s の color-scheme は %s', async (query, scheme) => {
-    expect(await (await get(`/embed${query}`)).text()).toContain(`<meta name="color-scheme" content="${scheme}">`);
+    ['?theme=dark', 'dark'],
+  ])('%s のテーマは %s。カードの外側は塗らない', async (query, theme) => {
+    const html = await (await get(`/embed${query}`)).text();
+    expect(html).toContain(`data-theme="${theme}"`);
+    expect(html).not.toContain('background');
+    // テーマ名にすると、配色の違うサイトの iframe で背景が不透明になる
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
   });
 
   it('スクリプトは同じオリジンのものだけを許し、iframe に入れられる', async () => {

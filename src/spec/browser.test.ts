@@ -133,7 +133,7 @@ describe('カードの中身', () => {
   it('曲が無ければ「再生していません」を出す', async () => {
     givenResponses(aNowPlaying({ is_playing: false, track: null }));
     await embed();
-    expect(card().textContent).toContain('再生していません');
+    expect(card().textContent).toBe('NOTHING PLAYING再生していません');
   });
 
   it('同じ内容なら要素を作り直さず（フォーカスを失わせない）、曲が変われば描き直す', async () => {
@@ -171,9 +171,9 @@ describe('置き場所と見た目の指定', () => {
     expect(css()).not.toContain('ellipsis');
   });
 
-  it('リンクのときだけ、曲名に下線を引く', async () => {
+  it('リンクを選んだときだけ、曲名に下線を引く', async () => {
     await embed();
-    expect(css()).toContain('a.card .track { text-decoration: underline;');
+    expect(css()).toContain('a.card:hover .track, a.card:focus-visible .track { text-decoration: underline;');
   });
 
   it('data-target の中に置き、無ければスクリプトの直後に置く', async () => {
@@ -193,13 +193,21 @@ describe('置き場所と見た目の指定', () => {
     expect(callsTo('')[0]?.url).toBe('https://card.example/sub/api/now-playing');
   });
 
-  it('テーマは dark が既定。auto は閲覧者の設定でライトに変わる', async () => {
+  it('テーマは閲覧者の設定に合わせるのが既定。dark と light は固定する', async () => {
     await embed({ theme: 'nope' });
+    expect(css()).toContain('@media (prefers-color-scheme: light)');
+    document.body.innerHTML = '';
+    await embed({ theme: 'dark' });
     expect(css()).toContain(`--np-bg: ${THEMES.dark.bg}`);
     expect(css()).not.toContain('prefers-color-scheme');
+  });
+
+  it('幅は中身に合わせて縮み、full のときだけ親の幅に広げる', async () => {
+    await embed();
+    expect(css()).toContain('width: fit-content;');
     document.body.innerHTML = '';
-    await embed({ theme: 'auto' });
-    expect(css()).toContain('@media (prefers-color-scheme: light)');
+    await embed({ 'max-width': 'full' });
+    expect(css()).toContain('width: 100%;');
   });
 
   it('data-transparent="true" で背景を透過する', async () => {

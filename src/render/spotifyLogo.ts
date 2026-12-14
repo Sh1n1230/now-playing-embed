@@ -20,10 +20,10 @@ export const LOGO_WIDTH = 80;
 export const LOGO_HEIGHT = (LOGO_WIDTH * VIEW_BOX.height) / VIEW_BOX.width;
 
 /** 暗い背景には白、明るい背景には黒。緑は、純粋な黒か白の背景でしか使えない。 */
-const COLORS: Record<ThemeName, string> = { dark: '#fff', light: '#000' };
+export const LOGO_COLORS: Record<ThemeName, string> = { dark: '#fff', light: '#000' };
 
 /** attributes は、ほかの SVG の中に置くときの位置（x・y）など。 */
 export function renderSpotifyLogo(theme: ThemeName, attributes = ''): string {
   const paths = PATHS.map((d) => `<path d="${d}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${attributes} width="${LOGO_WIDTH}" height="${LOGO_HEIGHT.toFixed(2)}" viewBox="0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}" fill="${COLORS[theme]}" aria-hidden="true">${paths}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${attributes} width="${LOGO_WIDTH}" height="${LOGO_HEIGHT.toFixed(2)}" viewBox="0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}" fill="${LOGO_COLORS[theme]}" aria-hidden="true">${paths}</svg>`;
 }

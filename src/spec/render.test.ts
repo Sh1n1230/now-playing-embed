@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 
-import { ARTIST_SIZE, renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
+import { ARTIST_SIZE, MAX_WIDTH, renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
 import { LOGO_HEIGHT, LOGO_WIDTH } from '../render/spotifyLogo.js';
@@ -83,6 +83,30 @@ describe('SVG のカード', () => {
     const id = (theme: 'dark' | 'light') =>
       render({ theme, artDataUri: 'data:image/jpeg;base64,AQID' }).root.querySelector('clipPath')?.id;
     expect(id('dark')).not.toBe(id('light'));
+  });
+
+  it('背景を塗る（貼り付け先の背景に文字が紛れないように）', () => {
+    for (const theme of ['dark', 'light'] as const) {
+      expect(render({ theme }).root.querySelector('rect')?.getAttribute('fill')).toBe(THEMES[theme].bg);
+    }
+  });
+
+  it('auto は、見る人の設定がライトのときに、背景・文字・ロゴの色をまとめて差し替える', () => {
+    const { svg } = render({ theme: 'auto' });
+    expect(svg).toContain('@media (prefers-color-scheme: light)');
+    for (const role of ['bg', 'fg', 'muted', 'accent'] as const) {
+      expect(svg).toContain(`.now-playing-auto .now-playing-${role} { fill: ${THEMES.light[role]}; }`);
+    }
+    expect(svg).toContain('.now-playing-auto .now-playing-logo { fill: #000; }');
+    expect(render({ theme: 'dark' }).svg).not.toContain('prefers-color-scheme');
+  });
+
+  it('幅は中身に合わせて縮み、上限を超えない', () => {
+    const width = (name: string) =>
+      Number(render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) }).root.getAttribute('width'));
+    expect(width('短い曲名')).toBeLessThan(320);
+    expect(width('とても長い曲名'.repeat(20))).toBeLessThanOrEqual(MAX_WIDTH);
+    expect(width('とても長い曲名'.repeat(20))).toBeGreaterThan(width('短い曲名'));
   });
 
   it('曲が無いとき・取得できないときは、文だけを出す', () => {

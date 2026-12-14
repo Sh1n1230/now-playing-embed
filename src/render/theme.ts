@@ -46,18 +46,19 @@ export const THEMES = {
 
 export type ThemeName = keyof typeof THEMES;
 
+/** ロゴの画像のように、1つの色で描くもののテーマ。 */
 export function resolveTheme(name: string | undefined): ThemeName {
   return name === 'light' ? 'light' : 'dark';
 }
 
 /**
- * iframe 用ページ（/embed）のテーマ。auto は閲覧者の OS（iframe では埋め込み元の要素の color-scheme）の
- * ダーク・ライトに合わせる。SVG は1枚の中で切り替えないので、auto は受け付けない（resolveTheme は dark にする）。
+ * カードに指定できるテーマ。auto（既定）は、見る人のダーク・ライトの設定に合わせる。
+ * 貼り方（embed.js・/embed・/badge.svg）で既定が違うと同じカードが別の色で出るので、すべて auto にそろえる。
  */
-export type PageThemeName = ThemeName | 'auto';
+export type ThemeOption = ThemeName | 'auto';
 
-export function resolvePageTheme(name: string | undefined): PageThemeName {
-  return name === 'auto' ? 'auto' : resolveTheme(name);
+export function resolveThemeOption(name: string | undefined): ThemeOption {
+  return name === 'light' || name === 'dark' ? name : 'auto';
 }
 
 /**

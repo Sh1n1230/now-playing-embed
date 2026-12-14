@@ -4,7 +4,7 @@ import { artCache, artFailureCache } from '../cache/index.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
-import { resolveTheme } from '../render/theme.js';
+import { resolveThemeOption } from '../render/theme.js';
 
 /** SVG を直接開かれたときに備える CSP。画像は data URI で埋めているので外部は一切不要。 */
 const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
@@ -27,7 +27,7 @@ function sendSvg(c: Context, svg: string): Response {
  */
 function unavailableBadge(c: Context): Response {
   c.header('X-Now-Playing-Error', 'spotify_unavailable');
-  return sendSvg(c, renderUnavailableCard(resolveTheme(c.req.query('theme'))));
+  return sendSvg(c, renderUnavailableCard(resolveThemeOption(c.req.query('theme'))));
 }
 
 /** 取得の失敗（null）は短い間だけ覚える。fetchImageDataUri は投げない。 */
@@ -52,7 +52,7 @@ export async function badgeRoute(c: Context): Promise<Response> {
     renderNowPlayingCard({
       nowPlaying,
       artDataUri: artUrl ? await cachedArt(artUrl) : null,
-      theme: resolveTheme(c.req.query('theme')),
+      theme: resolveThemeOption(c.req.query('theme')),
     })
   );
 }
