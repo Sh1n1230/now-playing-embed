@@ -9,6 +9,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - Fixed a bug where overlapping token refreshes could discard a valid refresh token and leave the card at "Could not load the track"
 - Logs no longer contain artwork URLs or the body of Spotify's responses. The advice for fixing failed authentication now appears only in the log, not in the public response
 - On cards for sites, the title is no longer underlined on hover or keyboard focus
+- When the card is shown many times at once, the Worker now calls Spotify once instead of once per view. If Cloudflare runs the Worker in several places, each of them calls once
 
 ## [0.1.0] - 2026-12-14
 
@@ -21,4 +22,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: d85bf304a8de7772). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 08b07b22c55b8584). Run `npm run docs:stamp` after updating. -->

@@ -7,6 +7,7 @@
  */
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
+import { resetFetchOnce } from '../cache/fetchOnce.js';
 import { artCache, artFailureCache, failureCache, nowPlayingCache } from '../cache/index.js';
 import { resetAccessToken } from '../spotify/auth.js';
 import { resetSpotifyRateLimit } from '../spotify/client.js';
@@ -122,6 +123,7 @@ beforeEach(() => {
   failureCache.flushAll();
   artCache.flushAll();
   artFailureCache.flushAll();
+  resetFetchOnce();
   resetAccessToken();
   resetSpotifyRateLimit();
 

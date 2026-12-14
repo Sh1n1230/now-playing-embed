@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 import { createApp } from '../app.js';
+import { MARK_TTL_MS } from '../cache/fetchOnce.js';
 import { REQUIRED_ENV } from '../config.js';
 import { renderNoscriptCard } from '../render/page.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
@@ -382,6 +383,39 @@ describe('rate limiting', () => {
   it('has the same limit as cloudflare.config.ts', () => {
     const config = readFileSync('cloudflare.config.ts', 'utf8');
     expect(config).toContain(`{ limit: ${RATE_LIMIT.limit}, period: ${RATE_LIMIT.windowSeconds} }`);
+  });
+});
+
+describe('simultaneous requests', () => {
+  const tenTimes = (path: string) => Promise.all(Array.from({ length: 10 }, async () => get(path)));
+  const callCounts = () => ['/api/token', '/currently-playing', 'i.scdn.co'].map((url) => callsTo(url).length);
+
+  it('call Spotify and fetch the artwork once, and all get the card', async () => {
+    givenPlaying(aSpotifyTrack());
+    const svgs = await Promise.all((await tenTimes('/badge.svg')).map((res) => res.text()));
+    expect(callCounts()).toEqual([1, 1, 1]);
+    expect(svgs.filter((svg) => svg.includes('Midnight Drive') && svg.includes('data:image/jpeg'))).toHaveLength(10);
+  });
+
+  it('call Spotify once during an outage too, and all get the failure', async () => {
+    respondTo('/currently-playing', () => new Response('', { status: 500 }));
+    expect((await tenTimes('/api/now-playing')).map((res) => res.status)).toEqual(Array(10).fill(502));
+    expect(callCounts()).toEqual([1, 1, 0]);
+  });
+
+  it('do not wait forever for a request that was stopped while fetching', async () => {
+    let first = true;
+    respondTo('/currently-playing', () => {
+      if (!first) return Response.json({ is_playing: true, item: aSpotifyTrack() });
+      first = false;
+      return new Promise(() => {});
+    });
+    void get('/api/now-playing');
+    const waiting = get('/api/now-playing');
+    await vi.waitFor(() => expect(callsTo('/currently-playing')).toHaveLength(1));
+    vi.setSystemTime(Date.now() + MARK_TTL_MS);
+    expect((await waiting).status).toBe(200);
+    expect(callsTo('/currently-playing')).toHaveLength(2);
   });
 });
 

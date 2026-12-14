@@ -1,4 +1,5 @@
 /** Collects the playback state. Every route gets the same value from here. */
+import { fetchOnce } from '../cache/fetchOnce.js';
 import { failureCache, nowPlayingCache } from '../cache/index.js';
 import { SpotifyApiError, SpotifyAuthError, SpotifyNetworkError, SpotifyTimeoutError } from '../spotify/client.js';
 import { fetchNowPlaying } from '../spotify/nowPlaying.js';
@@ -7,12 +8,19 @@ import type { NowPlayingResponse } from '../types/index.js';
 
 const CACHE_KEY = 'now-playing';
 
-export async function collectNowPlaying(): Promise<NowPlayingResponse> {
+export function collectNowPlaying(): Promise<NowPlayingResponse> {
+  return fetchOnce(CACHE_KEY, readRemembered, fetchAndRemember);
+}
+
+function readRemembered(): NowPlayingResponse | undefined {
   const cached = nowPlayingCache.get(CACHE_KEY);
   if (cached) return cached;
   const failure = failureCache.get(CACHE_KEY);
   if (failure) throw failure;
+  return undefined;
+}
 
+async function fetchAndRemember(): Promise<NowPlayingResponse> {
   try {
     const response = { ...(await fetchCurrentOrLast()), fetched_at: new Date().toISOString() };
     nowPlayingCache.set(CACHE_KEY, response);

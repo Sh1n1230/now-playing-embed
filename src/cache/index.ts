@@ -4,6 +4,7 @@
  * Only fetched values are shared, never requests in progress (Promises). If one request awaits a Promise that another
  * request created, its continuation can hang when the request that created the Promise finishes first.
  * https://developers.cloudflare.com/workers/best-practices/workers-best-practices/#do-not-store-request-scoped-state-in-global-scope
+ * fetchOnce.ts keeps simultaneous requests from all fetching the same value.
  *
  * Workers do not allow timers in the global scope, so expiry is checked on read.
  */
