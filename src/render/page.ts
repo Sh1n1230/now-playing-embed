@@ -1,4 +1,4 @@
-/** Page for iframes (/embed). public/embed.js draws the card. Without JavaScript, shows /badge.svg. */
+/** Page for iframes (/embed). embed.js (src/embed) draws the card. Without JavaScript, shows /badge.svg. */
 import { escapeXml } from './text.js';
 import type { ThemeOption } from './theme.js';
 

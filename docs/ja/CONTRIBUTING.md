@@ -41,11 +41,15 @@ npm run lint:en
 
 `build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
 
+### カードの部品
+
+README 用の画像（`src/render/card.ts`）と、サイトに貼るカード（`src/embed/`）は、描き方だけが違います。文言、時刻、色、寸法、再生中の棒は `src/render/` の同じ部品を使うので、変えるときは部品の方を直してください。両方の文言と時刻が同じになることを、`src/spec/browser.test.ts` で確かめています。
+
+サイトに配る `public/embed.js` は、`npm run dev`、`npm run build`、`npm run deploy` のたびに `src/embed/` から作られます。Git には入れず、手で直さないでください。
+
 ### カバレッジ
 
 `vitest.config.ts` の `thresholds` を下回ると、CI が失敗します。テストの無い経路を大きく足す変更を止めるための値で、実測より4ポイントほど下に置いています。変えるときは、実測値と理由を Pull Request に書いてください。
-
-`public/embed.js` は、この集計に入りません。jsdom の上で文字列として動かしているため、行ごとの記録が取れないからです。振る舞いは `src/spec/browser.test.ts` で確かめています。
 
 Pull Request に差分を表示する [GitHub のカバレッジ機能](https://docs.github.com/en/code-security/how-tos/maintain-quality-code/set-up-code-coverage)は、Code Quality を有効にする必要があります。2026-12-14 の時点で、このリポジトリでは有効にできません。使えるようになったら、成果物に残している `coverage/cobertura-coverage.xml` を `actions/upload-code-coverage` で送ります。
 

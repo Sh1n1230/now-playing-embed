@@ -1,7 +1,4 @@
-/**
- * Fixed text of the card, in English (lang="en"). public/embed.js is a static file that skips the build and cannot import this,
- * so it has the same text (a spec checks that they match).
- */
+/** Fixed text of the card, in English (lang="en"). */
 export const STRINGS = {
   nowPlaying: 'NOW PLAYING',
   lastPlayed: 'LAST PLAYED',
@@ -11,5 +8,7 @@ export const STRINGS = {
   unavailable: 'Could not load the track',
   speechPlaying: 'Now playing',
   speechLastPlayed: 'Last played',
+  /** Added for screen readers where the card is a link */
+  openInSpotify: ' (opens in Spotify)',
   noArt: 'no art',
 } as const;

@@ -1,0 +1,20 @@
+/** Sizes (px) that the SVG card (card.ts) and the HTML card (src/embed) share. */
+
+/** The card shrinks to fit its content (a short title leaves no empty space on the right) and never gets wider than this. */
+export const MAX_WIDTH = 460;
+export const PADDING = 14;
+export const CORNER_RADIUS = 12;
+
+export const ART_SIZE = 112;
+export const ART_RADIUS = 8;
+/** Between the artwork and the text */
+export const ART_GAP = 16;
+
+export const LABEL_SIZE = 12;
+export const LABEL_SPACING = 1;
+export const TITLE_SIZE = 17;
+export const TITLE_LINE_HEIGHT = 21;
+export const ARTIST_SIZE = 12;
+
+/** Width of the Spotify logo. The guidelines require at least 70px. */
+export const LOGO_WIDTH = 80;

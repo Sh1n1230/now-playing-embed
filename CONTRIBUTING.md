@@ -41,11 +41,15 @@ npm run lint:en
 
 `build` and `cf deploy` build the same bundle that gets deployed and check it without uploading. The last two check the documents. See [Documents and languages](#documents-and-languages).
 
+### Parts of the card
+
+The image for READMEs (`src/render/card.ts`) and the card for sites (`src/embed/`) differ only in how they're drawn. They use the same parts in `src/render/` for the text, time, colors, sizes, and playing indicator, so change those parts rather than one of the cards. `src/spec/browser.test.ts` checks that both have the same text and time.
+
+`npm run dev`, `npm run build`, and `npm run deploy` make `public/embed.js`, the file served to sites, from `src/embed/`. Git ignores it. Don't edit it by hand.
+
 ### Coverage
 
 CI fails if coverage drops below the `thresholds` in `vitest.config.ts`. They exist to stop changes that add large untested paths, and are set about 4 points below the measured values. If you change them, write the measured values and the reason in the pull request.
-
-`public/embed.js` isn't part of these numbers. It runs as a string on jsdom, so no line-by-line record is available. `src/spec/browser.test.ts` checks its behavior.
 
 [GitHub's code coverage feature](https://docs.github.com/en/code-security/how-tos/maintain-quality-code/set-up-code-coverage), which shows differences in pull requests, requires Code Quality to be enabled. As of 2026-12-14, it can't be enabled for this repository. Once it's available, use `actions/upload-code-coverage` to send the `coverage/cobertura-coverage.xml` that is kept in the artifacts.
 
@@ -110,4 +114,4 @@ Once a week, Dependabot proposes minor and patch updates from npm and updates of
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: c702ecfa8bf6276b). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: d9eed86ee5d3004d). Run `npm run docs:stamp` after updating. -->

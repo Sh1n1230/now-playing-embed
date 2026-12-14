@@ -1,0 +1,68 @@
+/** CSS of the HTML card. It is put in a Shadow DOM, so it neither affects the host page nor is affected by it. */
+import { BAR_GAP, BAR_WIDTH, BARS, BARS_HEIGHT, BARS_TO_LABEL, STILL } from '../render/equalizer.js';
+import {
+  ARTIST_SIZE,
+  ART_GAP,
+  ART_RADIUS,
+  ART_SIZE,
+  CORNER_RADIUS,
+  LABEL_SIZE,
+  LABEL_SPACING,
+  LOGO_WIDTH,
+  PADDING,
+  TITLE_LINE_HEIGHT,
+  TITLE_SIZE,
+} from '../render/layout.js';
+import { FONT_STACK, THEMES, type Theme } from '../render/theme.js';
+import type { EmbedOptions } from './options.js';
+
+/** Colors as CSS variables */
+function variables(theme: Theme, transparent: boolean): string {
+  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}) })
+    .map(([role, color]) => `--np-${role}: ${color};`)
+    .join(' ');
+}
+
+const bars = BARS.map(
+  ({ height, animation, keyframes }, i) => `.eq i:nth-child(${i + 1}) { height: ${height}px; animation: eq${i} ${animation}; }
+@keyframes eq${i} { ${keyframes} }`
+).join('\n');
+
+export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): string {
+  // auto starts from dark and switches only when the viewer has chosen light
+  const base = variables(THEMES[theme === 'auto' ? 'dark' : theme], transparent);
+  const light = theme === 'auto' ? `@media (prefers-color-scheme: light) { .root { ${variables(THEMES.light, transparent)} } }` : '';
+  const full = maxWidth === 'full';
+
+  // - The width fits the content, so that a short title leaves no empty space on the right
+  // - The whole card is a link, so the title is underlined on hover and focus to show that it can be clicked
+  // - The margins put the text at the same height as in the SVG card
+  // - Text wraps instead of being truncated (the full text in a title attribute cannot be read by touch or keyboard)
+  return `:host, * { box-sizing: border-box; }
+.root { ${base} }
+${light}
+.card {
+  display: flex; gap: ${ART_GAP}px; align-items: flex-start;
+  max-width: ${full ? '100%' : `${maxWidth}px`}; width: ${full ? '100%' : 'fit-content'};
+  padding: ${PADDING}px; border: 1px solid var(--np-border); border-radius: ${CORNER_RADIUS}px;
+  background: var(--np-bg); color: var(--np-fg); text-decoration: none;
+  font-family: ${FONT_STACK};
+  transition: border-color .18s ease;
+}
+a.card:hover { border-color: var(--np-accent); }
+a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px; }
+.art, .art-ph { width: ${ART_SIZE}px; height: ${ART_SIZE}px; flex: none; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
+.art-ph { display: grid; place-items: center; font-size: 12px; color: var(--np-sub); }
+.body { min-width: 0; }
+.label { display: flex; align-items: center; gap: ${BARS_TO_LABEL}px; font-size: ${LABEL_SIZE}px; line-height: ${BARS_HEIGHT}px; font-weight: 600; letter-spacing: ${LABEL_SPACING}px; color: var(--np-muted); margin-bottom: 4px; }
+.label.live { color: var(--np-accent); }
+.eq { display: flex; align-items: flex-end; gap: ${BAR_GAP}px; height: ${BARS_HEIGHT}px; }
+.eq i { width: ${BAR_WIDTH}px; border-radius: ${BAR_WIDTH / 2}px; background: var(--np-accent); transform-origin: 50% 100%; }
+${bars}
+.track, .idle { font-size: ${TITLE_SIZE}px; line-height: ${TITLE_LINE_HEIGHT}px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.idle { color: var(--np-muted); }
+a.card:hover .track, a.card:focus-visible .track { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.artist { font-size: ${ARTIST_SIZE}px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }
+.logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;
+}

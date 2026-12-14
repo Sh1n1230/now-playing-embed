@@ -4,6 +4,7 @@
  * The logo is a trademark of Spotify AB and is not covered by the MIT license of this repository. Keep its shape and proportions, and use only white or black.
  * Source: Full_Logo_White_RGB.svg and Full_Logo_Black_RGB.svg from https://developer.spotify.com/documentation/design
  */
+import { LOGO_WIDTH } from './layout.js';
 import type { ThemeName } from './theme.js';
 
 const VIEW_BOX = { width: 823.46, height: 225.25 };
@@ -15,8 +16,6 @@ const PATHS = [
   'm803.56,98.29c.82-.6,1.23-1.4,1.23-2.39s-.4-1.83-1.2-2.43c-.8-.6-1.96-.9-3.48-.9h-5.36v11.2h2.59v-4.45h1.41l3.41,4.45h3.18l-3.73-4.72c.79-.15,1.46-.4,1.96-.77Zm-3.86-.99h-2.36v-2.74h2.45c.73,0,1.29.11,1.68.34.39.23.59.58.59,1.06,0,.45-.21.79-.61,1.01-.41.23-.99.34-1.75.34Z',
 ];
 
-/** Display width. The guidelines require at least 70px. embed.js draws it at the same width (a spec checks that they match). */
-export const LOGO_WIDTH = 80;
 export const LOGO_HEIGHT = (LOGO_WIDTH * VIEW_BOX.height) / VIEW_BOX.width;
 
 /** White on dark backgrounds and black on light ones. Green is only allowed on pure black or white. */

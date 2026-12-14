@@ -1,0 +1,45 @@
+/**
+ * Bundles src/embed into public/embed.js, the file that other sites load. `npm run dev`, `npm run build`, and `npm run deploy`
+ * all read vite.config.ts, so the file is always made from the current source. Git ignores it.
+ */
+import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { build, type Plugin } from 'vite';
+
+const path = (relative: string) => fileURLToPath(new URL(`../${relative}`, import.meta.url));
+
+export async function bundleEmbedScript(): Promise<string> {
+  const result = await build({
+    root: path('.'),
+    configFile: false,
+    publicDir: false,
+    logLevel: 'warn',
+    build: {
+      write: false,
+      target: 'es2020',
+      lib: { entry: path('src/embed/main.ts'), formats: ['iife'], name: 'nowPlayingEmbed' },
+    },
+  });
+  const chunk = [result].flat().flatMap((bundle) => ('output' in bundle ? bundle.output : []))[0];
+  if (chunk?.type !== 'chunk') throw new Error('Bundling src/embed did not produce a script');
+  // Sites that are not in UTF-8 would garble other characters, because the file is served without a charset
+  return chunk.code.replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
+export function embedScript(): Plugin {
+  const write = async () => writeFile(path('public/embed.js'), await bundleEmbedScript());
+  return {
+    name: 'now-playing-embed-script',
+    // Before Vite lists the files in public/
+    configResolved: write,
+    configureServer(server) {
+      server.watcher.on('change', (file) => {
+        if (!/\/src\/(embed|render)\//.test(file)) return;
+        write().then(
+          () => server.ws.send({ type: 'full-reload' }),
+          (err: unknown) => server.config.logger.error(String(err))
+        );
+      });
+    },
+  };
+}
