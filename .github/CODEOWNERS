@@ -1,0 +1,10 @@
+# 本番へ出るもの・権限を持つもの・依存とビルドの設定は、オーナーのレビューを通す。
+# 必須になるのは、ルールセットで「Require review from Code Owners」を有効にしたときだけ。
+# 今は * と同じ結果になる。メンテナーが増えたときに、下の行だけをオーナーに残すための区別
+* @Sh1n1230
+/.github/ @Sh1n1230
+/cloudflare.config.ts @Sh1n1230
+/vite.config.ts @Sh1n1230
+/package.json @Sh1n1230
+/package-lock.json @Sh1n1230
+/public/_headers @Sh1n1230
