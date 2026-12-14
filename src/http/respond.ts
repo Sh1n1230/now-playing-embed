@@ -65,16 +65,12 @@ export function handleError(err: unknown, c: Context): Response {
     // The log tells whether the refresh_token expired or the Client ID or Secret is wrong.
     // When a remembered failure is returned (repeated), do not log the same advice on every request
     if (!err.repeated) console.error('[spotify]', err.message);
-    return sendError(
-      c,
-      502,
-      'spotify_auth_failed',
-      'Spotify authentication failed. Re-run `npm run setup` to get a new refresh_token.'
-    );
+    return sendError(c, 502, 'spotify_auth_failed', 'Spotify authentication failed');
   }
 
   // The Spotify quota belongs to this whole server (Client ID), so this client did not send too many requests.
-  // Instead of 429 (too many requests from that client; RFC 6585 §4), return 503: temporarily unavailable because of the upstream
+  // Instead of 429 (too many requests from that client; RFC 6585 §4), return 503: temporarily unavailable because of the upstream.
+  // The wait shows that the quota is used up, but embed.js needs it to stop asking until then (src/embed/polling.ts)
   if (err instanceof SpotifyRateLimitError) {
     c.header('Retry-After', String(err.retryAfter));
     return sendError(c, 503, 'spotify_rate_limited', 'Spotify rate limit exceeded', { retry_after: err.retryAfter });

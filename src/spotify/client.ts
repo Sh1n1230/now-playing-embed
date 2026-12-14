@@ -1,7 +1,7 @@
 import { getAccessToken, SpotifyAuthError } from './auth.js';
 import { fetchWithTimeout, readBodyText, SPOTIFY_TIMEOUT_MS } from './timeout.js';
 import { discardBody } from '../util/body.js';
-import { SpotifyApiError, SpotifyRateLimitError, parseRetryAfter } from './errors.js';
+import { SpotifyApiError, SpotifyRateLimitError, errorReason, parseRetryAfter } from './errors.js';
 
 export { SpotifyAuthError } from './auth.js';
 export { SpotifyNetworkError, SpotifyTimeoutError } from './timeout.js';
@@ -25,7 +25,7 @@ export async function readSpotifyJson<T>(res: Response, path: string): Promise<T
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new SpotifyApiError(res.status, path, `The response is not JSON: ${text}`);
+    throw new SpotifyApiError(res.status, path, 'The response is not JSON');
   }
 }
 
@@ -82,7 +82,7 @@ export async function spotifyFetch(path: string): Promise<Response | null> {
   // Without this check, callers would read `data.items` as undefined
   // and fail with a TypeError that hides the cause.
   if (!res.ok) {
-    throw new SpotifyApiError(res.status, path, await res.text().catch(() => ''));
+    throw new SpotifyApiError(res.status, path, errorReason(await res.text().catch(() => '')));
   }
 
   return res;

@@ -9,16 +9,37 @@
 export class SpotifyApiError extends Error {
   status: number;
   path: string;
-  constructor(status: number, path: string, body: string) {
-    super(describe(status, path, body));
+  /** @param reason Goes to the log, so never pass a response body as it is (see errorReason) */
+  constructor(status: number, path: string, reason: string) {
+    super(describe(status, path, reason));
     this.name = 'SpotifyApiError';
     this.status = status;
     this.path = path;
   }
 }
 
-function describe(status: number, path: string, body: string): string {
-  const detail = body.trim() ? ` ${body.trim().slice(0, 200)}` : '';
+/**
+ * Picks the reason out of the body of a failed response. Logs stay for days, and a body can be anything, including track
+ * information, so only the fields that Spotify defines for errors are used. Empty if there are none.
+ *
+ * - Spotify API: `{"error":{"status":403,"message":"..."}}`
+ * - Token endpoint: `{"error":"invalid_request", ...}` (RFC 6749 §5.2)
+ *
+ * https://developer.spotify.com/documentation/web-api/concepts/api-calls
+ */
+export function errorReason(body: string): string {
+  let error: unknown;
+  try {
+    error = (JSON.parse(body) as { error?: unknown } | null)?.error;
+  } catch {
+    return '';
+  }
+  const reason = error && typeof error === 'object' && 'message' in error ? error.message : error;
+  return typeof reason === 'string' ? reason.trim().slice(0, 200) : '';
+}
+
+function describe(status: number, path: string, reason: string): string {
+  const detail = reason ? ` ${reason}` : '';
   if (status === 403) {
     return (
       `Spotify refused ${path} (403). ` +
