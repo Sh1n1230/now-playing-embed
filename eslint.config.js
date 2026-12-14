@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['.cloudflare/', '.wrangler/'],
+    ignores: ['.cloudflare/', '.wrangler/', 'coverage/'],
   },
   {
     files: ['src/**/*.ts', 'cloudflare.config.ts', 'vite.config.ts'],

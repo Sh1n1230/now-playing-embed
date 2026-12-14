@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # 公開直後の版は、乗っ取りや不具合で取り下げられることがあるため、7日待つ（脆弱性の修正は待たない）
+    cooldown:
+      default-days: 7
+    # PR のタイトルを CONTRIBUTING.md の形（chore(deps): …）にそろえる
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # メジャー更新は1つずつ確かめて手で上げる（CONTRIBUTING.md の「依存の更新」）。脆弱性の修正には影響しない
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  # ワークフローの action はコミット SHA で固定しているので、人手では更新が漏れる
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']

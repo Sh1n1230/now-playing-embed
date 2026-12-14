@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# PR に続けて push したら、古い実行を取り消す（main への push は、チェックの結果を残すため取り消さない）
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# どのジョブにも Secrets を渡さない。フォークからの PR でも同じ検査が通る
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # 片方の版の失敗で、もう片方の結果まで取り消さない（どの版で壊れたかが分かるように）
+      fail-fast: false
+      matrix:
+        # package.json の engines にある各メジャー
+        node-version: ['22', '24', '26']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      # 依存の install スクリプトは走らせない（どれも無しで動く）
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      # 全体のカバレッジが下限（vitest.config.ts の thresholds）を下回ると失敗する
+      - run: npm run test:coverage
+
+      - name: カバレッジの要約
+        if: always()
+        run: |
+          # node -e の中の ${...} は JavaScript のテンプレートリテラルで、シェルには展開させない
+          # shellcheck disable=SC2016
+          node -e '
+            const fs = require("fs");
+            const file = "coverage/coverage-summary.json";
+            if (!fs.existsSync(file)) process.exit(0);
+            const { total } = JSON.parse(fs.readFileSync(file, "utf8"));
+            const row = (key, name) => `| ${name} | ${total[key].pct}% |`;
+            const lines = ["### カバレッジ", "", "| 項目 | 割合 |", "|---|---|", row("lines", "行"), row("branches", "分岐"), row("functions", "関数"), row("statements", "文"), ""];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+          '
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.node-version == '24'
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  # デプロイするものと同じバンドルを作り、設定とバインディングを検査する。アップロードはせず、認証情報も要らない
+  # https://developers.cloudflare.com/cf/ci/
+  worker-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CF_SEND_TELEMETRY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx --no-install cf deploy --prebuilt --dry-run
+
+  # ワークフローの定義の検査。shellcheck（ランナーに入っている）で run: の中も検査する。
+  # actionlint は版と sha256 で固定して取得する（Dependabot の対象外なので、更新するときは版と、
+  # リリースの actionlint_<版>_checksums.txt にある linux_amd64.tar.gz の sha256 を書き換える）
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint の導入
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL --retry 5 --retry-all-errors -o "$archive" "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+
+      - name: ワークフローの検査
+        run: '"$RUNNER_TEMP/actionlint"'
