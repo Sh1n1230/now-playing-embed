@@ -1,4 +1,4 @@
-/** iframe 用のページ（/embed）。カードは public/embed.js が描く。 */
+/** iframe 用のページ（/embed）。カードは public/embed.js が描く。JavaScript が動かないときは /badge.svg を出す。 */
 import { escapeXml } from './text.js';
 import { THEMES, type PageThemeName } from './theme.js';
 
@@ -33,9 +33,20 @@ export function renderEmbedPage({ theme, transparent, maxWidth, refresh }: Embed
 </head>
 <body>
 <script src="/embed.js" ${attributes.join(' ')}></script>
+${renderNoscriptCard(theme)}
 </body>
 </html>
 `;
+}
+
+/**
+ * JavaScript が動かないときのカード。サーバーが描く /badge.svg を、README に貼るときと同じく /open へのリンクにする。
+ * 画像の幅は狭い画面に合わせて縮む。public/index.html にも同じものを書いている（一致は spec で確かめている）。
+ */
+export function renderNoscriptCard(theme: PageThemeName): string {
+  const light = theme === 'auto' ? '<source media="(prefers-color-scheme: light)" srcset="/badge.svg?theme=light">' : '';
+  const src = `/badge.svg?theme=${theme === 'light' ? 'light' : 'dark'}`;
+  return `<noscript><a href="/open" target="_blank" rel="noopener noreferrer"><picture>${light}<img src="${src}" alt="Spotify で聴いている曲（Spotifyで開く）" style="max-width: 100%; height: auto"></picture></a></noscript>`;
 }
 
 function pageCss(theme: PageThemeName, transparent: boolean): string {

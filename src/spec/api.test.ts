@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 import { createApp } from '../app.js';
+import { renderNoscriptCard } from '../render/page.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
 import {
   DEMO_PAGE_CSP,
@@ -225,6 +226,16 @@ describe('/embed', () => {
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
 
+  it('JavaScript が動かないときは、/badge.svg を /open へのリンクとして出す', async () => {
+    const light = await (await get('/embed?theme=light')).text();
+    expect(light).toContain(renderNoscriptCard('light'));
+    expect(renderNoscriptCard('light')).toContain('<a href="/open" target="_blank" rel="noopener noreferrer">');
+    expect(renderNoscriptCard('light')).toContain('src="/badge.svg?theme=light"');
+    // auto は閲覧者の設定で切り替える
+    expect(renderNoscriptCard('auto')).toContain('media="(prefers-color-scheme: light)" srcset="/badge.svg?theme=light"');
+    expect(readFileSync('public/index.html', 'utf8')).toContain(renderNoscriptCard('auto'));
+  });
+
   it('クエリから属性やタグを差し込めない', async () => {
     const html = await (await get(`/embed?max_width=${encodeURIComponent('"><script>alert(1)</script>')}`)).text();
     expect(html).not.toContain('<script>alert');
@@ -363,5 +374,19 @@ describe('レート制限', () => {
   it('上限は cloudflare.config.ts の設定と一致する', () => {
     const config = readFileSync('cloudflare.config.ts', 'utf8');
     expect(config).toContain(`{ limit: ${RATE_LIMIT.limit}, period: ${RATE_LIMIT.windowSeconds} }`);
+  });
+});
+
+describe('想定外のエラー', () => {
+  it('500 を返し、内容は応答に出さずログにだけ残す', async () => {
+    const app = createApp(() => Promise.reject(new Error('内部の詳細')));
+    const res = await app.request('/api/now-playing');
+    const body = await res.text();
+    expect(res.status).toBe(500);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(JSON.parse(body)).toMatchObject({ code: 'internal_error' });
+    expect(body).not.toContain('内部の詳細');
+    expect(logged('error')).toContain('内部の詳細');
+    vi.mocked(console.error).mockClear(); // support.ts が、想定外の [error] ログを失敗にするため
   });
 });

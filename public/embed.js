@@ -152,6 +152,8 @@
       '.eq i:nth-child(3) { height: 13px; animation: eq2 0.75s ease-in-out infinite; }',
       '@keyframes eq2 { 0%, 100% { transform: scaleY(0.462); } 50% { transform: scaleY(1.000); } }',
       '.track { font-size: 17px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }',
+      // カード全体がリンクなので、押せることが分かるように曲名へ下線を引く
+      'a.card .track { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }',
       '.artist { font-size: 11.5px; color: var(--np-muted); margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
       '.logo { display: block; width: 80px; margin-top: 14px; }',
       '.idle { font-size: 17px; font-weight: 700; color: var(--np-muted); margin: 0; }',

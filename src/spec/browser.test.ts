@@ -2,6 +2,7 @@
 /** public/embed.js。/embed・デモ画面・他サイトのカードは、すべてこのスクリプトが描く。実際のソースを jsdom で動かす。 */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 
 import { EQ_BARS } from '../render/card.js';
 import { SIZE_PREFIX } from '../render/image.js';
@@ -13,6 +14,8 @@ import { ART_300, NOW, aNowPlaying, aTrack, callsTo, jsonOk, respondTo } from '.
 
 const SOURCE = readFileSync('public/embed.js', 'utf8');
 const SECOND = 1000;
+/** 貼ったサイトの閲覧者全員が読み込むので、大きさに上限を置く（gzip で 8KB。2026-12-14 は約 7.2KB） */
+const MAX_GZIP_BYTES = 8 * 1024;
 
 let hidden = false;
 /** 動かしたスクリプトの listener。jsdom の document はファイル内で共有されるので、テストごとに外す */
@@ -146,6 +149,15 @@ describe('カードの中身', () => {
 
 describe('置き場所と見た目の指定', () => {
   beforeEach(() => givenResponses(aNowPlaying()));
+
+  it('配る大きさは上限に収まる', () => {
+    expect(gzipSync(SOURCE).length).toBeLessThanOrEqual(MAX_GZIP_BYTES);
+  });
+
+  it('リンクのときだけ、曲名に下線を引く', async () => {
+    await embed();
+    expect(css()).toContain('a.card .track { text-decoration: underline;');
+  });
 
   it('data-target の中に置き、無ければスクリプトの直後に置く', async () => {
     document.body.innerHTML = '<div id="slot"></div>';
