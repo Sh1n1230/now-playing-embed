@@ -16,29 +16,6 @@ const MAX_IMAGE_BYTES = 512 * 1024;
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
-/**
- * The path prefix of a Spotify artwork URL encodes its size.
- * There are three sizes (640px, 300px, 64px), so switch to the one needed.
- * URLs in an unknown form are used as they are.
- */
-export const SIZE_PREFIX: Record<640 | 300 | 64, string> = {
-  640: 'ab67616d0000b273',
-  300: 'ab67616d00001e02',
-  64: 'ab67616d00004851',
-};
-
-const KNOWN_PREFIXES = Object.values(SIZE_PREFIX);
-
-export function albumArtAtSize(url: string, size: 640 | 300 | 64): string {
-  if (!url) return url;
-  const target = SIZE_PREFIX[size];
-
-  for (const prefix of KNOWN_PREFIXES) {
-    if (url.includes(prefix)) return url.replace(prefix, target);
-  }
-  return url;
-}
-
 /** How many redirects to follow. Spotify's CDN normally does not redirect. */
 const MAX_REDIRECTS = 3;
 

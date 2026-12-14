@@ -1,7 +1,7 @@
 /**
  * GET /embed — page for iframes.
  *
- * public/embed.js draws the card. This only returns HTML with the query copied to the data-* attributes of embed.js
+ * embed.js (src/embed) draws the card. This only returns HTML with the query copied to the data-* attributes of embed.js
  * and never calls Spotify. Validation (such as clamping ranges) is also left to embed.js.
  */
 import type { Context } from 'hono';

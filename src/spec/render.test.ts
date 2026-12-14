@@ -2,11 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 
-import { ARTIST_SIZE, MAX_WIDTH, renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
-import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
+import { albumArtAtSize } from '../render/albumArt.js';
+import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
+import { formatDateTime } from '../render/dateTime.js';
+import { fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
-import { LOGO_HEIGHT, LOGO_WIDTH } from '../render/spotifyLogo.js';
-import { THEMES, formatDateTime } from '../render/theme.js';
+import { ARTIST_SIZE, LOGO_WIDTH, MAX_WIDTH } from '../render/layout.js';
+import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
+import { THEMES } from '../render/theme.js';
 import { ART_300, ART_640, aNowPlaying, aTrack, callsTo, respondTo, respondWith } from './support.js';
 
 /** Titles in Japanese, because full-width characters take the most space and break between any two characters. */

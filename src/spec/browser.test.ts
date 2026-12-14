@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
-/** public/embed.js. It draws every card on /embed, the demo page, and other sites. Runs the real source on jsdom. */
+/** src/embed, which draws every card on /embed, the demo page, and other sites. embedScript.test.ts checks the bundled file. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
 
-import { EQ_BARS } from '../render/card.js';
-import { SIZE_PREFIX } from '../render/image.js';
-import { LOGO_WIDTH } from '../render/spotifyLogo.js';
+import { startEmbed } from '../embed/start.js';
+import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { STRINGS } from '../render/strings.js';
-import { FONT_STACK, THEMES } from '../render/theme.js';
+import { THEMES } from '../render/theme.js';
 import type { NowPlayingResponse } from '../types/index.js';
 import { ART_300, NOW, aNowPlaying, aTrack, callsTo, jsonOk, respondTo } from './support.js';
 
-const SOURCE = readFileSync('public/embed.js', 'utf8');
 const SECOND = 1000;
-/** Every viewer of a site with the card downloads it, so limit its size (8KB with gzip; about 6.8KB on 2026-12-14) */
-const MAX_GZIP_BYTES = 8 * 1024;
 
 let hidden = false;
 /** Listeners of the scripts that ran. The document of jsdom is shared within the file, so remove them after each test */
@@ -24,6 +19,7 @@ const listeners: [string, EventListenerOrEventListenerObject][] = [];
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
   vi.setSystemTime(NOW);
+  vi.stubEnv('TZ', 'Asia/Tokyo'); // time zone of the viewer's device
   hidden = false;
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
   document.body.innerHTML = '';
@@ -45,9 +41,7 @@ async function embed(attributes: Record<string, string> = {}, src = 'https://car
   script.src = src;
   for (const [name, value] of Object.entries(attributes)) script.setAttribute(`data-${name}`, value);
   document.body.append(script);
-  Object.defineProperty(document, 'currentScript', { configurable: true, value: script });
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs the shipped file as it is
-  (new Function(SOURCE) as () => void)();
+  startEmbed(script);
   await advance(0);
 }
 
@@ -108,12 +102,12 @@ describe('content of the card', () => {
     const last = (played_at: string | null) => aNowPlaying({ is_playing: false, played_at });
     givenResponses(last(at(7)), last(at(7, 2025)), last(null));
     await embed();
-    expect(card().textContent).toBe('LAST PLAYED · Aug 5 09:04Midnight DriveNeon District');
+    expect(card().textContent).toBe('LAST PLAYED · Aug 5 09:04 GMT+9Midnight DriveNeon District');
     expect(shadow().querySelector('time')?.dateTime).toBe(at(7));
-    expect(card().getAttribute('aria-label')).toContain('Last played (Aug 5 09:04): ');
+    expect(card().getAttribute('aria-label')).toContain('Last played (Aug 5 09:04 GMT+9): ');
     expect(shadow().querySelector('.eq')).toBeNull();
     await advance(30 * SECOND);
-    expect(card().textContent).toContain('Aug 5, 2025 09:04');
+    expect(card().textContent).toContain('Aug 5, 2025 09:04 GMT+9');
     await advance(30 * SECOND);
     expect(card().textContent).toBe('LAST PLAYEDMidnight DriveNeon District');
   });
@@ -148,12 +142,31 @@ describe('content of the card', () => {
   });
 });
 
+describe('the SVG card and the HTML card', () => {
+  it.each([
+    ['a playing track', aNowPlaying()],
+    ['the last played track', aNowPlaying({ is_playing: false, played_at: '2025-08-05T00:04:00Z' })],
+    ['no track', aNowPlaying({ is_playing: false, track: null })],
+    ['a failure', null],
+  ])('say the same for %s', async (_name, nowPlaying) => {
+    givenResponses(nowPlaying ?? 500);
+    await embed();
+    const svg = new DOMParser().parseFromString(
+      nowPlaying
+        ? renderNowPlayingCard({ nowPlaying, artDataUri: null, theme: 'auto', timeZone: 'Asia/Tokyo' })
+        : renderUnavailableCard('auto'),
+      'image/svg+xml'
+    );
+    const texts = [...svg.querySelectorAll('text:not([aria-hidden])')].map((node) => node.textContent);
+    const html = [...shadow().querySelectorAll('.label, .track, .artist, .idle')].map((node) => node.textContent);
+    expect(html).toEqual(texts);
+    const speech = card().getAttribute('aria-label')?.replace(STRINGS.openInSpotify, '') ?? html.at(-1);
+    expect(svg.documentElement.getAttribute('aria-label')).toBe(speech);
+  });
+});
+
 describe('placement and appearance', () => {
   beforeEach(() => givenResponses(aNowPlaying()));
-
-  it('stays within the size limit', () => {
-    expect(gzipSync(SOURCE).length).toBeLessThanOrEqual(MAX_GZIP_BYTES);
-  });
 
   it('opens the link in the same tab on a page, and in a new tab from an iframe', async () => {
     await embed();
@@ -246,7 +259,8 @@ describe.each(['README.md', 'docs/ja/README.md'])('the options in %s', (file) =>
   const initial = (name: string) => row(name).initial.replaceAll('`', '');
 
   it('are the attributes that embed.js reads', () => {
-    const read = [...SOURCE.matchAll(/getAttribute\('data-([a-z-]+)'\)/g)].map(([, name]) => name);
+    const source = readFileSync('src/embed/options.ts', 'utf8');
+    const read = [...source.matchAll(/getAttribute\('data-([a-z-]+)'\)/g)].map(([, name]) => name);
     expect(rows.map((r) => r.name).sort()).toEqual([...new Set(read)].sort());
   });
 
@@ -349,23 +363,5 @@ describe('requests', () => {
     await advance(300 * SECOND);
     await setHidden(false);
     expect(fetches()).toBe(1);
-  });
-});
-
-describe('embed.js skips the build, so it has the same values as the server', () => {
-  it('for text, colors, fonts, artwork sizes, and the movement of the indicator', () => {
-    for (const value of Object.values(STRINGS)) expect(SOURCE).toContain(`'${value}'`);
-    for (const theme of Object.values(THEMES)) {
-      for (const color of Object.values(theme)) expect(SOURCE).toContain(`'${color}'`);
-    }
-    expect(SOURCE).toContain(FONT_STACK);
-    expect(SOURCE).toContain(`.logo { display: block; width: ${LOGO_WIDTH}px;`);
-    for (const prefix of Object.values(SIZE_PREFIX)) expect(SOURCE).toContain(prefix);
-    EQ_BARS.forEach(({ dur, heights }, i) => {
-      const height = Math.max(...heights);
-      const [from, mid] = heights.map((h) => (h / height).toFixed(3));
-      expect(SOURCE).toContain(`{ height: ${height}px; animation: eq${i} ${dur} ease-in-out infinite; }`);
-      expect(SOURCE).toContain(`@keyframes eq${i} { 0%, 100% { transform: scaleY(${from}); } 50% { transform: scaleY(${mid}); } }`);
-    });
   });
 });

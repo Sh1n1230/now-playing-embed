@@ -8,8 +8,7 @@ export default defineConfig({
     unstubEnvs: true,
     unstubGlobals: true,
     coverage: {
-      // Count files that no test loads, too. public/embed.js runs as a string on jsdom and cannot be measured here
-      // (src/spec/browser.test.ts checks its behavior)
+      // Count files that no test loads, too
       include: ['src/**/*.ts'],
       exclude: ['src/spec/**', 'src/**/*.d.ts'],
       // cobertura is the format that GitHub's code coverage feature (actions/upload-code-coverage) reads. It is not available

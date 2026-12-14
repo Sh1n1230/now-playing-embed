@@ -16,7 +16,7 @@ export default defineConfig({
       // When empty, embed.js cannot read the API from other sites (/embed and /badge.svg still work)
       CORS_ORIGIN: bindings.text(''),
       // Time zone of the last played time on the SVG card, as an IANA name (for example 'Asia/Tokyo').
-      // embed.js uses the time zone of the viewer's device instead
+      // The cards on sites (embed.js) use the time zone of the viewer's device instead
       TIME_ZONE: bindings.text('UTC'),
       // Only the names are declared. Without the declaration, cf dev does not pass the values in .dev.vars to the Worker.
       // Same as REQUIRED_ENV in src/config.ts (a spec checks that they match)

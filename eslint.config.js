@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['.cloudflare/', '.wrangler/', 'coverage/'],
+    ignores: ['.cloudflare/', '.wrangler/', 'coverage/', 'public/embed.js'],
   },
   {
     files: ['src/**/*.ts', 'tools/**/*.ts', 'cloudflare.config.ts', 'vite.config.ts'],
@@ -16,16 +16,6 @@ export default defineConfig(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
-    },
-  },
-  // ES5 scripts served to browsers as they are (not covered by TypeScript)
-  {
-    files: ['public/**/*.js'],
-    extends: [eslint.configs.recommended],
-    languageOptions: {
-      ecmaVersion: 5,
-      sourceType: 'script',
-      globals: globals.browser,
     },
   },
   // ES modules that run on Node, such as this configuration file

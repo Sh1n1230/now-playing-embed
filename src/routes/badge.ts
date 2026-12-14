@@ -3,15 +3,13 @@ import type { Context } from 'hono';
 import { artCache, artFailureCache } from '../cache/index.js';
 import { config } from '../config.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
+import { CARD_ART_SIZE, albumArtAtSize } from '../render/albumArt.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
-import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
+import { fetchImageDataUri } from '../render/image.js';
 import { resolveThemeOption } from '../render/theme.js';
 
 /** CSP for when the SVG is opened directly. The image is embedded as a data URI, so nothing external is needed. */
 const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
-
-/** The card draws it at 112px. Use the 300px version, so that it stays sharp on 2x screens. */
-const ART_SIZE = 300;
 
 function sendSvg(c: Context, svg: string): Response {
   return c.body(svg, 200, {
@@ -33,7 +31,7 @@ function unavailableBadge(c: Context): Response {
 
 /** Failed fetches (null) are remembered only for a short time. fetchImageDataUri does not throw. */
 async function cachedArt(url: string): Promise<string | null> {
-  const target = albumArtAtSize(url, ART_SIZE);
+  const target = albumArtAtSize(url, CARD_ART_SIZE);
   const cached = artCache.get(target);
   if (cached) return cached;
   if (artFailureCache.get(target)) return null;

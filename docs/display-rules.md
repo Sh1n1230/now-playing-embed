@@ -24,9 +24,11 @@ While a track is playing, three bars next to "NOW PLAYING" move. The text alone 
 
 ## Times
 
-The time on the README card is in the time zone set by `TIME_ZONE` in `cloudflare.config.ts`, which is UTC by default. An image can't know the viewer's local time, so the card adds "UTC" or "GMT+9" to tell which time zone it uses.
+The time on the README card is in the time zone set by `TIME_ZONE` in `cloudflare.config.ts`, which is UTC by default. This is because an image can't know the viewer's local time.
 
-The time on cards added to a site follows the viewer's device. The image that appears where JavaScript doesn't run is the same as the README card, so it uses `TIME_ZONE`.
+The time on cards added to a site is in the time zone of the viewer's device. The image that appears where JavaScript doesn't run is the same as the README card, so it uses `TIME_ZONE`.
+
+Both cards add a name such as "UTC" or "GMT+9" to tell which time zone they use. These are the names that browsers and Cloudflare have for English. In English, abbreviations such as "JST" exist only for some regions. The cards use the available names as they are, so that nobody has to maintain a table of regions by hand.
 
 Months are written as English abbreviations such as Sep. In a date like 9/10, whether the month or the day comes first depends on the country.
 
@@ -40,4 +42,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 53ee04702481f6fa). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 0f2da55e00bc02ba). Run `npm run docs:stamp` after updating. -->
