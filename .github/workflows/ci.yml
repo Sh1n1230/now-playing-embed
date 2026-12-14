@@ -63,6 +63,27 @@ jobs:
           path: coverage/
           retention-days: 14
 
+  # デプロイするものと同じバンドルを作り、設定とバインディングを検査する。アップロードはせず、認証情報も要らない
+  # https://developers.cloudflare.com/cf/ci/
+  worker-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CF_SEND_TELEMETRY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx --no-install cf deploy --prebuilt --dry-run
+
   # ワークフローの定義の検査。shellcheck（ランナーに入っている）で run: の中も検査する。
   # actionlint は版と sha256 で固定して取得する（Dependabot の対象外なので、更新するときは版と、
   # リリースの actionlint_<版>_checksums.txt にある linux_amd64.tar.gz の sha256 を書き換える）

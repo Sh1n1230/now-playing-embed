@@ -75,4 +75,11 @@ describe('ci.yml', () => {
   it('Secrets を使わない（フォークからの PR でも同じ検査が通る）', () => {
     expect(read('ci.yml')).not.toMatch(/\$\{\{\s*secrets\b/);
   });
+
+  it('作ったバンドルを、アップロードせずに検査する', () => {
+    const runs = load('ci.yml').jobs['worker-bundle']?.steps.map((step) => step.run ?? '') ?? [];
+    expect(runs).toContain('npm run build');
+    for (const run of runs.filter((command) => command.includes('cf deploy'))) expect(run).toContain('--dry-run');
+    expect(runs.join('\n')).toContain('cf deploy --prebuilt --dry-run');
+  });
 });
