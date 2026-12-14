@@ -5,8 +5,14 @@ Write in Japanese or English. Use the form of Conventional Commits for the title
 
 ## 変更内容 / Changes
 
+<!--
+AI ツールを使ったなら、ツールの名前と用途も書く（例: Claude Code で実装とテストを書いた）。出したものの責任は、あなたにある（CONTRIBUTING の「AI を使った開発と責任」）
+If you used AI tools, also write their names and what you used them for (for example, Claude Code to write the code and tests). You are responsible for what you submit ("Developing with AI, and who is responsible" in CONTRIBUTING)
+-->
+
 ## 確認したこと / Checks
 
+- [ ] 変更を全部読み、自分の言葉で説明できる<br>I read the whole change and can explain it in my own words
 - [ ] `npm run typecheck && npm run lint && npm test`
 - [ ] 振る舞いを変えたなら、それを表すテストを足した<br>If the behavior changed, I added a test that shows it
 - [ ] 表示を変えたなら、`docs/ja/display-rules.md` と Spotify の Design & Branding Guidelines を確かめた<br>If the display changed, I checked `docs/display-rules.md` and Spotify's Design & Branding Guidelines
