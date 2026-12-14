@@ -4,6 +4,10 @@ English | [日本語](docs/ja/CHANGELOG.md)
 
 Changes that matter to users, by version. [Versioning](docs/versioning.md) explains how versions are numbered.
 
+## [Unreleased]
+
+- Fixed a bug where overlapping token refreshes could discard a valid refresh token and leave the card at "Could not load the track"
+
 ## [0.1.0] - 2026-12-14
 
 The first version.
@@ -15,4 +19,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 50198f2e5d28d356). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 5f0248bd335a7e80). Run `npm run docs:stamp` after updating. -->
