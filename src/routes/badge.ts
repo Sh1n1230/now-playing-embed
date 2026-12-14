@@ -14,8 +14,10 @@ const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 function sendSvg(c: Context, svg: string): Response {
   return c.body(svg, 200, {
     'Content-Type': 'image/svg+xml; charset=utf-8',
-    // Keep GitHub's camo from holding on to old cards
-    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    // Keep GitHub's camo from holding on to old cards. camo runs on Fastly, which ignores no-store and no-cache and,
+    // without max-age, keeps the response for its fallback TTL (several minutes were measured in #63).
+    // https://www.fastly.com/documentation/guides/concepts/edge-state/cache/cache-freshness/
+    'Cache-Control': 'max-age=0, no-cache, no-store, must-revalidate',
     'Content-Security-Policy': SVG_CSP,
   });
 }

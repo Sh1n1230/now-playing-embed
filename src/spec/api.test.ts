@@ -188,6 +188,17 @@ describe('/badge.svg', () => {
     expect(svg).toContain('href="data:image/jpeg;base64,AQID"');
   });
 
+  // camo (Fastly) keeps responses without max-age for minutes even with no-store (#63)
+  it('sets max-age=0 so that GitHub camo does not keep old cards, failed ones included', async () => {
+    givenPlaying(aSpotifyTrack());
+    expect((await get('/badge.svg')).headers.get('Cache-Control')).toBe('max-age=0, no-cache, no-store, must-revalidate');
+    vi.setSystemTime(Date.now() + 30_000);
+    respondTo('/currently-playing', () => new Response('', { status: 500 }));
+    const failed = await get('/badge.svg');
+    expect(failed.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
+    expect(failed.headers.get('Cache-Control')).toBe('max-age=0, no-cache, no-store, must-revalidate');
+  });
+
   it('does not fetch the same artwork again', async () => {
     givenPlaying(aSpotifyTrack());
     await get('/badge.svg');
