@@ -111,6 +111,42 @@ describe('access token', () => {
     expect(await getAccessToken(true)).toBe('b');
     expect(sentForm(2)['refresh_token']).toBe('spec-refresh-token');
   });
+
+  describe('when refreshes overlap and Spotify accepts the old refresh_token only once', () => {
+    const rotated = () => jsonOk({ access_token: 'a', expires_in: 3600, refresh_token: 'rotated-token' });
+
+    /** Starts two refreshes with the registered refresh_token. The test decides which one gets its response first. */
+    function startTwoRefreshes() {
+      const respond: ((res: Response) => void)[] = [];
+      respondTo(TOKEN, () => new Promise((resolve) => respond.push(resolve)));
+      const refreshes = [getAccessToken(true), getAccessToken(true)] as const;
+      return { respond, refreshes };
+    }
+
+    async function expectRotatedTokenInUse() {
+      respondTo(TOKEN, () => jsonOk({ access_token: 'b', expires_in: 3600 }));
+      expect(await getAccessToken(true)).toBe('b');
+      expect(sentForm(2)['refresh_token']).toBe('rotated-token');
+    }
+
+    it('uses the result of the refresh that succeeded if the other one fails after it', async () => {
+      const { respond, refreshes } = startTwoRefreshes();
+      respond[0]?.(rotated());
+      expect(await refreshes[0]).toBe('a');
+      respond[1]?.(tokenError('invalid_grant')());
+      expect(await refreshes[1]).toBe('a');
+      await expectRotatedTokenInUse();
+    });
+
+    it('recovers if the other one fails before it', async () => {
+      const { respond, refreshes } = startTwoRefreshes();
+      respond[1]?.(tokenError('invalid_grant')());
+      await expect(refreshes[1]).rejects.toThrow('invalid_grant');
+      respond[0]?.(rotated());
+      expect(await refreshes[0]).toBe('a');
+      await expectRotatedTokenInUse();
+    });
+  });
 });
 
 describe('429', () => {

@@ -98,11 +98,13 @@ function authFailureOf(status: number, body: string): SpotifyAuthFailure | null 
 /** After a 429 while refreshing the token, send nothing until this time. */
 let tokenRateLimitedUntil = 0;
 
-async function fetchAccessToken(): Promise<TokenState> {
+/** Refreshes the access token and keeps it in tokenState, together with a rotated refresh_token. */
+async function refreshAccessToken(): Promise<TokenState> {
   const waitMs = tokenRateLimitedUntil - Date.now();
   if (waitMs > 0) throw new SpotifyRateLimitError(Math.ceil(waitMs / 1000));
 
   const refreshToken = rotatedRefreshToken ?? config.spotify.refreshToken;
+  const stateAtStart = tokenState;
   const credentials = Buffer.from(
     `${config.spotify.clientId}:${config.spotify.clientSecret}`
   ).toString('base64');
@@ -135,6 +137,9 @@ async function fetchAccessToken(): Promise<TokenState> {
     const body = await readBodyText(res, TOKEN_PATH, SPOTIFY_TIMEOUT_MS);
     const failure = authFailureOf(res.status, body);
     if (failure) {
+      // Refreshes can overlap (see getAccessToken). If another one succeeded meanwhile, it may have rotated the refresh_token,
+      // which explains this failure. The credentials in use now still work, so keep them and use the token of that refresh
+      if (tokenState && tokenState !== stateAtStart) return tokenState;
       rememberedFailure = { credentials: credentialsKey(refreshToken), reason: failure };
       // If the rotated refresh_token failed, drop it. If the configured one has been fixed, the next attempt uses that
       rotatedRefreshToken = null;
@@ -165,10 +170,11 @@ async function fetchAccessToken(): Promise<TokenState> {
       ? data.expires_in
       : DEFAULT_EXPIRES_IN_SECONDS;
   const margin = Math.min(EXPIRY_MARGIN_SECONDS, expiresIn / 2);
-  return {
+  tokenState = {
     accessToken: data.access_token,
     expiresAt: Date.now() + (expiresIn - margin) * 1000,
   };
+  return tokenState;
 }
 
 /**
@@ -202,6 +208,5 @@ export async function getAccessToken(forceRefresh = false, staleToken?: string):
     rememberedFailure = null;
   }
   // Do not share a refresh in progress (src/cache/index.ts explains why). Only the fetched value (tokenState) is shared
-  tokenState = await fetchAccessToken();
-  return tokenState.accessToken;
+  return (await refreshAccessToken()).accessToken;
 }
