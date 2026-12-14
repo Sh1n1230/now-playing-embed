@@ -1,8 +1,8 @@
 /**
- * GET /open — カードに出ている曲の Spotify のページへ転送する。
+ * GET /open — redirects to the Spotify page of the track shown on the card.
  *
- * README の画像はリンク先を曲ごとに変えられないので、[![](…/badge.svg)](…/open) の形で使う。
- * 画像を表示した後に曲が変わると、転送先は新しい曲になる。
+ * The link of a README image cannot change with the track, so this is used as [![](…/badge.svg)](…/open).
+ * If the track changes after the image was displayed, the redirect goes to the new track.
  */
 import type { Context } from 'hono';
 import { collectNowPlayingOrNull } from '../core/collect.js';
@@ -13,7 +13,7 @@ export async function openRoute(c: Context): Promise<Response> {
   return redirectToSpotify(c, (await collectNowPlayingOrNull())?.track?.spotify_url);
 }
 
-/** 転送先は Spotify に限る。曲が無い・取得できないときはトップページへ送る。 */
+/** Only redirects to Spotify. Goes to its home page when there is no track or the track could not be loaded. */
 export function redirectToSpotify(c: Context, url = ''): Response {
   c.header('Cache-Control', 'no-store');
   return c.redirect(url.startsWith(`${SPOTIFY}/`) ? url : `${SPOTIFY}/`, 302);

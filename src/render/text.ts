@@ -1,18 +1,18 @@
 /**
- * SVG用のテキスト処理。
+ * Text handling for SVG.
  *
- * SVG の <text> は自動折り返しをしない。<foreignObject> を使えば HTML の
- * 折り返しが効くが、GitHub の camo プロキシは foreignObject を描画しない
- * ため README で使えない。そこで文字幅を自前で見積もって改行位置を決める。
+ * <text> in SVG does not wrap. <foreignObject> would allow HTML
+ * wrapping, but GitHub's camo proxy does not draw foreignObject,
+ * so it does not work in READMEs. Instead, estimate text widths here and decide where to break lines.
  */
 
-/** 曲名やアーティスト名は外部由来なので、SVGに埋める前に必ず通す。 */
+/** Titles and artist names come from outside, so always pass them through this before putting them in an SVG. */
 export function escapeXml(value: string): string {
   return value
-    // XMLで表現できない制御文字を先に落とす（タブ・改行も1文字扱いにする）
-    // eslint-disable-next-line no-control-regex -- XML で使えない制御文字を取り除くため、意図して指定している
+    // First drop control characters that XML cannot represent (tabs and newlines count as one character)
+    // eslint-disable-next-line no-control-regex -- intended, to remove control characters that XML does not allow
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
-    // XML の文字として不正な U+FFFE / U+FFFF と、対になっていないサロゲートも落とす
+    // Also drop U+FFFE and U+FFFF, which are not valid in XML, and unpaired surrogates
     .replace(/[\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
     .replace(/[&<>"']/g, (c) => {
       switch (c) {
@@ -26,8 +26,8 @@ export function escapeXml(value: string): string {
 }
 
 /**
- * SVG の id の接尾辞。同じページにインラインで置いた複数の SVG の id が衝突しないよう、内容から決める
- * 短いハッシュ（FNV-1a 32 ビット）。同じ内容なら同じ値になる。
+ * Suffix for ids in an SVG. A short hash (32-bit FNV-1a) of the content, so that ids do not collide
+ * when several SVGs are inlined in one page. The same content gives the same value.
  */
 export function svgIdSuffix(...parts: string[]): string {
   let hash = 0x811c9dc5;
@@ -39,9 +39,9 @@ export function svgIdSuffix(...parts: string[]): string {
 }
 
 /**
- * 書記素クラスタ（見た目の1文字）に分ける。絵文字の ZWJ シーケンス・国旗・肌の色の修飾子・
- * 結合文字は複数のコードポイントで1文字になるので、コードポイント単位で数えたり切ったりすると
- * 幅を見誤り、途中で切れて別の文字に化ける。Node 22 と Cloudflare Workers の両方で使える。
+ * Splits text into grapheme clusters (what looks like one character). ZWJ emoji sequences, flags, skin tone modifiers,
+ * and combining characters use several code points for one character. Counting or cutting by code point
+ * would misjudge the width and turn them into other characters. Works on both Node 22 and Cloudflare Workers.
  */
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
@@ -50,9 +50,9 @@ function graphemes(text: string): string[] {
 }
 
 /**
- * 文字幅を em 単位で見積もる。
- * 全角（CJK・かな・全角記号・絵文字）を 1em、半角は字の形でおおまかに分ける（halfWidth）。
- * 正確な字送りはフォント依存なので、あくまで折り返し判定用の近似。はみ出さないよう大きめに寄せる。
+ * Estimates the width of text in em.
+ * Full-width characters (CJK, kana, full-width symbols, emoji) are 1em, and half-width ones are grouped roughly by shape (halfWidth).
+ * Exact advances depend on the font, so this is only an approximation for wrapping. It errs on the large side to avoid overflow.
  */
 export function visualWidth(text: string): number {
   let width = 0;
@@ -61,8 +61,8 @@ export function visualWidth(text: string): number {
 }
 
 /**
- * 1文字（書記素クラスタ）の幅。先頭のコードポイントで判定し、絵文字として表示される並び
- * （ZWJ シーケンス・異体字セレクタ U+FE0F・キーキャップ U+20E3）は全角1つ分とする。
+ * Width of one character (grapheme cluster). Decided by the first code point, and sequences shown as emoji
+ * (ZWJ sequences, the variation selector U+FE0F, the keycap U+20E3) count as one full-width character.
  */
 function clusterWidth(cluster: string): number {
   if (isFullWidth(cluster)) return 1;
@@ -70,9 +70,9 @@ function clusterWidth(cluster: string): number {
 }
 
 /**
- * 半角の文字の幅（em）。Helvetica・Arial の字送り（1000 単位の em で i・l が 222〜278、小文字の多くが 500〜556、
- * 大文字の多くが 667〜722、M・W が 833〜944）を、はみ出さない側（大きめ）に丸めた値。
- * 一律 0.5em だと、大文字の多い英語の曲名がカードの右端からはみ出していた。
+ * Width of a half-width character (em). Advances in Helvetica and Arial (per 1000 units of em: 222-278 for i and l, 500-556 for most lowercase,
+ * 667-722 for most uppercase, 833-944 for M and W), rounded up to avoid overflow.
+ * With a flat 0.5em, English titles with many capitals ran past the right edge of the card.
  */
 function halfWidth(cluster: string): number {
   const base = cluster.normalize('NFD')[0] ?? cluster;
@@ -83,44 +83,44 @@ function halfWidth(cluster: string): number {
   return 0.55;
 }
 
-/** 既定で絵文字として表示される文字（⚡ ☕ 🫠 国旗の地域指示子など）。# * 0-9 は含まない。 */
+/** Characters shown as emoji by default (⚡ ☕ 🫠, regional indicators of flags, and so on). Does not include # * 0-9. */
 const EMOJI_PRESENTATION = /^\p{Emoji_Presentation}/u;
 
-/** 先頭のコードポイントが全角（East Asian Width の W / F）か。 */
+/** Whether the first code point is full width (W or F in East Asian Width). */
 function isFullWidth(text: string): boolean {
   const code = text.codePointAt(0);
   if (code === undefined) return false;
   return (
-    (code >= 0x1100 && code <= 0x115f) || // ハングル字母
-    (code >= 0x2e80 && code <= 0x303e) || // CJK部首・記号
-    (code >= 0x3041 && code <= 0x33ff) || // かな・カタカナ・CJK互換
-    (code >= 0x3400 && code <= 0x4dbf) || // CJK拡張A
-    (code >= 0x4e00 && code <= 0x9fff) || // CJK統合漢字
+    (code >= 0x1100 && code <= 0x115f) || // Hangul Jamo
+    (code >= 0x2e80 && code <= 0x303e) || // CJK radicals and symbols
+    (code >= 0x3041 && code <= 0x33ff) || // Kana and CJK compatibility
+    (code >= 0x3400 && code <= 0x4dbf) || // CJK Extension A
+    (code >= 0x4e00 && code <= 0x9fff) || // CJK Unified Ideographs
     (code >= 0xa000 && code <= 0xa4cf) ||
-    (code >= 0xac00 && code <= 0xd7a3) || // ハングル音節
-    (code >= 0xf900 && code <= 0xfaff) || // CJK互換漢字
+    (code >= 0xac00 && code <= 0xd7a3) || // Hangul syllables
+    (code >= 0xf900 && code <= 0xfaff) || // CJK compatibility ideographs
     (code >= 0xfe30 && code <= 0xfe6f) ||
-    (code >= 0xff00 && code <= 0xff60) || // 全角英数・記号
+    (code >= 0xff00 && code <= 0xff60) || // Full-width letters, digits, and symbols
     (code >= 0xffe0 && code <= 0xffe6) ||
-    (code >= 0x1f300 && code <= 0x1f9ff) || // 絵文字
-    (code >= 0x1fa70 && code <= 0x1faff) || // 絵文字（Symbols and Pictographs Extended-A）
-    (code >= 0x20000 && code <= 0x2fffd) || // CJK拡張B〜（人名・地名の異体字など）
+    (code >= 0x1f300 && code <= 0x1f9ff) || // Emoji
+    (code >= 0x1fa70 && code <= 0x1faff) || // Emoji (Symbols and Pictographs Extended-A)
+    (code >= 0x20000 && code <= 0x2fffd) || // CJK Extension B and later (variants in names of people and places, for example)
     (code >= 0x30000 && code <= 0x3fffd) ||
     EMOJI_PRESENTATION.test(text)
   );
 }
 
-/** 指定幅(em)に収まるよう末尾を省略する。文字（書記素クラスタ）の途中では切らない。 */
+/** Truncates the end to fit the width (em). Never cuts inside a character (grapheme cluster). */
 export function truncateToWidth(text: string, maxWidthEm: number): string {
   if (visualWidth(text) <= maxWidthEm) return text;
 
   const ellipsis = '…';
   const [head] = splitAtWidth(text, maxWidthEm - visualWidth(ellipsis));
-  // 語の区切りで切れたときに「def …」と空白を残さない
+  // Do not leave a space, as in "def …", when the cut falls between words
   return head.trimEnd() + ellipsis;
 }
 
-/** 幅 maxWidthEm に収まる先頭と、残りに分ける。文字（書記素クラスタ）の途中では切らない。 */
+/** Splits text into the head that fits maxWidthEm and the rest. Never cuts inside a character (grapheme cluster). */
 function splitAtWidth(text: string, maxWidthEm: number): [string, string] {
   const clusters = graphemes(text);
   let width = 0;
@@ -134,27 +134,27 @@ function splitAtWidth(text: string, maxWidthEm: number): [string, string] {
 }
 
 /**
- * 指定幅(em)で折り返して行の配列を返す。
- * 行数が maxLines を超える場合は最終行を省略記号で締める。
+ * Wraps text at the given width (em) and returns the lines.
+ * If there are more than maxLines lines, the last one ends with an ellipsis.
  *
- * 日本語は単語境界が無いため、半角語は単語単位・全角文字は1文字単位で折る。
- * 1語だけで幅を超える半角の語（URL 風の曲名・_ でつないだリミックス名など）は、
- * CSS の overflow-wrap: anywhere と同じく文字単位で割る（SVG にはクリップが無く、枠からはみ出すため）。
+ * Japanese has no word boundaries, so half-width text breaks between words and full-width text between any two characters.
+ * A half-width word wider than a line (a title like a URL, a remix name joined with _) is split between characters,
+ * like overflow-wrap: anywhere in CSS (SVG has no clipping here, so it would run out of the frame).
  */
 export function wrapToWidth(rawText: string, maxWidthEm: number, maxLines: number): string[] {
-  // 先頭・末尾の空白は表示しない。残すと1行目だけ空白を含み、remainderAfter() が数える位置がずれて文字が消える
+  // Leading and trailing spaces are not shown. If they stayed, only the first line would have them, and the positions counted by remainderAfter() would shift and lose characters
   const text = rawText.trim();
   const all = wrapUnbounded(text, maxWidthEm);
   if (all.length <= maxLines) return all;
 
-  // 収まらない分は最終行にまとめ、省略記号で締める。行どうしを join すると、折った位置の空白が失われて
-  // 単語がつながる（「bbbbc…」）ので、元の文字列のうち、残す行より後ろをそのまま使う
+  // Put everything that does not fit into the last line and end it with an ellipsis. Joining the lines would lose the spaces at the breaks
+  // and run words together ("bbbbc…"), so take the part of the original string after the kept lines
   const kept = all.slice(0, maxLines);
   kept[maxLines - 1] = truncateToWidth(remainderAfter(text, all.slice(0, maxLines - 1)), maxWidthEm);
   return kept;
 }
 
-/** 折り返した先頭の行の後ろに続く、元の文字列の残り。各行は元の文字列の一部（前後の空白を除いたもの）である。 */
+/** What follows the wrapped leading lines in the original string. Each line is a part of the original string (without surrounding spaces). */
 function remainderAfter(text: string, lines: string[]): string {
   let position = 0;
   for (const line of lines) {
@@ -165,8 +165,8 @@ function remainderAfter(text: string, lines: string[]): string {
 }
 
 /**
- * 半角の語の文字か。全角でない文字・結合記号・数字（ラテン文字に限らず、ギリシャ文字・キリル文字・ベトナム語なども）と、
- * 語の中に出る記号と空白。これらの連続は途中で割らない1語として扱う（空白の直後で区切る）。
+ * Whether this is a character of a half-width word: letters, combining marks, and digits that are not full width (Latin, but also Greek, Cyrillic, Vietnamese, and so on),
+ * plus symbols and spaces that appear inside words. A run of them is one word that is not split (words end right after a space).
  */
 function isHalfWidthWordChar(cluster: string): boolean {
   if (isFullWidth(cluster) || /\u200d|\ufe0f|\u20e3/.test(cluster)) return false;
@@ -174,8 +174,8 @@ function isHalfWidthWordChar(cluster: string): boolean {
 }
 
 /**
- * 折り返しの単位に分ける。半角の連続（英単語・数字）はひとかたまりにし、空白の直後で区切る。
- * 全角文字は1文字ずつ。どちらも書記素クラスタの途中では切らない。
+ * Splits text into units for wrapping. Runs of half-width characters (English words, numbers) stay together and end right after a space.
+ * Full-width characters stand alone. Neither is cut inside a grapheme cluster.
  */
 function wrapPieces(text: string): string[] {
   const pieces: string[] = [];
@@ -209,11 +209,11 @@ function wrapUnbounded(text: string, maxWidthEm: number): string[] {
       current += piece;
     }
 
-    // 1語だけで幅を超えるなら、収まるところで行を確定して残りを続ける
+    // If a single word is wider than the line, end the line where it fits and continue with the rest
     while (visualWidth(current.trimEnd()) > maxWidthEm) {
       let [line, rest] = splitAtWidth(current, maxWidthEm);
       if (line === '') {
-        // 1文字すら入らない幅でも止まらないよう、最低1文字は進める
+        // Always advance by at least one character, so that a width too small for any character does not loop forever
         const first = graphemes(current)[0] ?? '';
         [line, rest] = [first, current.slice(first.length)];
       }

@@ -4,12 +4,12 @@ import { fetchWithTimeout, readBodyText, SPOTIFY_TIMEOUT_MS } from './timeout.js
 import { discardBody } from '../util/body.js';
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
-/** エラーメッセージとログに出す、トークンエンドポイントの短い名前 */
+/** Short name of the token endpoint for error messages and logs */
 const TOKEN_PATH = '/api/token';
 
-/** expires_in が無い・不正なときに使うアクセストークンの寿命（秒）。Spotify の既定は 3600。 */
+/** Lifetime (seconds) of an access token when expires_in is missing or invalid. Spotify's default is 3600. */
 const DEFAULT_EXPIRES_IN_SECONDS = 3600;
-/** 期限の少し前に取り直す余裕（秒）。寿命が短いときは寿命の半分まで。 */
+/** How long before expiry to refresh (seconds). At most half of the lifetime for short-lived tokens. */
 const EXPIRY_MARGIN_SECONDS = 60;
 
 interface TokenState {
@@ -20,20 +20,20 @@ interface TokenState {
 let tokenState: TokenState | null = null;
 
 /**
- * 更新の応答で Spotify が新しい refresh_token を返したときの値。isolate の中では
- * 以降これを使う（古い方が失効していても止まらないように）。
+ * The new refresh_token, if Spotify returned one when refreshing. This isolate uses it
+ * from then on (so that it keeps working even if the old one expires).
  */
 let rotatedRefreshToken: string | null = null;
 
 /**
- * 設定を直さない限り回復しない認証の失敗（invalid_grant・invalid_client）と、そのときの認証情報。
- * 同じ認証情報のままなら、トークンエンドポイントを呼ばずに同じ失敗を返す（Spotify は invalid_grant の後に
- * 更新を再試行しないよう求めている）。認証情報が変わればまた試す。
+ * An authentication failure that only a change of configuration can fix (invalid_grant, invalid_client), and the credentials it happened with.
+ * While the credentials stay the same, return the same failure without calling the token endpoint (Spotify asks not to
+ * retry the refresh after invalid_grant). Try again once they change.
  * https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
  */
 let rememberedFailure: { credentials: string; reason: SpotifyAuthFailure } | null = null;
 
-/** テスト用。アクセストークンと、覚えている認証の失敗を捨てる。 */
+/** For tests. Discards the access token and the remembered authentication failure. */
 export function resetAccessToken(): void {
   tokenRateLimitedUntil = 0;
   tokenState = null;
@@ -41,25 +41,25 @@ export function resetAccessToken(): void {
   rememberedFailure = null;
 }
 
-/** 認証情報の組を比べるためのキー。値そのものはどこにも出さない。 */
+/** Key for comparing sets of credentials. The values themselves are never exposed. */
 function credentialsKey(refreshToken: string): string {
   return [config.spotify.clientId, config.spotify.clientSecret, refreshToken].join('\n');
 }
 
 /**
- * 認証の失敗。設定（refresh_token や Client ID / Secret）を直さない限り回復しない。
+ * Authentication failures. They persist until the configuration (refresh_token, or Client ID and Secret) is fixed.
  *
- * - `invalid_grant`: refresh_token が失効・取り消し済み（連携解除、Secret の再発行など）
- * - `invalid_client`: Client ID / Client Secret が違う
- * - `unauthorized`: トークンを取り直しても Spotify API が 401 を返す
+ * - `invalid_grant`: the refresh_token expired or was revoked (access removed, Secret rotated, and so on)
+ * - `invalid_client`: the Client ID or Client Secret is wrong
+ * - `unauthorized`: the Spotify API returns 401 even with a new token
  *
- * client.ts が import する側なので、循環しないようここで定義して client.ts から再 export する。
+ * client.ts imports this file, so to avoid a cycle these are defined here and re-exported from client.ts.
  */
 export type SpotifyAuthFailure = 'invalid_grant' | 'invalid_client' | 'unauthorized';
 
 export class SpotifyAuthError extends Error {
   reason: SpotifyAuthFailure;
-  /** 覚えていた失敗をそのまま返した（Spotify は呼んでいない）。案内のログを繰り返さないために使う */
+  /** Returned from memory (Spotify was not called). Used to avoid logging the same advice again */
   repeated: boolean;
   constructor(reason: SpotifyAuthFailure = 'unauthorized', repeated = false) {
     super(describeAuthFailure(reason));
@@ -72,17 +72,17 @@ export class SpotifyAuthError extends Error {
 function describeAuthFailure(reason: SpotifyAuthFailure): string {
   switch (reason) {
     case 'invalid_grant':
-      return 'Spotify の refresh_token が無効です（invalid_grant）。`npm run setup` で取り直してください。';
+      return 'The Spotify refresh_token is not valid (invalid_grant). Run `npm run setup` to get a new one.';
     case 'invalid_client':
-      return 'Spotify の Client ID / Client Secret が正しくありません（invalid_client）。設定を確認してください。';
+      return 'The Spotify Client ID or Client Secret is wrong (invalid_client). Check the configuration.';
     default:
-      return 'Spotify の認証に失敗しました（unauthorized）。トークンを取り直しても 401 のため、スコープの不足や連携の解除が考えられます。`npm run setup` で取り直してください。';
+      return 'Spotify authentication failed (unauthorized). Spotify returned 401 even with a new token, so a scope may be missing or access may have been removed. Run `npm run setup` to authorize again.';
   }
 }
 
 /**
- * トークンエンドポイントの失敗のうち、設定の問題によるものを見分ける。
- * 応答は RFC 6749 5.2 の形（`{"error":"invalid_grant", ...}`）。
+ * Picks out failures of the token endpoint that are caused by the configuration.
+ * The response has the form of RFC 6749 5.2 (`{"error":"invalid_grant", ...}`).
  */
 function authFailureOf(status: number, body: string): SpotifyAuthFailure | null {
   if (status !== 400 && status !== 401) return null;
@@ -95,7 +95,7 @@ function authFailureOf(status: number, body: string): SpotifyAuthFailure | null 
   return error === 'invalid_grant' || error === 'invalid_client' ? error : null;
 }
 
-/** トークン更新で 429 を受けたら、この時刻までは送らない。 */
+/** After a 429 while refreshing the token, send nothing until this time. */
 let tokenRateLimitedUntil = 0;
 
 async function fetchAccessToken(): Promise<TokenState> {
@@ -125,7 +125,7 @@ async function fetchAccessToken(): Promise<TokenState> {
   );
 
   if (!res.ok) {
-    // 429 は Spotify API と同じく Retry-After を伝える
+    // Pass on Retry-After of a 429, as for the Spotify API
     if (res.status === 429) {
       await discardBody(res);
       const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));
@@ -136,12 +136,12 @@ async function fetchAccessToken(): Promise<TokenState> {
     const failure = authFailureOf(res.status, body);
     if (failure) {
       rememberedFailure = { credentials: credentialsKey(refreshToken), reason: failure };
-      // 入れ替わった refresh_token で失敗したなら捨てる。設定されている方が直されていれば、次はそちらで試せる
+      // If the rotated refresh_token failed, drop it. If the configured one has been fixed, the next attempt uses that
       rotatedRefreshToken = null;
       throw new SpotifyAuthError(failure);
     }
-    // 5xx などは設定の問題ではないので、認証エラーにはしない。SpotifyApiError にして 502 と、
-    // 本文を切り詰めたログを Spotify API の失敗と共有する
+    // 5xx and the like are not configuration problems, so they are not authentication errors. SpotifyApiError gives them a 502 and
+    // a log with a shortened body, like failures of the Spotify API
     throw new SpotifyApiError(res.status, TOKEN_PATH, body);
   }
 
@@ -150,16 +150,16 @@ async function fetchAccessToken(): Promise<TokenState> {
   try {
     data = JSON.parse(text) as typeof data;
   } catch {
-    throw new SpotifyApiError(res.status, TOKEN_PATH, `JSON ではない応答: ${text}`);
+    throw new SpotifyApiError(res.status, TOKEN_PATH, `The response is not JSON: ${text}`);
   }
   if (typeof data.access_token !== 'string' || data.access_token === '') {
-    throw new SpotifyApiError(res.status, TOKEN_PATH, '応答に access_token がありません');
+    throw new SpotifyApiError(res.status, TOKEN_PATH, 'The response has no access_token');
   }
-  /** refresh_token は返らないこともある。返らなければ今のものを使い続ける。 */
+  /** The refresh_token is not always returned. If it is missing, keep using the current one. */
   if (typeof data.refresh_token === 'string' && data.refresh_token && data.refresh_token !== refreshToken) {
     adoptRotatedRefreshToken(data.refresh_token);
   }
-  // expires_in が無い・不正だと期限が NaN になり、以降のすべての呼び出しで取り直してしまう
+  // A missing or invalid expires_in would make the expiry NaN and cause a refresh on every call
   const expiresIn =
     typeof data.expires_in === 'number' && Number.isFinite(data.expires_in) && data.expires_in > 0
       ? data.expires_in
@@ -172,23 +172,23 @@ async function fetchAccessToken(): Promise<TokenState> {
 }
 
 /**
- * Spotify が refresh_token を入れ替えてきた。古い方がいずれ失効すると、ある日突然
- * invalid_grant で止まるので、この isolate では新しい方を使い、登録値の更新が必要だと知らせる
- * （Secrets は Worker から書き換えられない）。値はログに出さない。
+ * Spotify rotated the refresh_token. Once the old one expires, everything would suddenly stop with
+ * invalid_grant, so this isolate uses the new one and tells the operator to update the registered value
+ * (a Worker cannot change its own secrets). The value is never logged.
  * https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
  */
 function adoptRotatedRefreshToken(token: string): void {
   rotatedRefreshToken = token;
   console.warn(
-    '[spotify] Spotify が新しい refresh_token を発行しました。この isolate では新しい方を使いますが、' +
-      '登録している SPOTIFY_REFRESH_TOKEN は古いままです。' +
-      '`npm run setup` で取り直して登録し直してください。'
+    '[spotify] Spotify issued a new refresh_token. This isolate uses the new one, ' +
+      'but the registered SPOTIFY_REFRESH_TOKEN is still the old one. ' +
+      'Run `npm run setup` and register it again.'
   );
 }
 
 /**
- * @param forceRefresh 401 を受けた後の取り直し
- * @param staleToken 401 を受けたトークン。別のリクエストがすでに取り直していれば、もう一度更新を送らない
+ * @param forceRefresh Refresh after a 401
+ * @param staleToken The token that got the 401. If another request has already replaced it, do not refresh again
  */
 export async function getAccessToken(forceRefresh = false, staleToken?: string): Promise<string> {
   const replaced = staleToken !== undefined && tokenState?.accessToken !== staleToken;
@@ -201,7 +201,7 @@ export async function getAccessToken(forceRefresh = false, staleToken?: string):
     }
     rememberedFailure = null;
   }
-  // 進行中の更新は共有しない（理由は src/cache/index.ts）。共有するのは取得できた値（tokenState）だけ
+  // Do not share a refresh in progress (src/cache/index.ts explains why). Only the fetched value (tokenState) is shared
   tokenState = await fetchAccessToken();
   return tokenState.accessToken;
 }

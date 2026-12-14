@@ -1,4 +1,4 @@
-/** Spotify の応答のうち、このアプリが読む部分。 */
+/** The parts of Spotify's responses that this app reads. */
 export interface SpotifyImage {
   url: string;
   width: number | null;
@@ -7,8 +7,8 @@ export interface SpotifyImage {
 
 export interface SpotifyTrack {
   /**
-   * ローカルファイル（`is_local: true`）では実際には null が返り、`external_urls` も空になる。
-   * 公開する形に直す前に `isCatalogTrack()`（src/spotify/track.ts）で弾く。
+   * Actually null for local files (`is_local: true`), whose `external_urls` is empty too.
+   * `isCatalogTrack()` (src/spotify/track.ts) filters them out before conversion to the public form.
    */
   id: string | null;
   is_local?: boolean;
@@ -20,29 +20,29 @@ export interface SpotifyTrack {
 
 export interface SpotifyPlaybackState {
   is_playing: boolean;
-  /** 再生中のものが無い・広告・ポッドキャストなどのときは null。一時停止中は、止めた曲が入ることがある */
+  /** Null when nothing plays, or during ads, podcasts, and so on. While paused, may hold the paused track */
   item: SpotifyTrack | null;
-  /** 再生状態が最後に変わった時刻（ミリ秒） */
+  /** When the playback state last changed (milliseconds) */
   timestamp?: number;
 }
 
-/** 公開する曲の情報。カードの表示に使うものだけを返す。 */
+/** Public track information. Only what the card displays. */
 export interface TrackSummary {
   id: string;
   name: string;
-  /** カンマ区切り（例: "Artist A, Artist B"） */
+  /** Separated by commas (for example "Artist A, Artist B") */
   artist: string;
-  /** ジャケット画像の URL（300px 以上の最大サイズ）。無ければ空文字 */
+  /** URL of the artwork (the largest size of at least 300px). Empty string if there is none */
   album_art_url: string;
   spotify_url: string;
 }
 
-/** /api/now-playing の応答。 */
+/** Response of /api/now-playing. */
 export interface NowPlayingResponse {
   is_playing: boolean;
-  /** 再生中の曲。再生していなければ最後に聴いた曲。どちらも分からなければ null */
+  /** The playing track, or the last played one. Null if neither is known */
   track: TrackSummary | null;
-  /** 最後に聴いた時刻（ISO 8601）。再生中、または曲が無いときは null */
+  /** When the track was last played (ISO 8601). Null while playing or without a track */
   played_at: string | null;
   fetched_at: string;
 }

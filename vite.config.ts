@@ -1,4 +1,4 @@
-// cf が dev と build に使う。デモ画面と embed.js（public/）は、Worker より先に配信される（ヘッダーは public/_headers）
+// cf uses this for dev and build. The demo page and embed.js (public/) are served before the Worker (headers are in public/_headers)
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig } from 'vite';
 

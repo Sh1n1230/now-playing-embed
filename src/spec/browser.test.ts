@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** public/embed.js。/embed・デモ画面・他サイトのカードは、すべてこのスクリプトが描く。実際のソースを jsdom で動かす。 */
+/** public/embed.js. It draws every card on /embed, the demo page, and other sites. Runs the real source on jsdom. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -14,11 +14,11 @@ import { ART_300, NOW, aNowPlaying, aTrack, callsTo, jsonOk, respondTo } from '.
 
 const SOURCE = readFileSync('public/embed.js', 'utf8');
 const SECOND = 1000;
-/** 貼ったサイトの閲覧者全員が読み込むので、大きさに上限を置く（gzip で 8KB。2026-12-14 は約 7.2KB） */
+/** Every viewer of a site with the card downloads it, so limit its size (8KB with gzip; about 6.8KB on 2026-12-14) */
 const MAX_GZIP_BYTES = 8 * 1024;
 
 let hidden = false;
-/** 動かしたスクリプトの listener。jsdom の document はファイル内で共有されるので、テストごとに外す */
+/** Listeners of the scripts that ran. The document of jsdom is shared within the file, so remove them after each test */
 const listeners: [string, EventListenerOrEventListenerObject][] = [];
 
 beforeEach(() => {
@@ -38,15 +38,15 @@ afterEach(() => {
   for (const [type, listener] of listeners.splice(0)) document.removeEventListener(type, listener);
 });
 
-/** <script src="…/embed.js" data-*> を貼ったのと同じ状態で動かす。 */
+/** Runs the script as if <script src="…/embed.js" data-*> had been placed on the page. */
 async function embed(attributes: Record<string, string> = {}, src = 'https://card.example/embed.js') {
   const script = document.createElement('script');
-  script.type = 'text/plain'; // jsdom に読み込ませない
+  script.type = 'text/plain'; // keeps jsdom from loading it
   script.src = src;
   for (const [name, value] of Object.entries(attributes)) script.setAttribute(`data-${name}`, value);
   document.body.append(script);
   Object.defineProperty(document, 'currentScript', { configurable: true, value: script });
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- 配るファイルをそのまま動かすため
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs the shipped file as it is
   (new Function(SOURCE) as () => void)();
   await advance(0);
 }
@@ -55,7 +55,7 @@ const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const host = () => document.querySelector('.now-playing-embed');
 const shadow = () => {
   const root = host()?.shadowRoot;
-  if (!root) throw new Error('カードがありません');
+  if (!root) throw new Error('There is no card');
   return root;
 };
 const card = () => shadow().querySelector('.card') as HTMLElement;
@@ -68,7 +68,7 @@ async function setHidden(value: boolean) {
   await advance(0);
 }
 
-/** 応答を順に返す（最後のものを繰り返す）。数値ならそのステータスの失敗。 */
+/** Returns the responses in order (repeating the last one). A number means a failure with that status. */
 function givenResponses(...responses: (NowPlayingResponse | number)[]) {
   let i = 0;
   respondTo('/api/now-playing', () => {
@@ -77,18 +77,18 @@ function givenResponses(...responses: (NowPlayingResponse | number)[]) {
   });
 }
 
-describe('カードの中身', () => {
-  it('曲を表示し、カード全体を Spotify へのリンクにする', async () => {
+describe('content of the card', () => {
+  it('shows the track and makes the whole card a link to Spotify', async () => {
     givenResponses(aNowPlaying());
     await embed();
     expect(card().textContent).toBe('NOW PLAYINGMidnight DriveNeon District');
     expect(card().getAttribute('href')).toBe('https://open.spotify.com/track/track-1');
     expect(card().getAttribute('rel')).toBe('noopener noreferrer');
-    expect(card().getAttribute('aria-label')).toBe('再生中: Midnight Drive / Neon District（Spotifyで開く）');
+    expect(card().getAttribute('aria-label')).toBe('Now playing: Midnight Drive by Neon District (opens in Spotify)');
     expect(shadow().querySelector<HTMLImageElement>('.art')?.src).toBe(ART_300);
   });
 
-  it('API の文字列は HTML として解釈せず、https でない URL は使わない', async () => {
+  it('does not parse strings from the API as HTML, and ignores URLs that are not https', async () => {
     const track = aTrack({ name: '<img src=x>', spotify_url: 'javascript:alert(1)', album_art_url: 'http://a.example/' });
     givenResponses(aNowPlaying({ track }));
     await embed();
@@ -96,24 +96,24 @@ describe('カードの中身', () => {
     expect(shadow().querySelector('.art, a')).toBeNull();
   });
 
-  it('アーティストが空なら、行を作らず「曲名 / 」でも終わらせない', async () => {
+  it('adds no line for a missing artist, and does not end the label with "by"', async () => {
     givenResponses(aNowPlaying({ track: aTrack({ artist: '' }) }));
     await embed();
     expect(shadow().querySelector('.artist')).toBeNull();
-    expect(card().getAttribute('aria-label')).toBe('再生中: Midnight Drive（Spotifyで開く）');
+    expect(card().getAttribute('aria-label')).toBe('Now playing: Midnight Drive (opens in Spotify)');
   });
 
-  it('再生していなければ、最後に聴いた曲と時刻を出す', async () => {
+  it('shows the last played track with its time when nothing is playing', async () => {
     const at = (month: number, year = 2026) => new Date(year, month, 5, 9, 4).toISOString();
     const last = (played_at: string | null) => aNowPlaying({ is_playing: false, played_at });
     givenResponses(last(at(7)), last(at(7, 2025)), last(null));
     await embed();
-    expect(card().textContent).toBe('LAST PLAYED · 8/5 09:04Midnight DriveNeon District');
+    expect(card().textContent).toBe('LAST PLAYED · Aug 5 09:04Midnight DriveNeon District');
     expect(shadow().querySelector('time')?.dateTime).toBe(at(7));
-    expect(card().getAttribute('aria-label')).toContain('最後に再生（8/5 09:04）: ');
+    expect(card().getAttribute('aria-label')).toContain('Last played (Aug 5 09:04): ');
     expect(shadow().querySelector('.eq')).toBeNull();
     await advance(30 * SECOND);
-    expect(card().textContent).toContain('2025/8/5 09:04');
+    expect(card().textContent).toContain('Aug 5, 2025 09:04');
     await advance(30 * SECOND);
     expect(card().textContent).toBe('LAST PLAYEDMidnight DriveNeon District');
   });
@@ -122,7 +122,7 @@ describe('カードの中身', () => {
     ['dark', 'dark', null],
     ['light', 'light', null],
     ['auto', 'dark', 'light'],
-  ])('曲には Spotify のロゴを、テーマ（%s）の背景に合う色で添える', async (theme, color, lightColor) => {
+  ])('adds the Spotify logo in a color that fits the background of the theme (%s)', async (theme, color, lightColor) => {
     const url = (name: string) => `https://card.example/spotify-logo.svg?theme=${name}`;
     givenResponses(aNowPlaying());
     await embed({ theme });
@@ -130,13 +130,13 @@ describe('カードの中身', () => {
     expect(shadow().querySelector('source')?.srcset ?? null).toBe(lightColor && url(lightColor));
   });
 
-  it('曲が無ければ「再生していません」を出す', async () => {
+  it('says that nothing is playing when there is no track', async () => {
     givenResponses(aNowPlaying({ is_playing: false, track: null }));
     await embed();
-    expect(card().textContent).toBe('NOTHING PLAYING再生していません');
+    expect(card().textContent).toBe('NOTHING PLAYINGNothing is playing right now');
   });
 
-  it('同じ内容なら要素を作り直さず（フォーカスを失わせない）、曲が変われば描き直す', async () => {
+  it('keeps the elements while the content is the same (so that focus is not lost) and redraws for a new track', async () => {
     const next = aNowPlaying({ track: aTrack({ id: 'track-2', name: 'Next' }) });
     givenResponses(aNowPlaying(), aNowPlaying({ fetched_at: 'later' }), next);
     await embed();
@@ -148,14 +148,14 @@ describe('カードの中身', () => {
   });
 });
 
-describe('置き場所と見た目の指定', () => {
+describe('placement and appearance', () => {
   beforeEach(() => givenResponses(aNowPlaying()));
 
-  it('配る大きさは上限に収まる', () => {
+  it('stays within the size limit', () => {
     expect(gzipSync(SOURCE).length).toBeLessThanOrEqual(MAX_GZIP_BYTES);
   });
 
-  it('ページに直接貼ったカードは同じタブで、iframe の中のカードは新しいタブで開く', async () => {
+  it('opens the link in the same tab on a page, and in a new tab from an iframe', async () => {
     await embed();
     expect(card().getAttribute('target')).toBeNull();
     document.body.innerHTML = '';
@@ -165,35 +165,35 @@ describe('置き場所と見た目の指定', () => {
     top.mockRestore();
   });
 
-  it('アーティスト名は省略せずに折り返す', async () => {
+  it('wraps artist names instead of truncating them', async () => {
     await embed();
     expect(css()).toMatch(/\.artist \{[^}]*overflow-wrap: anywhere/);
     expect(css()).not.toContain('ellipsis');
   });
 
-  it('リンクを選んだときだけ、曲名に下線を引く', async () => {
+  it('underlines the title only while the link is hovered or focused', async () => {
     await embed();
     expect(css()).toContain('a.card:hover .track, a.card:focus-visible .track { text-decoration: underline;');
   });
 
-  it('data-target の中に置き、無ければスクリプトの直後に置く', async () => {
+  it('goes inside data-target, or right after the script if it is not set', async () => {
     document.body.innerHTML = '<div id="slot"></div>';
     await embed({ target: '#slot' });
     expect(document.querySelector('#slot > .now-playing-embed')).not.toBeNull();
   });
 
-  it.each(['#', '#2024', '#missing'])('data-target="%s" でも、スクリプトの直後に描く', async (target) => {
+  it.each(['#', '#2024', '#missing'])('is drawn right after the script for data-target="%s"', async (target) => {
     await embed({ target });
     expect(host()?.previousElementSibling?.tagName).toBe('SCRIPT');
     expect(console.warn).toHaveBeenCalled();
   });
 
-  it('API は embed.js と同じ場所のものを使う（クエリが付いていても）', async () => {
+  it('calls the API next to embed.js (even if its URL has a query)', async () => {
     await embed({}, 'https://card.example/sub/embed.js?v=1#x');
     expect(callsTo('')[0]?.url).toBe('https://card.example/sub/api/now-playing');
   });
 
-  it('テーマは閲覧者の設定に合わせるのが既定。dark と light は固定する', async () => {
+  it('follows the viewer by default, and dark and light fix the theme', async () => {
     await embed({ theme: 'nope' });
     expect(css()).toContain('@media (prefers-color-scheme: light)');
     document.body.innerHTML = '';
@@ -202,7 +202,7 @@ describe('置き場所と見た目の指定', () => {
     expect(css()).not.toContain('prefers-color-scheme');
   });
 
-  it('幅は中身に合わせて縮み、full のときだけ親の幅に広げる', async () => {
+  it('shrinks to fit the content, and fills the parent only with full', async () => {
     await embed();
     expect(css()).toContain('width: fit-content;');
     document.body.innerHTML = '';
@@ -210,7 +210,7 @@ describe('置き場所と見た目の指定', () => {
     expect(css()).toContain('width: 100%;');
   });
 
-  it('data-transparent="true" で背景を透過する', async () => {
+  it('makes the background transparent with data-transparent="true"', async () => {
     await embed({ transparent: 'true' });
     expect(css()).toContain('--np-bg: transparent');
   });
@@ -220,7 +220,7 @@ describe('置き場所と見た目の指定', () => {
     ['100', '240px'],
     ['9999', '1920px'],
     ['10abc', '460px'],
-  ])('data-max-width="%s" は %s', async (value, width) => {
+  ])('turns data-max-width="%s" into %s', async (value, width) => {
     await embed({ 'max-width': value });
     expect(css()).toContain(`max-width: ${width};`);
   });
@@ -229,7 +229,7 @@ describe('置き場所と見た目の指定', () => {
     ['1', 10],
     ['60', 60],
     ['10abc', 30],
-  ])('data-refresh="%s" は %d 秒ごと', async (value, seconds) => {
+  ])('treats data-refresh="%s" as every %d seconds', async (value, seconds) => {
     await embed({ refresh: value });
     await advance(seconds * SECOND - 1);
     expect(fetches()).toBe(1);
@@ -238,8 +238,8 @@ describe('置き場所と見た目の指定', () => {
   });
 });
 
-describe('取得の方針', () => {
-  it('タブが非表示の間は取得せず、戻ったらすぐ取り直す。周期は1本のまま', async () => {
+describe('requests', () => {
+  it('stop while the tab is hidden and resume at once when it is visible, in a single cycle', async () => {
     givenResponses(aNowPlaying());
     await embed();
     await setHidden(true);
@@ -254,7 +254,7 @@ describe('取得の方針', () => {
     expect(fetches()).toBe(4);
   });
 
-  it('続けて失敗したら間隔を倍々に伸ばし、成功したら戻す', async () => {
+  it('double the interval after consecutive failures and reset it after a success', async () => {
     givenResponses(500, 500, aNowPlaying());
     await embed();
     await advance(60 * SECOND);
@@ -267,21 +267,21 @@ describe('取得の方針', () => {
     expect(fetches()).toBe(4);
   });
 
-  it('最初の失敗では「取得できませんでした」を出し、描いた後の失敗は3回続くまで前の曲を残す', async () => {
+  it('report the first failure, but keep a drawn track until the third failure in a row', async () => {
     givenResponses(500, aNowPlaying(), 500, 500, 500, aNowPlaying());
     await embed();
-    expect(card().textContent).toContain('取得できませんでした');
+    expect(card().textContent).toContain('Could not load the track');
     await advance(60 * SECOND);
     expect(card().textContent).toContain('Midnight Drive');
     await advance((30 + 60) * SECOND);
     expect(card().textContent).toContain('Midnight Drive');
     await advance(120 * SECOND);
-    expect(card().textContent).toContain('取得できませんでした');
+    expect(card().textContent).toContain('Could not load the track');
     await advance(240 * SECOND);
     expect(card().textContent).toContain('Midnight Drive');
   });
 
-  it('Retry-After の間は、タブを戻しても取得しない', async () => {
+  it('wait for Retry-After even when the tab becomes visible again', async () => {
     respondTo('/api/now-playing', () => new Response('{}', { status: 429, headers: { 'Retry-After': '600' } }));
     await embed();
     await setHidden(true);
@@ -292,7 +292,7 @@ describe('取得の方針', () => {
     expect(fetches()).toBe(2);
   });
 
-  it('応答しない取得は 10 秒で打ち切る', async () => {
+  it('are aborted after 10 seconds without a response', async () => {
     respondTo('/api/now-playing', () => new Promise<Response>(() => {}));
     await embed();
     const signal = callsTo('/api/now-playing')[0]?.init?.signal;
@@ -302,7 +302,7 @@ describe('取得の方針', () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it('カードがページから取り除かれたら、取得をやめる', async () => {
+  it('stop once the card is removed from the page', async () => {
     givenResponses(aNowPlaying());
     await embed();
     host()?.remove();
@@ -312,8 +312,8 @@ describe('取得の方針', () => {
   });
 });
 
-describe('embed.js はビルドを通さないので、サーバー側と同じ値を持つ', () => {
-  it('文言・色・フォント・ジャケットのサイズ・インジケータの動き', () => {
+describe('embed.js skips the build, so it has the same values as the server', () => {
+  it('for text, colors, fonts, artwork sizes, and the movement of the indicator', () => {
     for (const value of Object.values(STRINGS)) expect(SOURCE).toContain(`'${value}'`);
     for (const theme of Object.values(THEMES)) {
       for (const color of Object.values(theme)) expect(SOURCE).toContain(`'${color}'`);

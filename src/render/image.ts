@@ -1,25 +1,25 @@
 /**
- * ジャケットを data URI に変換する。
+ * Converts artwork to a data URI.
  *
- * GitHub の camo プロキシは SVG 内の外部リソース参照（<image href="https://...">）を
- * 描画しない。README に貼れる SVG にするには、画像そのものを base64 で
- * 焼き込む必要がある。
+ * GitHub's camo proxy does not draw external resources referenced
+ * from an SVG (<image href="https://...">). For an SVG that works in a README,
+ * the image itself has to be embedded as base64.
  */
 import { withUserAgent } from '../util/userAgent.js';
 import { discardBody } from '../util/body.js';
 
-/** ジャケットの取得の上限。失敗してもプレースホルダを描くだけなので短めにする。 */
+/** Time limit for fetching artwork. Short, because a failure only results in a placeholder. */
 const IMAGE_TIMEOUT_MS = 5_000;
 
-/** これを超える画像は埋め込まない（SVGが肥大化してレンダリングが不安定になる）。 */
+/** Larger images are not embedded (the SVG would get bloated and render unreliably). */
 const MAX_IMAGE_BYTES = 512 * 1024;
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 /**
- * Spotify のジャケットURLはパスのプレフィックスがサイズを表す。
- * 640px / 300px / 64px の3種が返るので、必要なサイズへ差し替える。
- * 未知の形式なら元のURLをそのまま使う。
+ * The path prefix of a Spotify artwork URL encodes its size.
+ * There are three sizes (640px, 300px, 64px), so switch to the one needed.
+ * URLs in an unknown form are used as they are.
  */
 export const SIZE_PREFIX: Record<640 | 300 | 64, string> = {
   640: 'ab67616d0000b273',
@@ -39,78 +39,78 @@ export function albumArtAtSize(url: string, size: 640 | 300 | 64): string {
   return url;
 }
 
-/** リダイレクトを辿る上限。Spotify の CDN は通常リダイレクトしない。 */
+/** How many redirects to follow. Spotify's CDN normally does not redirect. */
 const MAX_REDIRECTS = 3;
 
 /**
- * ページ（/embed・デモ画面）の CSP の img-src。ジャケットは Spotify の CDN から読む。
- * トラックのジャケットは i.scdn.co で配られる（mosaic.scdn.co などの兄弟ホストも *.scdn.co に入る）。
- * Spotify は一部の画像を image-cdn-*.spotifycdn.com でも配るので、表示が欠けないようそちらも許す。
- * SVG に焼き込む側（isAllowedImageUrl）は README に載るものの境界なので、より狭い *.scdn.co だけのまま。
+ * img-src of the CSP for pages (/embed and the demo page). Artwork is loaded from Spotify's CDN.
+ * Track artwork comes from i.scdn.co (*.scdn.co also covers siblings such as mosaic.scdn.co).
+ * Spotify also serves some images from image-cdn-*.spotifycdn.com, so allow that too to avoid missing images.
+ * What gets embedded in the SVG (isAllowedImageUrl) decides what ends up in READMEs, so it stays with the narrower *.scdn.co.
  */
 export const IMAGE_CSP_SOURCES = 'https://*.scdn.co https://*.spotifycdn.com data:';
 
-/** 埋め込んでよい取得先か。https の Spotify の CDN（*.scdn.co）だけ。 */
+/** Whether the image may be embedded. Only https URLs on Spotify's CDN (*.scdn.co). */
 function isAllowedImageUrl(url: URL): boolean {
   return url.protocol === 'https:' && url.hostname.endsWith('.scdn.co');
 }
 
 /**
- * 画像を取得して data URI にする。失敗したら null（呼び出し側は
- * プレースホルダを描く）。ネットワーク事情で生成全体を落とさない。
+ * Fetches an image as a data URI. Returns null on failure (the caller
+ * draws a placeholder), so that network problems do not break the whole card.
  *
- * GitHub の README に貼られる SVG に何を焼き込むかの境界なので、次をすべて満たすものだけを通す:
- * - https の *.scdn.co（リダイレクト先も同じ条件で確かめる。fetch に任せると最終的な取得先が検証されない）
- * - content-type が jpeg / png / webp / gif（image/svg+xml は通さない。SVG の中に別の SVG を埋め込まない）
- * - MAX_IMAGE_BYTES 以下。Content-Length で先に断り、無くても読みながら超えた時点で打ち切る
+ * This is the boundary for what gets embedded in SVGs shown in GitHub READMEs, so only let through images that are all of:
+ * - https on *.scdn.co (redirect targets are checked the same way; left to fetch, the final location would go unchecked)
+ * - content-type jpeg, png, webp, or gif (not image/svg+xml, to avoid embedding an SVG inside the SVG)
+ * - at most MAX_IMAGE_BYTES, refused early by Content-Length, or cut off while reading if the header is missing
  */
 export async function fetchImageDataUri(url: string): Promise<string | null> {
   if (!url) return null;
 
   try {
-    // 時間切れも下の catch で null（プレースホルダ）になる。リダイレクトも含めた全体の上限
+    // A timeout also ends in the catch below as null (a placeholder). The limit covers everything, including redirects
     const res = await fetchAllowedImage(url, AbortSignal.timeout(IMAGE_TIMEOUT_MS));
     if (!res) return null;
 
     if (!res.ok) {
-      console.warn(`[image] 取得に失敗しました (${res.status}): ${url}`);
+      console.warn(`[image] Fetch failed (${res.status}): ${url}`);
       await discardBody(res);
       return null;
     }
 
     const contentType = (res.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
     if (!ALLOWED_TYPES.has(contentType)) {
-      console.warn(`[image] 未対応の content-type です: ${contentType}`);
+      console.warn(`[image] Unsupported content-type: ${contentType}`);
       await discardBody(res);
       return null;
     }
 
     const declared = Number(res.headers.get('content-length'));
     if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) {
-      console.warn(`[image] サイズが大きすぎるのでスキップします: ${declared} bytes`);
+      console.warn(`[image] Skipped because it is too large: ${declared} bytes`);
       await discardBody(res);
       return null;
     }
 
     const buffer = await readAtMost(res, MAX_IMAGE_BYTES);
     if (!buffer) {
-      console.warn(`[image] サイズが大きすぎるのでスキップします: ${MAX_IMAGE_BYTES} bytes を超えました`);
+      console.warn(`[image] Skipped because it is too large: more than ${MAX_IMAGE_BYTES} bytes`);
       return null;
     }
-    // 本文が空だと中身の無い data URI になり、壊れた画像を描いてキャッシュにも残る
+    // An empty body would become an empty data URI, which draws a broken image and stays in the cache
     if (buffer.length === 0) {
-      console.warn('[image] 本文が空なのでスキップします');
+      console.warn('[image] Skipped because the body is empty');
       return null;
     }
 
     return `data:${contentType};base64,${buffer.toString('base64')}`;
   } catch (err) {
-    console.warn('[image] 取得中にエラーが発生しました:', url, err);
+    console.warn('[image] Error while fetching:', url, err);
     return null;
   }
 }
 
-/** 取得先を確かめながら、リダイレクトを自分で辿る。許可しない先なら null。 */
+/** Follows redirects by hand and checks every location. Null if one is not allowed. */
 async function fetchAllowedImage(url: string, signal: AbortSignal): Promise<Response | null> {
   let target = url;
   for (let hops = 0; ; hops++) {
@@ -121,7 +121,7 @@ async function fetchAllowedImage(url: string, signal: AbortSignal): Promise<Resp
       return null;
     }
     if (!isAllowedImageUrl(parsed)) {
-      console.warn(`[image] 想定外の取得先なのでスキップします: ${parsed.protocol}//${parsed.hostname}`);
+      console.warn(`[image] Skipped because of an unexpected location: ${parsed.protocol}//${parsed.hostname}`);
       return null;
     }
 
@@ -131,14 +131,14 @@ async function fetchAllowedImage(url: string, signal: AbortSignal): Promise<Resp
     const location = res.headers.get('location');
     await discardBody(res);
     if (!location || hops >= MAX_REDIRECTS) {
-      console.warn(`[image] リダイレクトを辿れません (${res.status}): ${parsed.href}`);
+      console.warn(`[image] Could not follow the redirect (${res.status}): ${parsed.href}`);
       return null;
     }
     target = new URL(location, parsed).href;
   }
 }
 
-/** 本文を最大 limit バイトまで読む。超えたら読むのをやめて null。 */
+/** Reads up to limit bytes of the body. Stops and returns null beyond that. */
 async function readAtMost(res: Response, limit: number): Promise<Buffer | null> {
   if (!res.body) return Buffer.alloc(0);
   const reader = res.body.getReader();
@@ -150,7 +150,7 @@ async function readAtMost(res: Response, limit: number): Promise<Buffer | null> 
     total += value.byteLength;
     if (total > limit) {
       await reader.cancel().catch(() => {
-        // キャンセルの失敗は接続の解放に影響しないので無視する
+        // A failed cancel does not affect releasing the connection, so ignore it
       });
       return null;
     }

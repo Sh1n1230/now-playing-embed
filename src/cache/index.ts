@@ -1,18 +1,18 @@
 /**
- * Workers の isolate 内のメモリキャッシュ。isolate が捨てられれば消え、isolate どうしでは共有されない。
+ * In-memory cache inside a Workers isolate. It disappears with the isolate, and isolates do not share it.
  *
- * 共有するのは取得できた値だけで、進行中の取得（Promise）は共有しない。あるリクエストの中で作った Promise を
- * 別のリクエストが待つと、作った側が先に終わったときに待っている側の継続が止まることがある。
+ * Only fetched values are shared, never requests in progress (Promises). If one request awaits a Promise that another
+ * request created, its continuation can hang when the request that created the Promise finishes first.
  * https://developers.cloudflare.com/workers/best-practices/workers-best-practices/#do-not-store-request-scoped-state-in-global-scope
  *
- * Workers はグローバルスコープでのタイマーを許さないため、期限切れは読み出し時に判定する。
+ * Workers do not allow timers in the global scope, so expiry is checked on read.
  */
 import type { NowPlayingResponse } from '../types/index.js';
 
 export class TtlCache<V = unknown> {
   private readonly entries = new Map<string, { value: V; expiresAt: number }>();
 
-  /** @param maxKeys 満杯のときの set は、期限切れを掃除しても空かなければ、最も長く読まれていないものを捨てて入れる（LRU） */
+  /** @param maxKeys When full, set() first removes expired entries, then evicts the least recently read one (LRU) */
   constructor(
     private readonly ttlSeconds: number,
     private readonly maxKeys: number
@@ -25,7 +25,7 @@ export class TtlCache<V = unknown> {
       this.entries.delete(key);
       return undefined;
     }
-    // Map は挿入順を保つので、読むたびに入れ直すと、先頭が最も長く読まれていないものになる
+    // A Map keeps insertion order, so reinserting on every read leaves the least recently read entry first
     this.entries.delete(key);
     this.entries.set(key, entry);
     return entry.value;
@@ -40,7 +40,7 @@ export class TtlCache<V = unknown> {
       }
     }
     const expiresAt = Date.now() + this.ttlSeconds * 1000;
-    // 上書きのときも最後に回す（最も新しく使ったものにする）
+    // Overwriting also moves the entry to the end (as the most recently used)
     this.entries.delete(key);
     this.entries.set(key, { value, expiresAt });
   }
@@ -57,14 +57,14 @@ export class TtlCache<V = unknown> {
   }
 }
 
-// 30 秒。短いと Spotify の制限に近づき、長いと「再生中」の表示が古くなる
+// 30 seconds. Shorter gets close to Spotify's limits, and longer makes "now playing" stale
 export const nowPlayingCache = new TtlCache<NowPlayingResponse>(30, 1);
-// 失敗は 15 秒。障害中に、リクエストのたびに呼んで待つのを防ぐ（/badge.svg は回数制限の対象外なので、ここで抑える）。
-// 短くして、直ったらすぐ戻るようにする
+// Failures last 15 seconds. This avoids calling and waiting on every request during an outage (/badge.svg is not rate limited, so it is contained here).
+// Kept short, so that the card recovers soon after the problem is fixed
 const FAILURE_TTL_SECONDS = 15;
 export const failureCache = new TtlCache<Error>(FAILURE_TTL_SECONDS, 1);
-// キーは画像の URL。SVG に焼き込む data URI を使い回す。同時に表示するのは1曲なので少数で足りる
-// （1件は最大 512KB の画像の base64。20 件でも約 14MB で、Workers の上限 128MB に対して十分小さい）
-// 10 分。1曲を聴いている間だけ使い回せればよい。Spotify の規約は、必要な間だけの一時的な保存を認めている
+// Keyed by image URL. Reuses the data URI that gets embedded in the SVG. Only one track shows at a time, so a few entries are enough
+// (each is base64 of an image of up to 512KB; 20 of them are about 14MB, well below the 128MB limit of Workers)
+// 10 minutes, because reuse only matters while one track plays. Spotify's terms allow temporary storage for as long as it is needed
 export const artCache = new TtlCache<string>(600, 20);
 export const artFailureCache = new TtlCache<true>(FAILURE_TTL_SECONDS, 20);

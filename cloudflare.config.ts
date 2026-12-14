@@ -1,6 +1,6 @@
-// Cloudflare Workers の設定 — https://developers.cloudflare.com/cf/projects/cloudflare-config/
+// Cloudflare Workers configuration — https://developers.cloudflare.com/cf/projects/cloudflare-config/
 //
-// 秘密情報（SPOTIFY_*）の値はここに書かない。`npm run setup` が .dev.vars に書き、`npm run deploy` が一緒に送る。
+// Never write the values of secrets (SPOTIFY_*) here. `npm run setup` writes them to .dev.vars, and `npm run deploy` sends them along.
 import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
@@ -8,21 +8,24 @@ export default defineConfig({
     name: 'now-playing-embed',
     entrypoint: 'src/worker.ts',
     compatibilityDate: '2026-10-01',
-    // Buffer と、Secrets・env を process.env に入れるために必要
+    // Needed for Buffer, and to expose secrets and env through process.env
     compatibilityFlags: ['nodejs_compat'],
     observability: { enabled: true },
     env: {
-      // embed.js を貼るサイトのオリジン。カンマ区切りで複数書ける（例: 'https://a.example,https://b.example'）。
-      // 空なら、ほかのサイトの embed.js からは読めない（/embed と /badge.svg は使える）
+      // Origins of the sites that use embed.js, separated by commas (for example 'https://a.example,https://b.example').
+      // When empty, embed.js cannot read the API from other sites (/embed and /badge.svg still work)
       CORS_ORIGIN: bindings.text(''),
-      // 名前だけを宣言する。宣言しないと、cf dev は .dev.vars の値を Worker に渡さない。
-      // src/config.ts の REQUIRED_ENV と同じ（一致は spec で確かめている）
+      // Time zone of the last played time on the SVG card, as an IANA name (for example 'Asia/Tokyo').
+      // embed.js uses the time zone of the viewer's device instead
+      TIME_ZONE: bindings.text('UTC'),
+      // Only the names are declared. Without the declaration, cf dev does not pass the values in .dev.vars to the Worker.
+      // Same as REQUIRED_ENV in src/config.ts (a spec checks that they match)
       SPOTIFY_CLIENT_ID: bindings.secret(),
       SPOTIFY_CLIENT_SECRET: bindings.secret(),
       SPOTIFY_REFRESH_TOKEN: bindings.secret(),
-      // 接続元の IP ごとに 60 秒あたり 100 リクエストまで（src/http/rateLimit.ts の RATE_LIMIT と同じ値）
+      // Up to 100 requests per 60 seconds for each client IP (same values as RATE_LIMIT in src/http/rateLimit.ts)
       RATE_LIMITER: bindings.rateLimit({
-        // 同じアカウントの中で、ほかの Worker と回数を共有しないための番号
+        // A number that keeps this counter separate from other Workers in the same account
         namespace: '1002',
         simple: { limit: 100, period: 60 },
       }),

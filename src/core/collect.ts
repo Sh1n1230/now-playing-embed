@@ -1,4 +1,4 @@
-/** 再生状況の収集。どのルートも、ここから同じ値を得る。 */
+/** Collects the playback state. Every route gets the same value from here. */
 import { failureCache, nowPlayingCache } from '../cache/index.js';
 import { SpotifyApiError, SpotifyAuthError, SpotifyNetworkError, SpotifyTimeoutError } from '../spotify/client.js';
 import { fetchNowPlaying } from '../spotify/nowPlaying.js';
@@ -25,11 +25,11 @@ export async function collectNowPlaying(): Promise<NowPlayingResponse> {
 }
 
 /**
- * 短い間だけ覚えて、Spotify を呼び直さない失敗。429 と、トークン更新での認証の失敗（invalid_grant など）は、
- * spotify/client.ts と auth.ts がそれぞれ覚えているので含めない。
+ * Failures to remember for a short time instead of calling Spotify again. Excludes 429 and authentication failures while
+ * refreshing the token (invalid_grant and so on), because spotify/client.ts and auth.ts remember those themselves.
  */
 function failureToRemember(err: unknown): Error | null {
-  // 取り直したトークンでも 401。覚えた分は repeated にして、同じ案内をログに繰り返さない
+  // Still 401 with a new token. Mark the remembered one as repeated, so that the log does not repeat the same advice
   if (err instanceof SpotifyAuthError) return err.reason === 'unauthorized' ? new SpotifyAuthError(err.reason, true) : null;
   const isOutage =
     err instanceof SpotifyApiError || err instanceof SpotifyNetworkError || err instanceof SpotifyTimeoutError;
@@ -37,8 +37,8 @@ function failureToRemember(err: unknown): Error | null {
 }
 
 /**
- * 再生中の曲 → 一時停止中の曲 → 再生履歴の最新の曲、の順に探す。
- * 曲以外（ポッドキャストなど）の再生中は「最後に聴いた曲」を時刻つきで出す。再生中の曲とは示さない。
+ * Looks for the playing track, then the paused track, then the latest track in the playback history.
+ * While something other than a track plays (such as a podcast), returns the last played track with its time, not as playing.
  */
 async function fetchCurrentOrLast(): Promise<Omit<NowPlayingResponse, 'fetched_at'>> {
   const current = await fetchNowPlaying();
@@ -50,24 +50,24 @@ async function fetchCurrentOrLast(): Promise<Omit<NowPlayingResponse, 'fetched_a
   return { is_playing: false, track: last?.track ?? null, played_at: last?.playedAt ?? null };
 }
 
-/** 再生していないことは分かっているので、履歴が取れなくても失敗にせず、曲なしのカードにする。 */
+/** We already know that nothing is playing, so a missing history is not a failure. It becomes a card without a track. */
 async function lastPlayedOrNull(): Promise<RecentlyPlayedData | null> {
   try {
     return await fetchRecentlyPlayed();
   } catch (err) {
-    console.warn('[spotify] 再生履歴を取得できませんでした:', err instanceof Error ? err.message : err);
+    console.warn('[spotify] Could not fetch the playback history:', err instanceof Error ? err.message : err);
     return null;
   }
 }
 
-/** JSON のエラーを返せないルート（/badge.svg・/open）向け。失敗はログに出し、null を返す。 */
+/** For routes that cannot return a JSON error (/badge.svg and /open). Logs the failure and returns null. */
 export async function collectNowPlayingOrNull(): Promise<NowPlayingResponse | null> {
   try {
     return await collectNowPlaying();
   } catch (err) {
-    // 覚えていた認証の失敗を返しただけのとき（Spotify は呼んでいない）は、表示のたびに同じ案内を出さない
+    // When this only returned a remembered authentication failure (Spotify was not called), do not log the same advice on every view
     if (!(err instanceof SpotifyAuthError && err.repeated)) {
-      console.error('[spotify] 再生状況を取得できませんでした:', err instanceof Error ? err.message : err);
+      console.error('[spotify] Could not fetch the playback state:', err instanceof Error ? err.message : err);
     }
     return null;
   }

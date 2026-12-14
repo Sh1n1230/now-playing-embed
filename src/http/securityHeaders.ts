@@ -1,23 +1,23 @@
 /**
- * セキュリティヘッダー。
+ * Security headers.
  *
- * public/ は Worker より先に Static Assets として配られるので、静的ファイルの分は public/_headers に
- * 同じ値を書いている（一致は spec で確かめている）。
+ * Static Assets serves public/ before the Worker, so public/_headers repeats the same values
+ * for static files (a spec checks that they match).
  */
 import { IMAGE_CSP_SOURCES } from '../render/image.js';
 
 /**
- * 参照元（Referer）はどこにも送らない。/embed は他人のサイトの iframe の中で開かれるので、
- * どのサイトにカードが貼られているかを Spotify や画像の CDN に知らせない。
+ * Never send a Referer. /embed is opened inside iframes on other people's sites, so do not tell
+ * Spotify or its image CDN which sites show a card.
  */
 export const REFERRER_POLICY = 'no-referrer';
 
 export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
 
-/** 1年。includeSubDomains は付けない（独自ドメインで運用する人の他のサブドメインまで縛るため）。 */
+/** One year. No includeSubDomains (it would bind the other subdomains of people who use their own domain). */
 export const HSTS = 'max-age=31536000';
 
-/** embed.js を読むページに共通の CSP。style-src は、embed.js が Shadow DOM に入れる <style> のため。 */
+/** CSP shared by the pages that load embed.js. style-src is for the <style> that embed.js puts in its Shadow DOM. */
 const CARD_PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -28,15 +28,15 @@ const CARD_PAGE_CSP = [
   "form-action 'none'",
 ];
 
-/** /embed。frame-ancestors は付けない（他サイトの iframe に入るためのページなので）。 */
+/** /embed. No frame-ancestors (the page exists to be put in iframes on other sites). */
 export const EMBED_PAGE_CSP = CARD_PAGE_CSP.join('; ');
 
-/** デモ画面（public/index.html）。 */
+/** Demo page (public/index.html). */
 export const DEMO_PAGE_CSP = [...CARD_PAGE_CSP, "frame-ancestors 'none'"].join('; ');
 
 /**
- * 他サイトに埋め込まれるためのパス。Cross-Origin-Embedder-Policy: require-corp のサイトは、
- * このヘッダーが無い他オリジンの画像・iframe・スクリプトを読み込まない。
+ * Paths that other sites embed. Sites with Cross-Origin-Embedder-Policy: require-corp do not load
+ * images, iframes, or scripts from other origins without this header.
  */
 export const EMBEDDABLE_PATHS: readonly string[] = [
   '/badge.svg',
@@ -46,5 +46,5 @@ export const EMBEDDABLE_PATHS: readonly string[] = [
 ];
 export const CROSS_ORIGIN_RESOURCE_POLICY = 'cross-origin';
 
-/** embed.js は他人のサイトに貼られるので、修正が届くまでの時間を決めておく。 */
+/** Other people's sites load embed.js, so limit how long a fix takes to arrive. */
 export const EMBED_SCRIPT_CACHE_CONTROL = 'public, max-age=300, must-revalidate';

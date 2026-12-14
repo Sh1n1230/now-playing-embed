@@ -1,4 +1,4 @@
-/** GET /spotify-logo.svg?theme=dark|light — embed.js のカードに出す Spotify のロゴ。 */
+/** GET /spotify-logo.svg?theme=dark|light — the Spotify logo shown on embed.js cards. */
 import type { Context } from 'hono';
 import { renderSpotifyLogo } from '../render/spotifyLogo.js';
 import { resolveTheme } from '../render/theme.js';

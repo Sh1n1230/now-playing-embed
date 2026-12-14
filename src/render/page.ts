@@ -1,19 +1,19 @@
-/** iframe 用のページ（/embed）。カードは public/embed.js が描く。JavaScript が動かないときは /badge.svg を出す。 */
+/** Page for iframes (/embed). public/embed.js draws the card. Without JavaScript, shows /badge.svg. */
 import { escapeXml } from './text.js';
 import type { ThemeOption } from './theme.js';
 
 export interface EmbedPageInput {
   theme: ThemeOption;
   transparent: boolean;
-  /** embed.js の data-max-width と data-refresh。検査は embed.js がする */
+  /** data-max-width and data-refresh of embed.js, which validates them */
   maxWidth?: string | undefined;
   refresh?: string | undefined;
 }
 
 /**
- * ページの背景は塗らない（塗ると、カードの外側まで iframe の枠いっぱいに色が付く）。
- * color-scheme はいつも light dark にする。テーマ名だと、埋め込み先と配色が違う場合に iframe のキャンバスが
- * 不透明になって、背景が透けない。余白の 4px は、カードのフォーカスの枠が切れないようにするため。
+ * The page has no background (it would color the whole iframe, beyond the card).
+ * color-scheme is always light dark. With the name of a theme, the canvas of the iframe becomes opaque when the host page
+ * uses another color scheme, and the background no longer shows through. The 4px padding keeps the focus ring of the card from being cut off.
  */
 export function renderEmbedPage({ theme, transparent, maxWidth, refresh }: EmbedPageInput): string {
   const attributes = [
@@ -24,7 +24,7 @@ export function renderEmbedPage({ theme, transparent, maxWidth, refresh }: Embed
   ].filter(Boolean);
 
   return `<!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,9 +43,9 @@ ${renderNoscriptCard(theme)}
 }
 
 /**
- * JavaScript が動かないときのカード。サーバーが描く /badge.svg を、README に貼るときと同じく /open へのリンクにする。
- * 画像の幅は狭い画面に合わせて縮む。public/index.html にも同じものを書いている（一致は spec で確かめている）。
+ * Card for when JavaScript does not run: /badge.svg from the server, linked to /open as in a README.
+ * The image shrinks on narrow screens. public/index.html contains the same markup (a spec checks that they match).
  */
 export function renderNoscriptCard(theme: ThemeOption): string {
-  return `<noscript><a href="/open" target="_blank" rel="noopener noreferrer"><img src="/badge.svg?theme=${theme}" alt="Spotify で聴いている曲（Spotifyで開く）" style="max-width: 100%; height: auto"></a></noscript>`;
+  return `<noscript><a href="/open" target="_blank" rel="noopener noreferrer"><img src="/badge.svg?theme=${theme}" alt="Now playing on Spotify (opens in Spotify)" style="max-width: 100%; height: auto"></a></noscript>`;
 }

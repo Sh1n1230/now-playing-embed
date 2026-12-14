@@ -1,4 +1,4 @@
-/** Spotify との約束（トークンの更新、429、失敗の分類、曲の変換）。 */
+/** How we deal with Spotify (token refresh, 429, kinds of failures, track conversion). */
 import { describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../app.js';
@@ -14,13 +14,13 @@ const api = () => createApp().request('/api/now-playing');
 const tokenError = (error: string, status = 400) => () => Response.json({ error }, { status });
 const sentForm = (index: number) => Object.fromEntries(callsTo(TOKEN)[index]?.init?.body as URLSearchParams);
 
-describe('曲の変換', () => {
-  it('複数のアーティストはカンマ区切りにまとめる', () => {
+describe('track conversion', () => {
+  it('joins several artists with commas', () => {
     const track = toTrackSummary({ ...aSpotifyTrack({ artists: [{ name: 'A' }, { name: 'B' }] }), id: 'x' });
     expect(track.artist).toBe('A, B');
   });
 
-  it('ジャケットは 300px 以上の最大サイズを選び、無ければ先頭、画像が無ければ空にする', () => {
+  it('picks the largest artwork of at least 300px, else the first, or an empty string without images', () => {
     const image = (width: number | null) => ({ url: String(width), width, height: width });
     expect(pickAlbumArt([image(300), image(640), image(64)])).toBe('640');
     expect(pickAlbumArt([image(64), image(null)])).toBe('64');
@@ -28,8 +28,8 @@ describe('曲の変換', () => {
   });
 });
 
-describe('アクセストークン', () => {
-  it('refresh_token で取り、期限の60秒前まで使い回す', async () => {
+describe('access token', () => {
+  it('comes from the refresh_token and is reused until 60 seconds before it expires', async () => {
     await getAccessToken();
     expect(sentForm(0)).toEqual({ grant_type: 'refresh_token', refresh_token: 'spec-refresh-token' });
     vi.setSystemTime(NOW.getTime() + 3_539_000);
@@ -40,7 +40,7 @@ describe('アクセストークン', () => {
     expect(callsTo(TOKEN)).toHaveLength(2);
   });
 
-  it('前後に改行の付いた Secret でも、中身だけで認証する', async () => {
+  it('authenticates with the trimmed Secret even if it is surrounded by newlines', async () => {
     vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret\n');
     await getAccessToken();
     expect(new Headers(callsTo(TOKEN)[0]?.init?.headers).get('Authorization')).toBe(
@@ -48,7 +48,7 @@ describe('アクセストークン', () => {
     );
   });
 
-  it('401 なら取り直して一度だけ再試行する', async () => {
+  it('is refreshed on a 401, with a single retry', async () => {
     let first = true;
     respondTo(PLAYING, () => {
       const status = first ? 401 : 204;
@@ -59,7 +59,7 @@ describe('アクセストークン', () => {
     expect(callsTo(TOKEN)).toHaveLength(2);
   });
 
-  it('取り直しても 401 なら、認証の失敗として返す', async () => {
+  it('reports an authentication failure if a new token still gets a 401', async () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     const res = await api();
     expect(res.status).toBe(502);
@@ -68,7 +68,7 @@ describe('アクセストークン', () => {
   });
 
   it.each(['invalid_grant', 'invalid_client'])(
-    '%s の後は、認証情報が変わるまで更新を試さず、案内のログも繰り返さない',
+    'is not refreshed after %s until the credentials change, and the advice is logged only once',
     async (error) => {
       respondTo(TOKEN, tokenError(error));
       await api();
@@ -83,7 +83,7 @@ describe('アクセストークン', () => {
     }
   );
 
-  it('5xx は認証の失敗として覚えず、15秒たてばまた試す', async () => {
+  it('does not treat a 5xx as an authentication failure, and tries again after 15 seconds', async () => {
     respondTo(TOKEN, () => new Response('', { status: 503 }));
     expect(await (await api()).json()).toMatchObject({ code: 'spotify_error', spotify_status: 503 });
     vi.setSystemTime(NOW.getTime() + 15_000);
@@ -91,7 +91,7 @@ describe('アクセストークン', () => {
     expect(callsTo(TOKEN)).toHaveLength(2);
   });
 
-  it('新しい refresh_token が返ったら以後はそれを使い、登録し直すよう値を出さずに知らせる', async () => {
+  it('uses a new refresh_token once one is returned, and asks to register it without showing the value', async () => {
     respondTo(TOKEN, () => jsonOk({ access_token: 'a', expires_in: 3600, refresh_token: 'rotated-token' }));
     await getAccessToken();
     await getAccessToken(true);
@@ -100,7 +100,7 @@ describe('アクセストークン', () => {
     expect(logged('warn')).not.toContain('rotated-token');
   });
 
-  it('入れ替わった refresh_token が失効したら、登録されている方で試す', async () => {
+  it('falls back to the registered refresh_token when the rotated one is revoked', async () => {
     respondTo(TOKEN, () => jsonOk({ access_token: 'a', expires_in: 3600, refresh_token: 'rotated-token' }));
     await getAccessToken();
     respondTo(TOKEN, tokenError('invalid_grant'));
@@ -112,7 +112,7 @@ describe('アクセストークン', () => {
 });
 
 describe('429', () => {
-  it('Retry-After が明けるまで Spotify を呼ばず、残りの秒数を返す', async () => {
+  it('does not call Spotify until Retry-After has passed, and returns the remaining seconds', async () => {
     respondTo(PLAYING, () => new Response(null, { status: 429, headers: { 'Retry-After': '120' } }));
     const first = await api();
     expect(first.status).toBe(503);
@@ -128,7 +128,7 @@ describe('429', () => {
     expect((await api()).status).toBe(200);
   });
 
-  it('トークン更新の 429 でも、明けるまで送らない', async () => {
+  it('also waits after a 429 while refreshing the token', async () => {
     respondTo(TOKEN, () => new Response(null, { status: 429, headers: { 'Retry-After': '120' } }));
     await api();
     vi.setSystemTime(NOW.getTime() + 60_000);
@@ -137,32 +137,32 @@ describe('429', () => {
   });
 
   it.each([
-    ['クォータ', { error: { status: 429, message: 'Too many requests', reason: 'QUOTA_EXCEEDED' } }],
-    ['短時間の呼び出し上限', { error: { status: 429, message: 'Too many requests' } }],
-  ])('%s の超過だと、ログで分かる', async (name, body) => {
+    ['Quota', { error: { status: 429, message: 'Too many requests', reason: 'QUOTA_EXCEEDED' } }],
+    ['Short-term rate limit', { error: { status: 429, message: 'Too many requests' } }],
+  ])('logs which limit was exceeded: %s', async (name, body) => {
     respondTo(PLAYING, () => new Response(JSON.stringify(body), { status: 429, headers: { 'Retry-After': '30' } }));
     await api();
-    expect(logged('warn')).toContain(`${name}を超えました`);
+    expect(logged('warn')).toContain(`${name} exceeded`);
   });
 
   it.each([
     ['30', 30],
     ['1e+21', 1],
-    // クォータの超過。1日でも短く切らない
+    // Exceeded quota. Not cut short even for a whole day
     ['86400', 86_400],
     ['99999999999', 24 * 86_400],
     ['Mon, 21 Sep 2026 12:00:10 GMT', 10],
     [null, 1],
-  ])('Retry-After: %s は %d 秒と読む', (value, seconds) => {
+  ])('reads Retry-After: %s as %d seconds', (value, seconds) => {
     expect(parseRetryAfter(value, NOW.getTime())).toBe(seconds);
   });
 });
 
-describe('届かない・読めない応答', () => {
+describe('missing and unreadable responses', () => {
   it.each([
-    ['時間切れ', () => Promise.reject(new DOMException('timeout', 'TimeoutError')), 504, 'spotify_timeout'],
-    ['接続の失敗', () => Promise.reject(new TypeError('fetch failed')), 502, 'spotify_unreachable'],
-    ['JSON でない本文', () => new Response('<html>'), 502, 'spotify_error'],
+    ['timeout', () => Promise.reject(new DOMException('timeout', 'TimeoutError')), 504, 'spotify_timeout'],
+    ['failed connection', () => Promise.reject(new TypeError('fetch failed')), 502, 'spotify_unreachable'],
+    ['body that is not JSON', () => new Response('<html>'), 502, 'spotify_error'],
   ])('%s', async (_name, respond, status, code) => {
     respondTo(PLAYING, respond);
     const res = await api();
@@ -170,7 +170,7 @@ describe('届かない・読めない応答', () => {
     expect(await res.json()).toMatchObject({ code });
   });
 
-  it('障害は15秒覚え、その間は Spotify を呼ばない。過ぎたら取り直す', async () => {
+  it('remembers an outage for 15 seconds without calling Spotify, then fetches again', async () => {
     respondTo(PLAYING, () => new Response('', { status: 500 }));
     expect((await api()).status).toBe(502);
     givenPlaying(aSpotifyTrack());
@@ -181,7 +181,7 @@ describe('届かない・読めない応答', () => {
     expect((await api()).status).toBe(200);
   });
 
-  it('取り直しても 401 になる失敗も15秒覚え、案内は1度だけログに出す', async () => {
+  it('remembers a 401 with a new token for 15 seconds too, and logs the advice only once', async () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     await api();
     const calls = callsTo('spotify.com').length;
@@ -190,7 +190,7 @@ describe('届かない・読めない応答', () => {
     expect(logged('error').split('unauthorized')).toHaveLength(2);
   });
 
-  it('Spotify への呼び出しには、時間の上限を付ける', async () => {
+  it('limits how long calls to Spotify may take', async () => {
     givenPlaying(aSpotifyTrack());
     await api();
     expect(callsTo(TOKEN)[0]?.init?.signal).toBeInstanceOf(AbortSignal);
@@ -201,19 +201,19 @@ describe('届かない・読めない応答', () => {
 describe('OAuth', () => {
   const app = { clientId: 'id', clientSecret: 'secret', redirectUri: 'http://127.0.0.1:8899/callback' };
 
-  it('求めるスコープは、再生中の曲と再生履歴だけ', () => {
+  it('asks only for the scopes of the playing track and the playback history', () => {
     expect(SCOPES).toEqual(['user-read-currently-playing', 'user-read-recently-played']);
   });
 
-  it('認可コードを refresh_token に交換する', async () => {
+  it('exchanges an authorization code for a refresh_token', async () => {
     respondTo(TOKEN, () => jsonOk({ access_token: 'a', refresh_token: 'r', expires_in: 3600 }));
     expect(await exchangeCodeForTokens(app, 'the-code')).toMatchObject({ refresh_token: 'r' });
     expect(sentForm(0)).toEqual({ grant_type: 'authorization_code', code: 'the-code', redirect_uri: app.redirectUri });
   });
 
-  it('refresh_token が無い応答や、失敗の応答は、直す場所の分かるエラーにする', async () => {
-    await expect(exchangeCodeForTokens(app, 'c')).rejects.toThrow('refresh_token がありません');
+  it('explains what to fix when the refresh_token is missing or the exchange fails', async () => {
+    await expect(exchangeCodeForTokens(app, 'c')).rejects.toThrow('has no refresh_token');
     respondTo(TOKEN, tokenError('invalid_client', 401));
-    await expect(exchangeCodeForTokens(app, 'c')).rejects.toThrow('Client ID / Client Secret');
+    await expect(exchangeCodeForTokens(app, 'c')).rejects.toThrow('Client ID or Client Secret');
   });
 });

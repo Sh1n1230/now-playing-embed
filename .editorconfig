@@ -8,6 +8,6 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-# Markdown の行末の空白2つは改行の意味を持つ
+# Two trailing spaces are a line break in Markdown
 [*.md]
 trim_trailing_whitespace = false

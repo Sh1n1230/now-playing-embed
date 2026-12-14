@@ -1,11 +1,11 @@
 /**
- * Spotify の応答の失敗を表すエラーと、Retry-After の解釈。
+ * Errors for failed Spotify responses, and parsing of Retry-After.
  *
- * client.ts（Spotify API）と auth.ts（トークン更新）の両方が使う。client.ts は auth.ts を import するので、
- * 循環しないよう、どちらにも依存しないこのファイルに置く。
+ * Both client.ts (Spotify API) and auth.ts (token refresh) use them. client.ts imports auth.ts,
+ * so to avoid a cycle they live in this file, which depends on neither.
  */
 
-/** 401 / 429 以外の失敗。原因が分かるメッセージを添える。 */
+/** Failures other than 401 and 429, with a message that explains the cause. */
 export class SpotifyApiError extends Error {
   status: number;
   path: string;
@@ -21,13 +21,13 @@ function describe(status: number, path: string, body: string): string {
   const detail = body.trim() ? ` ${body.trim().slice(0, 200)}` : '';
   if (status === 403) {
     return (
-      `Spotify が ${path} を拒否しました (403)。` +
-      'アプリに必要なスコープが無いか、2024年11月以降に作成されたアプリで' +
-      `制限されているエンドポイントです。${detail}`
+      `Spotify refused ${path} (403). ` +
+      'The app lacks a required scope, or the endpoint is restricted ' +
+      `for apps created since November 2024.${detail}`
     );
   }
-  if (status === 404) return `Spotify のエンドポイントが見つかりません: ${path} (404).${detail}`;
-  return `Spotify API の呼び出しに失敗しました: ${path} (${status}).${detail}`;
+  if (status === 404) return `Spotify endpoint not found: ${path} (404).${detail}`;
+  return `Spotify API request failed: ${path} (${status}).${detail}`;
 }
 
 export class SpotifyRateLimitError extends Error {
@@ -40,15 +40,15 @@ export class SpotifyRateLimitError extends Error {
 }
 
 /**
- * Retry-After の上限（24日）。クォータの超過では待ち時間がとても長くなることがあるので、短く切らずに守る。
- * 上限は、embed.js がこの秒数を setTimeout に渡すため（約24.8日を超えると、待たずにすぐ動いてしまう）。
+ * Upper limit for Retry-After (24 days). Waits for an exceeded quota can be very long, so respect them instead of cutting them short.
+ * The limit exists because embed.js passes this value to setTimeout (beyond about 24.8 days, it fires immediately instead of waiting).
  * https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal
  */
 export const MAX_RETRY_AFTER_SECONDS = 24 * 86_400;
 
 /**
- * HTTP-date の3つの形式（RFC 9110 §5.6.7）。Date.parse は「1.5」のような値も日付として
- * 読んでしまうため、この形のときだけ日付として扱う。
+ * The three forms of HTTP-date (RFC 9110 §5.6.7). Date.parse also accepts values like "1.5" as dates,
+ * so only treat values in these forms as dates.
  */
 const HTTP_DATE_PATTERNS = [
   // IMF-fixdate: Sun, 06 Nov 1994 08:49:37 GMT
@@ -60,15 +60,15 @@ const HTTP_DATE_PATTERNS = [
 ];
 
 /**
- * 429 の Retry-After を秒に直す。形式は秒数か HTTP-date（RFC 9110 §10.2.3）。
- * 読めない値・ヘッダー無しは 1 秒（Retry-After: NaN のような不正な値を利用者に渡さない）。
- * 上限は MAX_RETRY_AFTER_SECONDS。
+ * Converts the Retry-After of a 429 to seconds. It is either a number of seconds or an HTTP-date (RFC 9110 §10.2.3).
+ * Unreadable or missing values become 1 second (so that clients never get an invalid value such as Retry-After: NaN).
+ * The maximum is MAX_RETRY_AFTER_SECONDS.
  */
 export function parseRetryAfter(value: string | null, now = Date.now()): number {
   const raw = value?.trim() ?? '';
   if (/^\d+$/.test(raw)) return Math.min(Number(raw), MAX_RETRY_AFTER_SECONDS);
   if (HTTP_DATE_PATTERNS.some((pattern) => pattern.test(raw))) {
-    // asctime-date は GMT だがタイムゾーンを書かないため、そのままでは実行環境の時刻として読まれる
+    // asctime-date is in GMT but does not say so, and would be read in the local time zone
     const at = Date.parse(raw.endsWith('GMT') ? raw : `${raw} GMT`);
     if (!Number.isNaN(at)) {
       return Math.min(Math.max(0, Math.ceil((at - now) / 1000)), MAX_RETRY_AFTER_SECONDS);

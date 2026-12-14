@@ -1,36 +1,37 @@
-/** GET /badge.svg — README にも貼れる SVG のカード。 */
+/** GET /badge.svg — the card as an SVG that also works in READMEs. */
 import type { Context } from 'hono';
 import { artCache, artFailureCache } from '../cache/index.js';
+import { config } from '../config.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { albumArtAtSize, fetchImageDataUri } from '../render/image.js';
 import { resolveThemeOption } from '../render/theme.js';
 
-/** SVG を直接開かれたときに備える CSP。画像は data URI で埋めているので外部は一切不要。 */
+/** CSP for when the SVG is opened directly. The image is embedded as a data URI, so nothing external is needed. */
 const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
-/** カードには 124px で描く。2倍の画面でもぼやけないよう 300px 版を使う。 */
+/** The card draws it at 112px. Use the 300px version, so that it stays sharp on 2x screens. */
 const ART_SIZE = 300;
 
 function sendSvg(c: Context, svg: string): Response {
   return c.body(svg, 200, {
     'Content-Type': 'image/svg+xml; charset=utf-8',
-    // GitHub の camo に古いカードを持たせない
+    // Keep GitHub's camo from holding on to old cards
     'Cache-Control': 'no-cache, no-store, must-revalidate',
     'Content-Security-Policy': SVG_CSP,
   });
 }
 
 /**
- * 「取得できませんでした」のカード。GitHub の camo は 2xx 以外の画像を表示しないので、
- * 失敗でも 200 で返し、失敗したことはヘッダーで示す。
+ * The "could not load" card. GitHub's camo does not show images unless the status is 2xx,
+ * so failures return 200 too, and a header tells that it failed.
  */
 function unavailableBadge(c: Context): Response {
   c.header('X-Now-Playing-Error', 'spotify_unavailable');
   return sendSvg(c, renderUnavailableCard(resolveThemeOption(c.req.query('theme'))));
 }
 
-/** 取得の失敗（null）は短い間だけ覚える。fetchImageDataUri は投げない。 */
+/** Failed fetches (null) are remembered only for a short time. fetchImageDataUri does not throw. */
 async function cachedArt(url: string): Promise<string | null> {
   const target = albumArtAtSize(url, ART_SIZE);
   const cached = artCache.get(target);
@@ -53,6 +54,7 @@ export async function badgeRoute(c: Context): Promise<Response> {
       nowPlaying,
       artDataUri: artUrl ? await cachedArt(artUrl) : null,
       theme: resolveThemeOption(c.req.query('theme')),
+      timeZone: config.timeZone,
     })
   );
 }

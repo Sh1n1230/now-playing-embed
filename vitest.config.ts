@@ -3,20 +3,20 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['src/spec/**/*.test.ts'],
-    // support.ts を import し忘れたテストファイルでも、モックと環境変数を残さない
+    // Do not leak mocks and environment variables even from test files that forget to import support.ts
     restoreMocks: true,
     unstubEnvs: true,
     unstubGlobals: true,
     coverage: {
-      // テストから読まれないファイルも数える。public/embed.js は jsdom の上で文字列として動かすので、ここでは測れない
-      // （振る舞いは src/spec/browser.test.ts が確かめる）
+      // Count files that no test loads, too. public/embed.js runs as a string on jsdom and cannot be measured here
+      // (src/spec/browser.test.ts checks its behavior)
       include: ['src/**/*.ts'],
       exclude: ['src/spec/**', 'src/**/*.d.ts'],
-      // cobertura は GitHub のカバレッジ機能（actions/upload-code-coverage）が読む形式。今のリポジトリでは使えないので、
-      // 成果物に残すだけにしている（CONTRIBUTING.md の「カバレッジ」）
+      // cobertura is the format that GitHub's code coverage feature (actions/upload-code-coverage) reads. It is not available
+      // for this repository yet, so the file is only kept as an artifact (CONTRIBUTING.md, "Coverage")
       reporter: ['text', 'html', 'json-summary', 'cobertura'],
-      // 網羅率を上げるための値ではなく、テストの無い経路を大きく足す変更を止めるための値。
-      // 2026-12-14 の実測（文 92.01%・分岐 84.01%・関数 92.04%・行 93.34%）から4ポイントほど下に置く
+      // Not a target to raise coverage, but a floor that stops changes from adding large untested paths.
+      // About 4 points below the values measured on 2026-12-14 (statements 92.01%, branches 84.01%, functions 92.04%, lines 93.34%)
       thresholds: { statements: 88, branches: 80, functions: 88, lines: 89 },
     },
   },

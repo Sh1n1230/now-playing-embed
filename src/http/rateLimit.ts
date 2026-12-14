@@ -1,36 +1,36 @@
-/** 接続元ごとのレート制限。数えるのは Workers の RATE_LIMITER バインディング。 */
+/** Rate limiting per client. The RATE_LIMITER binding of Workers does the counting. */
 import type { Context } from 'hono';
 
-/** 接続元ごとに 60 秒あたり 100 リクエスト。cloudflare.config.ts の RATE_LIMITER と一致することは spec で確かめている。 */
+/** 100 requests per 60 seconds for each client. A spec checks that this matches RATE_LIMITER in cloudflare.config.ts. */
 export const RATE_LIMIT = { limit: 100, windowSeconds: 60 } as const;
 
 export interface RateLimitDecision {
-  /** 通してよければ true。 */
+  /** True if the request may pass. */
   allowed: boolean;
-  /** 次に通るまでの秒数の目安。429 の Retry-After に使う。 */
+  /** Roughly how many seconds until a request passes again. Used for Retry-After on a 429. */
   retryAfterSeconds: number;
 }
 
 export type RateLimiter = (c: Context) => Promise<RateLimitDecision>;
 
-/** 接続元が分からないリクエストをまとめて数えるキー。 */
+/** Key that counts all requests from unknown clients together. */
 const UNKNOWN_CLIENT = 'unknown';
 
 /**
- * 接続元アドレスをレート制限のキーにする。
+ * Turns a client address into a rate limiting key.
  *
- * - IPv4 はそのまま
- * - IPv4-mapped IPv6（`::ffff:192.0.2.1`）は IPv4 に戻す
- * - それ以外の IPv6 は先頭 64 ビットに丸める。利用者には /64 以上が割り当てられ、
- *   下位 64 ビットは自由に変えられるので、/128 で数えると上限を簡単に超えられる
- *   （RFC 6177、https://blog.cloudflare.com/introducing-ip-lists）
- * - 取れない・読めないときは UNKNOWN_CLIENT
+ * - IPv4 stays as it is
+ * - IPv4-mapped IPv6 (`::ffff:192.0.2.1`) becomes IPv4
+ * - Other IPv6 is cut to its first 64 bits. Users get a /64 or larger and can change the lower 64 bits
+ *   at will, so counting per /128 would make the limit easy to exceed
+ *   (RFC 6177, https://blog.cloudflare.com/introducing-ip-lists)
+ * - Missing or unreadable addresses become UNKNOWN_CLIENT
  */
 export function rateLimitKey(address: string | null | undefined): string {
   const raw = address?.trim().replace(/^\[|\]$/g, '').replace(/%.*$/, '') ?? '';
   if (raw === '') return UNKNOWN_CLIENT;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(raw)) {
-    // 各オクテットを数にして 0〜255 を確かめ、01 と 1 のような書き方の違いを同じキーにする
+    // Convert each octet to a number, check that it is 0-255, and give spellings like 01 and 1 the same key
     const octets = raw.split('.').map(Number);
     return octets.every((octet) => octet <= 255) ? octets.join('.') : UNKNOWN_CLIENT;
   }
@@ -38,7 +38,7 @@ export function rateLimitKey(address: string | null | undefined): string {
   const groups = expandIpv6(raw);
   if (!groups) return UNKNOWN_CLIENT;
 
-  // ::ffff:a.b.c.d（IPv4-mapped）
+  // ::ffff:a.b.c.d (IPv4-mapped)
   if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
     const [hi = 0, lo = 0] = groups.slice(6);
     return [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join('.');
@@ -46,7 +46,7 @@ export function rateLimitKey(address: string | null | undefined): string {
   return `${groups.slice(0, 4).map((g) => g.toString(16)).join(':')}::/64`;
 }
 
-/** IPv6 を 16 ビット × 8 に展開する。`::` の省略と末尾の IPv4 表記に対応。読めなければ null。 */
+/** Expands IPv6 to 8 groups of 16 bits. Handles `::` and a trailing IPv4 part. Null if unreadable. */
 function expandIpv6(address: string): number[] | null {
   let text = address.toLowerCase();
   const v4 = /(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(text);
@@ -69,14 +69,14 @@ function expandIpv6(address: string): number[] | null {
   return all.map((g) => Number.parseInt(g, 16));
 }
 
-/** Workers の RATE_LIMITER バインディング（の必要な部分）。 */
+/** The part of the Workers RATE_LIMITER binding that is used here. */
 export interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 /**
- * キーは Cloudflare が付ける cf-connecting-ip。バインディングは残り回数を
- * 返さないので、Retry-After は窓の長さを上限として返す。
+ * The key is the cf-connecting-ip that Cloudflare adds. The binding does not report how many
+ * requests are left, so Retry-After is the length of the window, as an upper bound.
  */
 export function bindingRateLimiter(binding: RateLimitBinding): RateLimiter {
   return async (c) => {
@@ -90,14 +90,14 @@ export function bindingRateLimiter(binding: RateLimitBinding): RateLimiter {
 let warnedUnknown = false;
 
 /**
- * 接続元が分からないリクエストは1つの枠をまとめて使う（数えないと制限を素通りできるため）。
- * その枠を1人が使い切ると全員が 429 になるので、起きていることだけはログで分かるようにする。
+ * Requests from unknown clients share one bucket (not counting them would let them bypass the limit).
+ * If one client uses it up, all of them get a 429, so at least leave a trace in the log.
  */
 function warnIfUnknown(key: string): void {
   if (key !== UNKNOWN_CLIENT || warnedUnknown) return;
   warnedUnknown = true;
   console.warn(
-    '[rate-limit] 接続元の IP アドレスが取れないリクエストを、1つの枠でまとめて数えています。' +
-      'Cloudflare が付ける cf-connecting-ip ヘッダーを確かめてください。'
+    '[rate-limit] Counting requests without a client IP address together in one bucket. ' +
+      'Check the cf-connecting-ip header that Cloudflare adds.'
   );
 }

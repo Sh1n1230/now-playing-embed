@@ -1,6 +1,6 @@
-# 本番へ出るもの・権限を持つもの・依存とビルドの設定は、オーナーのレビューを通す。
-# 必須になるのは、ルールセットで「Require review from Code Owners」を有効にしたときだけ。
-# 今は * と同じ結果になる。メンテナーが増えたときに、下の行だけをオーナーに残すための区別
+# The owner reviews whatever ships to production, holds permissions, or configures dependencies and the build.
+# This is only required when "Require review from Code Owners" is enabled in the ruleset.
+# Today the result is the same as * alone. The lines below mark what stays with the owner once there are more maintainers
 * @Sh1n1230
 /.github/ @Sh1n1230
 /cloudflare.config.ts @Sh1n1230

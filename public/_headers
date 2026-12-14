@@ -1,5 +1,5 @@
-# Cloudflare Workers の Static Assets 用。Worker を通らない静的ファイルにも
-# 同じセキュリティヘッダーを付ける（値は src/http/securityHeaders.ts と同じ。一致は spec で確かめている）。
+# For Cloudflare Workers Static Assets. Static files do not pass through the Worker, so set the
+# same security headers here (same values as src/http/securityHeaders.ts; a spec checks that they match).
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -7,15 +7,15 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000
 
-# デモ画面
+# Demo page
 /
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://*.scdn.co https://*.spotifycdn.com data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
 /index.html
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' https://*.scdn.co https://*.spotifycdn.com data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
-# 他人のサイトに読み込まれるスクリプト。COEP: require-corp のサイトでも読めるようにし、
-# 修正が届くまでの時間を決める（src/http/securityHeaders.ts の EMBED_SCRIPT_CACHE_CONTROL と同じ値）
+# A script that other sites load. Let sites with COEP: require-corp read it too, and limit how long
+# a fix takes to arrive (same value as EMBED_SCRIPT_CACHE_CONTROL in src/http/securityHeaders.ts)
 /embed.js
   Cross-Origin-Resource-Policy: cross-origin
   Cache-Control: public, max-age=300, must-revalidate
