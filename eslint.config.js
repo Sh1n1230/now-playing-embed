@@ -18,7 +18,7 @@ export default defineConfig(
       },
     },
   },
-  // ブラウザにそのまま配る ES5 のスクリプト（TypeScript の対象外）
+  // ES5 scripts served to browsers as they are (not covered by TypeScript)
   {
     files: ['public/**/*.js'],
     extends: [eslint.configs.recommended],
@@ -28,7 +28,7 @@ export default defineConfig(
       globals: globals.browser,
     },
   },
-  // この設定ファイルなど、Node で動く ES Modules
+  // ES modules that run on Node, such as this configuration file
   {
     files: ['*.js'],
     extends: [eslint.configs.recommended],

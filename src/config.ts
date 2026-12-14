@@ -1,24 +1,25 @@
 /**
- * 設定の読み取り。値はすべて環境変数から読む（Workers では nodejs_compat が Secrets と vars を process.env に入れる）。
+ * Reads the configuration. Every value comes from environment variables (on Workers, nodejs_compat puts secrets and vars in process.env).
  *
- * import した時点では読まず、使うときに読む。Workers の環境変数はリクエスト時に解決され、
- * setup（src/cli/setup.ts）は設定がまだ無い状態で動くため。
+ * Values are read when used, not on import. Workers resolve environment variables per request, and
+ * setup (src/cli/setup.ts) runs before any configuration exists.
  */
 import { parseCorsOrigins } from './corsOrigins.js';
+import { analyzeTimeZone } from './timeZone.js';
 
-/** これが無いと何も取得できない環境変数。setup が .dev.vars に書くのもこの3つだけ。 */
+/** Environment variables without which nothing can be fetched. These three are also all that setup writes to .dev.vars. */
 export const REQUIRED_ENV = ['SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'SPOTIFY_REFRESH_TOKEN'] as const;
 export type RequiredEnv = (typeof REQUIRED_ENV)[number];
 
 /**
- * 必須の設定が無い。コードの不具合ではなく運用者が直す設定の欠落なので、500 ではなく 503 で返す
- * （環境変数名は公開エンドポイントには出さず、ログにだけ出す）。
+ * A required setting is missing. The operator has to fix this and it is not a bug in the code, so respond with 503 instead of 500
+ * (variable names go to the log only, never to public endpoints).
  */
 export class MissingConfigError extends Error {
   constructor(names: readonly string[]) {
     super(
-      `${names.join(', ')} が設定されていません。\`npm run setup\` を実行し、` +
-        'デプロイ先には `npm run deploy` で登録してください。'
+      `${names.join(', ')} not set. Run \`npm run setup\`, ` +
+        'then register the values with the deployment through `npm run deploy`.'
     );
     this.name = 'MissingConfigError';
   }
@@ -27,18 +28,18 @@ export class MissingConfigError extends Error {
 const warnedInnerWhitespace = new Set<string>();
 
 /**
- * 環境変数の値。前後の空白・改行を取り除き、空なら未設定（undefined）とする。
+ * Value of an environment variable, without surrounding whitespace and newlines. Empty counts as not set (undefined).
  *
- * 改行付きでパイプした値や、ダッシュボードに行末ごと貼り付けた値は末尾に改行が付く。そのままだと
- * Basic 認証の値がずれて Spotify は invalid_client を返し、値そのものは正しいので原因にたどり着けない。
- * 前後を除いても空白・制御文字が残る値は、貼り付けの誤りの可能性が高いので、値を出さずに一度だけ知らせる。
+ * Values piped with a newline, or pasted into a dashboard with one, end in a newline. Used as they are, they break
+ * Basic authentication and Spotify answers invalid_client, which is hard to trace because the value itself looks right.
+ * Whitespace or control characters left inside are probably a pasting mistake, so warn once, without showing the value.
  */
 export function readEnv(name: RequiredEnv): string | undefined {
   const cleaned = process.env[name]?.trim();
   if (!cleaned) return undefined;
   if (/[\s\p{Cc}]/u.test(cleaned) && !warnedInnerWhitespace.has(name)) {
     warnedInnerWhitespace.add(name);
-    console.warn(`[config] ${name} に空白か制御文字が含まれています。貼り付けた値を確かめてください。`);
+    console.warn(`[config] ${name} contains whitespace or control characters. Check the value that you pasted.`);
   }
   return cleaned;
 }
@@ -49,7 +50,7 @@ function requireEnv(name: RequiredEnv): string {
   return value;
 }
 
-/** 必須項目のうち未設定のもの。空配列なら動作できる。 */
+/** Required settings that are not set. Empty when the app can run. */
 export function missingEnv(): RequiredEnv[] {
   return REQUIRED_ENV.filter((name) => readEnv(name) === undefined);
 }
@@ -66,8 +67,12 @@ export const config = {
       return requireEnv('SPOTIFY_REFRESH_TOKEN');
     },
   },
-  /** 他サイトの JavaScript に読み取りを許すオリジン。未設定なら空（どこにも許可しない）。 */
+  /** Origins whose JavaScript may read the API. Empty (nobody) when not set. */
   get corsOrigins(): string[] {
     return parseCorsOrigins(process.env['CORS_ORIGIN']);
+  },
+  /** Time zone of the time on the SVG card. UTC when not set. */
+  get timeZone(): string {
+    return analyzeTimeZone(process.env['TIME_ZONE']).timeZone;
   },
 };

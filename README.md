@@ -18,13 +18,15 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 
 `/open` は、カードに出ている曲の Spotify のページへ転送します。画像を表示した後に曲が変わると、転送先は新しい曲になります。色は見る人の OS のダーク・ライトの設定に合わせます。固定するときは `badge.svg?theme=dark` か `badge.svg?theme=light` にしてください。
 
+最後に聴いた時刻は UTC で出ます。変えるときは、`cloudflare.config.ts` の `TIME_ZONE` に `Asia/Tokyo` のような名前を書いてデプロイしてください。
+
 ### サイト（script タグ）
 
 ```html
 <script src="https://your-worker.example/embed.js"></script>
 ```
 
-先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「取得できませんでした」と表示されます。
+先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「Could not load the track」と表示されます。
 
 | 属性 | 値 | 既定 |
 |---|---|---|
@@ -72,7 +74,7 @@ Spotify、Cloudflare、GitHub のアカウントで、多要素認証を有効�
 
 この Worker の URL を知っている人は誰でも、再生中の曲か、最後に聴いた曲とその時刻を見られます。カードだけでなく、`/api/now-playing` の JSON も誰でも読めます（`CORS_ORIGIN` が制限するのは、ほかのサイトのブラウザからの読み取りだけです）。公開する前に、[プライバシー](docs/privacy.md)を読んでください。
 
-## 「取得できませんでした」と表示されるとき
+## 「Could not load the track」と表示されるとき
 
 サイトに script タグで貼ったカードだけに出るなら、`CORS_ORIGIN` に貼ったサイトのオリジンがあるかを確かめてください。
 

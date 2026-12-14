@@ -1,4 +1,4 @@
-# Windows で clone しても LF で取り出す（spec はファイルの中身を文字列で比べ、シェルスクリプトは CRLF だと動かない）
+# Check out with LF on Windows too (specs compare file contents as strings, and shell scripts break with CRLF)
 * text=auto eol=lf
 *.png binary
 *.jpg binary

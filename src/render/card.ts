@@ -1,13 +1,13 @@
-/** now-playing カードの SVG（/badge.svg）。 */
+/** SVG of the now-playing card (/badge.svg). */
 import type { NowPlayingResponse, TrackSummary } from '../types/index.js';
-import { THEMES, FONT_STACK, formatDateTimeJa, type Theme, type ThemeName, type ThemeOption } from './theme.js';
+import { THEMES, FONT_STACK, formatDateTime, type Theme, type ThemeName, type ThemeOption } from './theme.js';
 import { escapeXml, svgIdSuffix, visualWidth, wrapToWidth, truncateToWidth } from './text.js';
 import { LOGO_COLORS, LOGO_WIDTH, renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 
-/** 幅は中身に合わせて縮める（短い曲名のときに右側を空けない）。これより広くはしない。 */
+/** The card shrinks to fit its content (a short title leaves no empty space on the right) and never gets wider than this. */
 export const MAX_WIDTH = 460;
-// 余白とジャケットの大きさは embed.js のカードと同じ
+// Padding and artwork size are the same as in the embed.js card
 const PAD = 14;
 const ART_SIZE = 112;
 const HEIGHT = PAD + ART_SIZE + PAD;
@@ -18,27 +18,29 @@ const LABEL_SIZE = 12;
 const LABEL_SPACING = 1;
 const TITLE_SIZE = 17;
 export const ARTIST_SIZE = 12;
-/** 「NOW PLAYING」の左に置く3本のバーの幅と、その右の間隔 */
+/** Width of the three bars to the left of "NOW PLAYING", including the gap to their right */
 const EQ_WIDTH = 20;
-/** 最後の文字の行のベースラインから、ロゴの上端まで。決まりの余白（アイコンの高さの半分、約 11px）より広く取る */
+/** From the baseline of the last text line to the top of the logo. Wider than the required clear space (half the height of the icon, about 11px) */
 const LOGO_GAP = 16;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
-  /** ジャケットの data URI。null なら枠だけを描く */
+  /** Data URI of the artwork. If null, only a placeholder is drawn */
   artDataUri: string | null;
   theme: ThemeOption;
+  /** IANA name of the time zone for the time of the last played track */
+  timeZone: string;
 }
 
-export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option }: CardInput): string {
+export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, timeZone }: CardInput): string {
   const { is_playing: playing, track, played_at: playedAt } = nowPlaying;
   if (!track) return renderMessageCard(STRINGS.nothingPlaying, STRINGS.idle, option);
 
   const colors = new Colors(option);
-  // 同じページに複数のカードをインラインで置いても id が衝突しないよう、内容から決まる接尾辞を付ける
+  // Add a suffix derived from the content, so that ids do not collide when several cards are inlined in one page
   const idSuffix = svgIdSuffix(option, track.id);
-  const when = playedAt ? formatDateTimeJa(new Date(playedAt)) : '';
-  const speech = playing ? STRINGS.speechPlaying : `${STRINGS.speechLastPlayed}${when && `（${when}）`}`;
+  const when = playedAt ? formatDateTime(new Date(playedAt), timeZone) : '';
+  const speech = playing ? STRINGS.speechPlaying : `${STRINGS.speechLastPlayed}${when && ` (${when})`}`;
   const labelText = playing ? STRINGS.nowPlaying : `${STRINGS.lastPlayed}${when && ` · ${when}`}`;
   const labelOffset = playing ? EQ_WIDTH : 0;
   const titleLines = wrapToWidth(track.name, TEXT_WIDTH / TITLE_SIZE, 2);
@@ -64,7 +66,7 @@ export function renderUnavailableCard(option: ThemeOption): string {
   return renderMessageCard(STRINGS.unavailableLabel, STRINGS.unavailable, option);
 }
 
-/** 曲の無いカード。見出しと1行の文だけを描く。 */
+/** Card without a track. Only a label and one line of text. */
 function renderMessageCard(label: string, message: string, option: ThemeOption): string {
   const colors = new Colors(option);
   const textWidth = Math.max(labelWidth(label), visualWidth(message) * TITLE_SIZE);
@@ -78,13 +80,13 @@ function renderMessageCard(label: string, message: string, option: ThemeOption):
 }
 
 /**
- * 背景も塗る。貼り付け先の背景の色は分からないので、塗らないと文字が背景に紛れて読めないことがある
- * （GitHub の表示のテーマと OS の設定が違うときなど）。
+ * Paint the background too. The background of the host page is unknown, and without one the text can become unreadable
+ * (for example when the GitHub theme differs from the OS setting).
  */
 function renderFrame(speech: string, size: { width: number; height: number }, colors: Colors, body: string): string {
   const width = Math.min(Math.ceil(size.width), MAX_WIDTH);
   const { height } = size;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" lang="ja" aria-label="${escapeXml(speech)}"${colors.rootClass}>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" lang="en" aria-label="${escapeXml(speech)}"${colors.rootClass}>
   <title>${escapeXml(speech)}</title>${colors.style}
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" ${colors.fill('bg')} stroke="${colors.value('border')}"/>
   <g font-family="${FONT_STACK}">
@@ -95,11 +97,11 @@ function renderFrame(speech: string, size: { width: number; height: number }, co
 }
 
 /**
- * 図形に付ける色。auto では、ダークの色を属性に書き、見る人の設定がライトのときだけ CSS で差し替える。
- * CSS を読まない表示先でも、背景と文字の組み合わせはそろう。
+ * Colors of the shapes. For auto, attributes carry the dark colors, and CSS replaces them only when the viewer's setting is light.
+ * Background and text still match where CSS is not applied.
  */
 class Colors {
-  /** 属性に書く色のテーマ */
+  /** Theme of the colors written in attributes */
   readonly base: ThemeName;
   private readonly auto: boolean;
 
@@ -120,7 +122,7 @@ class Colors {
     return this.auto ? ' class="now-playing-auto"' : '';
   }
 
-  /** 同じページにインラインで置いた、テーマを固定したカードには影響させない。 */
+  /** Does not affect cards with a fixed theme that are inlined in the same page. */
   get style(): string {
     if (!this.auto) return '';
     const light = THEMES.light;
@@ -136,18 +138,18 @@ class Colors {
   }
 }
 
-/** 見出しの幅（px）。字間の分も足す。 */
+/** Width of the label (px), including letter spacing. */
 function labelWidth(label: string): number {
   return visualWidth(label) * LABEL_SIZE + label.length * LABEL_SPACING;
 }
 
-/** 読み上げ用の「曲名 / アーティスト」。アーティストが空なら曲名だけにする。 */
+/** "Title by Artist" for screen readers. Only the title if there is no artist. */
 function trackCredit(track: TrackSummary): string {
-  return track.artist ? `${track.name} / ${track.artist}` : track.name;
+  return track.artist ? `${track.name} by ${track.artist}` : track.name;
 }
 
 /**
- * ジャケット。Spotify の決まりで、切り抜き・重ね・ぼかしはしない。正方形でない画像も全体を収め（meet）、角だけを丸める。
+ * Artwork. Spotify's guidelines do not allow cropping, overlays, or blurring. Images that are not square are fitted whole (meet), and only the corners are rounded.
  * https://developer.spotify.com/documentation/design
  */
 function renderArt(dataUri: string | null, colors: Colors, idSuffix: string): string {
@@ -164,7 +166,7 @@ function renderLabel(label: string, x: number, fill: string): string {
   return `<text x="${x}" y="${LABEL_Y}" font-size="${LABEL_SIZE}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
 }
 
-/** 曲名（2行まで）、アーティスト、Spotify のロゴを、上から続けて置く。 */
+/** Stacks the title (up to 2 lines), the artist, and the Spotify logo from top to bottom. */
 function renderTrack(titleLines: string[], artist: string, colors: Colors): string {
   const lineHeight = 21;
   const firstY = LABEL_Y + 24;
@@ -181,7 +183,7 @@ function renderTrack(titleLines: string[], artist: string, colors: Colors): stri
   return parts.join('\n    ');
 }
 
-/** 再生中インジケータの3本のバー。高さは [始め, 中間]。embed.js も同じ動き（一致は spec で確かめている）。 */
+/** The three bars of the playing indicator. Heights are [start, middle]. embed.js moves the same way (a spec checks that they match). */
 export const EQ_BARS = [
   { dx: 0, dur: '0.9s', heights: [4, 12] },
   { dx: 5.5, dur: '1.25s', heights: [11, 4] },
@@ -189,8 +191,8 @@ export const EQ_BARS = [
 ] as const;
 
 /**
- * 再生中インジケータ。SMIL（<animate>）は OS の「視差効果を減らす」を無視して動き続けるので、CSS で動かす。
- * 同じ文書にインラインで入る他の SVG と衝突しないよう、クラス名と keyframes 名に固有の接頭辞を付ける。
+ * Playing indicator. SMIL (<animate>) keeps moving despite the "reduce motion" setting of the OS, so animate with CSS.
+ * Class and keyframes names have their own prefix, so that they do not collide with other SVGs inlined in the same document.
  */
 function equalizer(x: number, baselineY: number, colors: Colors): string {
   const css: string[] = [];

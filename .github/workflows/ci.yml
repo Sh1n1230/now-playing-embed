@@ -8,21 +8,21 @@ on:
 permissions:
   contents: read
 
-# PR に続けて push したら、古い実行を取り消す（main への push は、チェックの結果を残すため取り消さない）
+# Cancel older runs when a PR gets another push (runs on main are kept, so that every commit has a result)
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# どのジョブにも Secrets を渡さない。フォークからの PR でも同じ検査が通る
+# No job receives secrets, so the same checks pass on PRs from forks
 jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
-      # 片方の版の失敗で、もう片方の結果まで取り消さない（どの版で壊れたかが分かるように）
+      # Do not cancel the other versions when one fails (so that we can tell which versions are broken)
       fail-fast: false
       matrix:
-        # package.json の engines にある各メジャー
+        # Each major version in the engines field of package.json
         node-version: ['22', '24', '26']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,17 +34,17 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      # 依存の install スクリプトは走らせない（どれも無しで動く）
+      # Do not run the install scripts of dependencies (everything works without them)
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run lint
-      # 全体のカバレッジが下限（vitest.config.ts の thresholds）を下回ると失敗する
+      # Fails when total coverage drops below the thresholds in vitest.config.ts
       - run: npm run test:coverage
 
-      - name: カバレッジの要約
+      - name: Summarize coverage
         if: always()
         run: |
-          # node -e の中の ${...} は JavaScript のテンプレートリテラルで、シェルには展開させない
+          # The ${...} inside node -e are JavaScript template literals, which the shell must not expand
           # shellcheck disable=SC2016
           node -e '
             const fs = require("fs");
@@ -52,7 +52,7 @@ jobs:
             if (!fs.existsSync(file)) process.exit(0);
             const { total } = JSON.parse(fs.readFileSync(file, "utf8"));
             const row = (key, name) => `| ${name} | ${total[key].pct}% |`;
-            const lines = ["### カバレッジ", "", "| 項目 | 割合 |", "|---|---|", row("lines", "行"), row("branches", "分岐"), row("functions", "関数"), row("statements", "文"), ""];
+            const lines = ["### Coverage", "", "| Metric | Covered |", "|---|---|", row("lines", "Lines"), row("branches", "Branches"), row("functions", "Functions"), row("statements", "Statements"), ""];
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
           '
 
@@ -63,7 +63,7 @@ jobs:
           path: coverage/
           retention-days: 14
 
-  # デプロイするものと同じバンドルを作り、設定とバインディングを検査する。アップロードはせず、認証情報も要らない
+  # Build the same bundle that gets deployed, and check the configuration and bindings. Nothing is uploaded, and no credentials are needed
   # https://developers.cloudflare.com/cf/ci/
   worker-bundle:
     runs-on: ubuntu-latest
@@ -84,9 +84,9 @@ jobs:
       - run: npm run build
       - run: npx --no-install cf deploy --prebuilt --dry-run
 
-  # ワークフローの定義の検査。shellcheck（ランナーに入っている）で run: の中も検査する。
-  # actionlint は版と sha256 で固定して取得する（Dependabot の対象外なので、更新するときは版と、
-  # リリースの actionlint_<版>_checksums.txt にある linux_amd64.tar.gz の sha256 を書き換える）
+  # Check the workflow definitions, including the run: scripts through shellcheck (preinstalled on the runner).
+  # actionlint is pinned by version and sha256. Dependabot does not cover it, so to update it, change the version and
+  # the sha256 of linux_amd64.tar.gz, which is listed in actionlint_<version>_checksums.txt of the release
   actionlint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -95,7 +95,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: actionlint の導入
+      - name: Install actionlint
         env:
           ACTIONLINT_VERSION: 1.7.12
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
@@ -105,5 +105,5 @@ jobs:
           echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
 
-      - name: ワークフローの検査
+      - name: Check the workflows
         run: '"$RUNNER_TEMP/actionlint"'

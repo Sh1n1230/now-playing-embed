@@ -1,37 +1,37 @@
 /**
- * Spotify への HTTP 呼び出しのタイムアウト。
+ * Timeouts for HTTP calls to Spotify.
  *
- * 応答を返さないまま接続を保持されると、/badge.svg はその間ずっと待ち、README の画像は camo プロキシに
- * 打ち切られて壊れる。ジャケットの取得のタイムアウトは src/render/image.ts が持つ。
+ * If a connection stays open without a response, /badge.svg waits all that time, and the camo proxy gives up
+ * and breaks the README image. src/render/image.ts has the timeout for artwork.
  */
 
 import { withUserAgent } from '../util/userAgent.js';
 
-/** Spotify Web API とトークン更新。 */
+/** Spotify Web API and token refresh. */
 export const SPOTIFY_TIMEOUT_MS = 10_000;
 
 export class SpotifyTimeoutError extends Error {
   constructor(target: string, timeoutMs: number) {
-    super(`Spotify が ${timeoutMs / 1000} 秒以内に応答しませんでした: ${target}`);
+    super(`Spotify did not respond within ${timeoutMs / 1000} seconds: ${target}`);
     this.name = 'SpotifyTimeoutError';
   }
 }
 
 /**
- * Spotify に接続できなかった（DNS・接続拒否・TLS など）。相手側に届かなかったので、こちらのバグ（500）ではなく 502。
- * 応答本文の読み取りの途中で接続が切れた場合も含む。
+ * Could not connect to Spotify (DNS, connection refused, TLS, and so on). The request never arrived, so this is a 502 and not our bug (500).
+ * Also covers connections lost while reading the body.
  */
 export class SpotifyNetworkError extends Error {
   target: string;
   constructor(target: string, cause: unknown) {
     const code = causeCode(cause);
-    super(`Spotify に接続できませんでした: ${target}${code ? ` (${code})` : ''}`, { cause });
+    super(`Could not connect to Spotify: ${target}${code ? ` (${code})` : ''}`, { cause });
     this.name = 'SpotifyNetworkError';
     this.target = target;
   }
 }
 
-/** undici の `TypeError: fetch failed` は、原因（ENOTFOUND など）を cause に持つ。 */
+/** The `TypeError: fetch failed` of undici has the reason (such as ENOTFOUND) in its cause. */
 function causeCode(cause: unknown): string {
   const inner = cause instanceof Error && cause.cause instanceof Error ? cause.cause : cause;
   if (inner && typeof inner === 'object' && 'code' in inner && typeof inner.code === 'string') {
@@ -40,10 +40,10 @@ function causeCode(cause: unknown): string {
   return inner instanceof Error ? inner.message : '';
 }
 
-/** 時間切れ（TimeoutError）を SpotifyTimeoutError に、それ以外の通信の失敗を SpotifyNetworkError にする。 */
+/** Turns a timeout (TimeoutError) into SpotifyTimeoutError and other network failures into SpotifyNetworkError. */
 function toSpotifyError(err: unknown, target: string, timeoutMs: number): unknown {
   if (err instanceof Error && err.name === 'TimeoutError') return new SpotifyTimeoutError(target, timeoutMs);
-  // 呼び出し側の中断（AbortError）など、通信の失敗ではないものはそのまま
+  // Anything that is not a network failure, such as an abort by the caller (AbortError), stays as it is
   if (err instanceof TypeError || (err instanceof Error && 'code' in err)) {
     return new SpotifyNetworkError(target, err);
   }
@@ -51,8 +51,8 @@ function toSpotifyError(err: unknown, target: string, timeoutMs: number): unknow
 }
 
 /**
- * 応答の本文を文字列として読む。`fetch` のタイムアウトは本文の読み取りにも効くため、
- * 読み取りの途中の時間切れも SpotifyTimeoutError にする（そのままだと 500 になる）。
+ * Reads the body as a string. The timeout of `fetch` also applies while reading the body,
+ * so turn a timeout there into SpotifyTimeoutError too (it would become a 500 otherwise).
  */
 export async function readBodyText(res: Response, target: string, timeoutMs: number): Promise<string> {
   try {
@@ -62,7 +62,7 @@ export async function readBodyText(res: Response, target: string, timeoutMs: num
   }
 }
 
-/** `fetch` にタイムアウトを付ける。時間切れは SpotifyTimeoutError、接続の失敗は SpotifyNetworkError にする。 */
+/** `fetch` with a timeout. Timeouts become SpotifyTimeoutError and failed connections SpotifyNetworkError. */
 export async function fetchWithTimeout(
   url: string,
   init: RequestInit,

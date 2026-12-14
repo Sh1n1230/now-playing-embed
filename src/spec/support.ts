@@ -1,9 +1,9 @@
 /**
- * spec の共通部分。import すると、共通の beforeEach / afterEach を登録する。
+ * Shared parts of the specs. Importing this registers the common beforeEach and afterEach.
  *
- * - モックは fetch の層で行う（どの URL を、どのヘッダーで呼んだかも検証するため）
- * - 時刻は固定する
- * - Spotify の実データは使わない。曲はすべて架空のもの
+ * - Mocks work at the level of fetch (to also check which URL was called with which headers)
+ * - The time is fixed
+ * - No real Spotify data. Every track is fictional
  */
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
@@ -23,7 +23,7 @@ export interface RecordedCall {
   init: RequestInit | undefined;
 }
 
-/** null を返すと「このハンドラは担当しない」の意味。後から足したものが優先。 */
+/** Returning null means "this handler does not take it". Handlers added later win. */
 export type Responder = (url: string, init: RequestInit | undefined) => Response | Promise<Response> | null;
 
 let handlers: Responder[] = [];
@@ -33,7 +33,7 @@ export function respondWith(handler: Responder): void {
   handlers.push(handler);
 }
 
-/** fragment を含む URL への応答を決める。 */
+/** Sets the response for URLs that contain fragment. */
 export function respondTo(fragment: string, respond: () => Response | Promise<Response>): void {
   respondWith((url) => (url.includes(fragment) ? respond() : null));
 }
@@ -46,14 +46,14 @@ export function jsonOk(body: unknown): Response {
   return Response.json(body);
 }
 
-/** それまでにログに出た文。 */
+/** Everything logged so far. */
 export function logged(method: 'info' | 'warn' | 'error'): string {
   return vi.mocked(console)[method].mock.calls.flat().join('\n');
 }
 
-// ── フィクスチャ ─────────────────────────────────────────────────────────────
+// ── Fixtures ─────────────────────────────────────────────────────────────────
 
-/** Spotify の応答の形の曲。 */
+/** A track in the form of Spotify's response. */
 export function aSpotifyTrack(overrides: Partial<SpotifyTrack> = {}): SpotifyTrack {
   return {
     id: 'track-1',
@@ -70,12 +70,12 @@ export function aSpotifyTrack(overrides: Partial<SpotifyTrack> = {}): SpotifyTra
   };
 }
 
-/** 端末に取り込んだローカルファイル。ID もリンクも空で返る。 */
+/** A local file on the user's device. Returned without an ID or a link. */
 export function aLocalFile(): SpotifyTrack {
   return aSpotifyTrack({ id: null, is_local: true, external_urls: {} as { spotify: string } });
 }
 
-/** 公開する形の曲。 */
+/** A track in the public form. */
 export function aTrack(overrides: Partial<TrackSummary> = {}): TrackSummary {
   return {
     id: 'track-1',
@@ -95,18 +95,18 @@ export function givenPlaying(track: SpotifyTrack): void {
   respondTo('/me/player/currently-playing', () => jsonOk({ is_playing: true, item: track }));
 }
 
-/** 一時停止中。timestamp は再生状態が最後に変わった時刻。 */
+/** Paused. timestamp is when the playback state last changed. */
 export function givenPaused(track: SpotifyTrack, timestamp?: number): void {
   respondTo('/me/player/currently-playing', () => jsonOk({ is_playing: false, item: track, timestamp }));
 }
 
-/** デバイスが無いときなど。Spotify は 204（本文なし）を返す。再生履歴は新しい順。 */
+/** No device, for example. Spotify returns 204 (no body). The history is newest first. */
 export function givenNothingPlaying(history: { track: SpotifyTrack; played_at: string }[] = []): void {
   respondTo('/me/player/currently-playing', () => new Response(null, { status: 204 }));
   respondTo('/me/player/recently-played', () => jsonOk({ items: history }));
 }
 
-// ── セットアップ ─────────────────────────────────────────────────────────────
+// ── Setup ────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -115,8 +115,9 @@ beforeEach(() => {
   vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret');
   vi.stubEnv('SPOTIFY_REFRESH_TOKEN', 'spec-refresh-token');
   vi.stubEnv('CORS_ORIGIN', '');
+  vi.stubEnv('TIME_ZONE', '');
 
-  // isolate の中で共有する状態。消さないとテストの順序で結果が変わる
+  // State shared within the isolate. If it stayed, results would depend on the order of the tests
   nowPlayingCache.flushAll();
   failureCache.flushAll();
   artCache.flushAll();
@@ -136,7 +137,7 @@ beforeEach(() => {
       const res = await handler(url, init);
       if (res) return res;
     }
-    throw new Error(`モックされていないリクエスト: ${url}`);
+    throw new Error(`Request without a mock: ${url}`);
   });
 
   for (const method of ['log', 'info', 'warn', 'error'] as const) {
@@ -145,8 +146,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // 想定外の 500 を、黙らせたログの中に埋もれさせない
+  // Do not let an unexpected 500 hide in the silenced logs
   const unexpected = vi.mocked(console.error).mock.calls.filter(([first]) => first === '[error]');
-  expect(unexpected, '想定外の [error] ログが出ました').toEqual([]);
+  expect(unexpected, 'There was an unexpected [error] log').toEqual([]);
   vi.useRealTimers();
 });

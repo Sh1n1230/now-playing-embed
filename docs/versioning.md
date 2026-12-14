@@ -13,7 +13,7 @@
 | `/embed` のクエリ | `theme`、`max_width`、`transparent`、`refresh` の名前、使える値、既定値 |
 | `/badge.svg` のクエリ | `theme` の名前、使える値、既定値 |
 | `/api/now-playing` の JSON | 成功したときのフィールドの名前と型（`src/types/index.ts` の `NowPlayingResponse`） |
-| 設定 | `CORS_ORIGIN` と、`SPOTIFY_CLIENT_ID`、`SPOTIFY_CLIENT_SECRET`、`SPOTIFY_REFRESH_TOKEN` の名前と意味 |
+| 設定 | `CORS_ORIGIN`、`TIME_ZONE`、`SPOTIFY_CLIENT_ID`、`SPOTIFY_CLIENT_SECRET`、`SPOTIFY_REFRESH_TOKEN` の名前と意味 |
 | コマンド | `npm run setup` と `npm run deploy` |
 | 実行環境 | `package.json` の `engines` にある Node.js の版 |
 

@@ -1,7 +1,7 @@
-/** 外部（Spotify とジャケットの CDN）への fetch に付ける User-Agent。相手側のログで、どのアプリかを切り分けられるようにする。 */
+/** User-Agent for fetches to the outside (Spotify and the artwork CDN), so that their logs show which app is calling. */
 export const USER_AGENT = 'now-playing-embed (+https://github.com/Sh1n1230/now-playing-embed)';
 
-/** init の headers に User-Agent を足す（呼び出し側が指定していればそれを残す）。 */
+/** Adds the User-Agent to headers (keeps the caller's if there is one). */
 export function withUserAgent(headers?: HeadersInit): Headers {
   const merged = new Headers(headers);
   if (!merged.has('User-Agent')) merged.set('User-Agent', USER_AGENT);

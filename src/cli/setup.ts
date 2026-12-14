@@ -1,7 +1,7 @@
 /**
- * 対話セットアップ（npm run setup）。Spotify の承認を受けて refresh_token を取り、.dev.vars に保存する。
+ * Interactive setup (npm run setup). Gets a refresh_token through Spotify's authorization and saves it to .dev.vars.
  *
- * .dev.vars は npm run dev が読み、npm run deploy がデプロイ先にも登録する。
+ * npm run dev reads .dev.vars, and npm run deploy registers its values with the deployment.
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -18,30 +18,30 @@ import { buildAuthorizeUrl, exchangeCodeForTokens, type OAuthApp } from '../spot
 
 const VARS_FILE = '.dev.vars';
 
-/** Spotify はループバックの http だけを許す（localhost は不可）。Dashboard の登録値と一致させること。 */
+/** Spotify only allows plain http for loopback addresses (and not localhost). Must match the value registered in the Dashboard. */
 const REDIRECT_URI = 'http://127.0.0.1:8899/callback';
 
 const CALLBACK_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
- * Spotify の refresh_token の寿命。使い続けても延びない。
+ * Lifetime of a Spotify refresh_token. Using it does not extend it.
  * https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens
  */
 const REFRESH_TOKEN_LIFETIME_MONTHS = 6;
 
 export async function setup(): Promise<void> {
-  // 入力が端末でない（パイプ・/dev/null）と、質問に答えられないまま途中で終わる
+  // Without a terminal (a pipe or /dev/null), setup would end halfway with its questions unanswered
   if (!process.stdin.isTTY) {
-    throw new Error('npm run setup は対話が必要です。端末（ターミナル）で実行してください。');
+    throw new Error('npm run setup is interactive. Run it in a terminal.');
   }
 
   const path = resolve(VARS_FILE);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    console.log('\nnow-playing-embed のセットアップ\n');
+    console.log('\nnow-playing-embed setup\n');
     const { clientId, clientSecret } = await askSpotifyApp((query, secret) => ask(rl, query, secret), readVarsFile(path));
 
-    console.log('\nブラウザで Spotify の承認画面を開きます...');
+    console.log('\nOpening the Spotify authorization page in your browser...');
     const refreshToken = await runOAuthFlow({ clientId, clientSecret, redirectUri: REDIRECT_URI });
 
     upsertVarsFile(path, {
@@ -49,43 +49,43 @@ export async function setup(): Promise<void> {
       SPOTIFY_CLIENT_SECRET: clientSecret,
       SPOTIFY_REFRESH_TOKEN: refreshToken,
     });
-    console.log(`✓ ${VARS_FILE} に保存しました（Git には入りません）`);
-    console.log(`  refresh_token は${REFRESH_TOKEN_LIFETIME_MONTHS}か月で失効します。${renewalDate(new Date())} までに、もう一度 npm run setup を実行してください。`);
-    console.log('\n次の手順:');
-    console.log('  npm run dev       手元で動かす');
-    console.log('  npm run deploy    認証情報を登録してデプロイする（取り直したときも必要）\n');
+    console.log(`✓ Saved to ${VARS_FILE} (Git ignores this file)`);
+    console.log(`  The refresh_token expires in ${REFRESH_TOKEN_LIFETIME_MONTHS} months. Run npm run setup again by ${renewalDate(new Date())}.`);
+    console.log('\nNext steps:');
+    console.log('  npm run dev       Run it locally');
+    console.log('  npm run deploy    Register the credentials and deploy (also needed after renewing them)\n');
   } finally {
     rl.close();
   }
 }
 
-/** 取り直しの期限（取得日から6か月後の YYYY-MM-DD）。 */
+/** Renewal deadline (YYYY-MM-DD, 6 months after issuance). */
 export function renewalDate(issuedAt: Date): string {
   const renewal = new Date(issuedAt);
   const day = renewal.getUTCDate();
   renewal.setUTCMonth(renewal.getUTCMonth() + REFRESH_TOKEN_LIFETIME_MONTHS);
-  // 8/31 の6か月後のように、その日が無い月では翌月にずれる。期限より遅い日を案内しないよう、月末に戻す
+  // If that day does not exist in the target month (6 months after 8/31), the date rolls over. Go back to the end of the month, so that we never announce a date past the deadline
   if (renewal.getUTCDate() !== day) renewal.setUTCDate(0);
   return renewal.toISOString().slice(0, 10);
 }
 
-// ── 入力 ─────────────────────────────────────────────────────────────
+// ── Input ────────────────────────────────────────────────────────────
 
-/** 1行を聞く関数。テストでは決まった答えを返すものに差し替える。 */
+/** Asks for one line. Tests replace it with a function that returns fixed answers. */
 export type Prompt = (query: string, secret: boolean) => Promise<string>;
 
 type Vars = Partial<Record<RequiredEnv, string>>;
 
-/** Client ID / Secret。保存済みなら、入れ替えるか（Client Secret を再発行した場合など）を聞く。 */
+/** Client ID and Secret. If they are already saved, asks whether to replace them (for example after rotating the Client Secret). */
 export async function askSpotifyApp(prompt: Prompt, saved: Vars): Promise<{ clientId: string; clientSecret: string }> {
   const { SPOTIFY_CLIENT_ID: savedId, SPOTIFY_CLIENT_SECRET: savedSecret } = saved;
   if (savedId && savedSecret) {
-    console.log(`✓ Client ID / Client Secret は ${VARS_FILE} に保存済みです`);
-    const answer = (await prompt('  入れ替えますか？ (y/N): ', false)).trim().toLowerCase();
+    console.log(`✓ The Client ID and Client Secret are already saved in ${VARS_FILE}`);
+    const answer = (await prompt('  Replace them? (y/N): ', false)).trim().toLowerCase();
     if (answer !== 'y' && answer !== 'yes') return { clientId: savedId, clientSecret: savedSecret };
   } else {
-    console.log('https://developer.spotify.com/dashboard でアプリを作り、');
-    console.log(`Redirect URIs に ${REDIRECT_URI} を登録してください。\n`);
+    console.log('Create an app at https://developer.spotify.com/dashboard');
+    console.log(`and add ${REDIRECT_URI} to its Redirect URIs.\n`);
   }
   return {
     clientId: await askToken(prompt, '  Client ID: ', false),
@@ -97,13 +97,13 @@ async function askToken(prompt: Prompt, query: string, secret: boolean): Promise
   for (;;) {
     const answer = (await prompt(query, secret)).trim();
     if (isToken(answer)) return answer;
-    console.log('  空の値や、空白・記号を含む値は使えません。もう一度入力してください。');
+    console.log('  The value cannot be empty or contain spaces or symbols. Try again.');
   }
 }
 
 /**
- * Spotify の ID・Secret・refresh_token に使われる文字だけか。値は .dev.vars に `KEY=value` の1行として書くので、
- * 改行（別の行を差し込める）や、引用符・#（読み取りで意味が変わる）を通さない。
+ * Whether the value only has characters that Spotify uses in IDs, secrets, and refresh_tokens. The value becomes one `KEY=value`
+ * line in .dev.vars, so reject newlines (which could inject another line) and quotes and # (which change how it is read).
  */
 function isToken(value: string): boolean {
   return /^[\w.~+/=-]+$/.test(value);
@@ -112,11 +112,11 @@ function isToken(value: string): boolean {
 export function ask(rl: Interface, query: string, secret: boolean): Promise<string> {
   if (!secret) return questionOrFail(rl, query);
 
-  // 入力エコーを伏せる。readline の内部 API なので、使えない環境ではそのまま表示される（機能は失われない）
+  // Hide the typed characters. This uses an internal API of readline; where it is missing, the input stays visible (setup still works)
   const target = rl as unknown as { _writeToOutput?: (text: string) => void };
   const original = target._writeToOutput?.bind(rl);
   if (original) {
-    // Backspace などのあとは「プロンプト＋入力済みの文字」がまとめて来るので、プロンプト以外を必ず伏せる
+    // After Backspace and similar keys, the prompt and the typed text arrive together, so mask everything but the prompt
     target._writeToOutput = (text) => {
       const shown = text.startsWith(query) ? query : '';
       original(shown + text.slice(shown.length).replace(/[^\r\n]/g, '*'));
@@ -128,10 +128,10 @@ export function ask(rl: Interface, query: string, secret: boolean): Promise<stri
   });
 }
 
-/** 入力待ちの途中で入力が閉じられたら（Ctrl+D など）、黙って終わらずに例外にする。 */
+/** If the input closes while waiting (Ctrl+D, for example), throw instead of ending silently. */
 function questionOrFail(rl: Interface, query: string): Promise<string> {
   return new Promise((done, fail) => {
-    const onClose = () => fail(new Error('入力が閉じられたため、セットアップを中止しました。'));
+    const onClose = () => fail(new Error('Setup was canceled because the input was closed.'));
     rl.once('close', onClose);
     rl.question(query, (answer) => {
       rl.off('close', onClose);
@@ -142,7 +142,7 @@ function questionOrFail(rl: Interface, query: string): Promise<string> {
 
 // ── OAuth ────────────────────────────────────────────────────────────
 
-/** 結果のページの応答。認可コードを含む URL の応答をキャッシュさせず、スクリプトも読ませない。 */
+/** Headers of the result page. The URL contains the authorization code, so do not cache the response or allow scripts. */
 const RESULT_PAGE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -150,8 +150,8 @@ const RESULT_PAGE_HEADERS = {
 };
 
 /**
- * 手元に一時サーバーを立て、ブラウザの承認が戻ってくるのを待つ。
- * @param open 認可の URL を開く処理（テストで差し替える）
+ * Starts a temporary local server and waits for the browser to come back from the authorization.
+ * @param open Opens the authorization URL (tests replace it)
  */
 export async function runOAuthFlow(app: OAuthApp, open: (url: string) => void = openBrowser): Promise<string> {
   const callback = new URL(app.redirectUri);
@@ -176,21 +176,21 @@ export async function runOAuthFlow(app: OAuthApp, open: (url: string) => void = 
         if (error) fail(error);
       };
 
-      // state の合わないリクエスト（古いタブなど）は断るだけにし、正しいコールバックを待ち続ける
+      // Only refuse requests whose state does not match (such as an old tab), and keep waiting for the right callback
       if (url.searchParams.get('state') !== state) {
-        respond(400, 'state が一致しません。ターミナルに表示された URL から開き直してください。');
+        respond(400, 'The state does not match. Open the URL shown in the terminal again.');
         return;
       }
       const code = url.searchParams.get('code');
       if (!code) {
-        const message = `承認されませんでした（${url.searchParams.get('error') ?? 'code がありません'}）`;
+        const message = `Authorization was not granted (${url.searchParams.get('error') ?? 'no code'})`;
         finish(400, message, new Error(message));
         return;
       }
 
       exchangeCodeForTokens(app, code).then(
         (tokens) => {
-          finish(200, '承認が完了しました。ターミナルに戻ってください。');
+          finish(200, 'Authorization complete. Return to the terminal.');
           done(tokens.refresh_token);
         },
         (err: unknown) => {
@@ -202,27 +202,27 @@ export async function runOAuthFlow(app: OAuthApp, open: (url: string) => void = 
 
     const timer = setTimeout(() => {
       server.close();
-      fail(new Error('承認がタイムアウトしました（5分）。もう一度実行してください。'));
+      fail(new Error('Authorization timed out after 5 minutes. Run setup again.'));
     }, CALLBACK_TIMEOUT_MS);
 
     server.on('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       const inUse = err.code === 'EADDRINUSE';
-      fail(inUse ? new Error(`ポート ${callback.port} が使用中です。使っているプログラムを止めて、もう一度実行してください。`) : err);
+      fail(inUse ? new Error(`Port ${callback.port} is in use. Stop the program that uses it and run setup again.`) : err);
     });
 
     server.listen(Number(callback.port), callback.hostname, () => {
       const authorizeUrl = buildAuthorizeUrl(app, state);
       open(authorizeUrl);
-      console.log('  開かない場合は、次の URL を開いてください:');
+      console.log('  If it does not open, open this URL:');
       console.log(`  ${authorizeUrl}\n`);
     });
   });
 }
 
 /**
- * 既定のブラウザで URL を開くコマンド。Windows で cmd.exe の start を使うと、URL の & がコマンドの区切りとして
- * 解釈されて認可 URL が途中で切れるので、rundll32 に1つの引数として渡す。
+ * Command that opens a URL in the default browser. On Windows, cmd.exe's start would treat the & in the URL as a command
+ * separator and cut the authorization URL short, so pass it to rundll32 as a single argument.
  */
 export function browserCommand(url: string, platform: NodeJS.Platform): { command: string; args: string[] } {
   if (platform === 'darwin') return { command: 'open', args: [url] };
@@ -234,35 +234,35 @@ function openBrowser(url: string): void {
   const { command, args } = browserCommand(url, process.platform);
   const child = spawn(command, args, { stdio: 'ignore', detached: true });
   child.on('error', () => {
-    // 開けなければ、表示した URL を手動で開いてもらう
+    // If it cannot be opened, the user opens the printed URL by hand
   });
   child.unref();
 }
 
 function resultPage(message: string): string {
-  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>now-playing-embed</title></head>
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>now-playing-embed</title></head>
 <body><p>${escapeXml(message)}</p></body></html>`;
 }
 
-// ── 保存 ─────────────────────────────────────────────────────────────
+// ── Saving ───────────────────────────────────────────────────────────
 
 function readVarsFile(path: string): Vars {
   return existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
 }
 
-/** .dev.vars の該当行だけを差し替える。他の行やコメントは触らない。 */
+/** Replaces only the relevant lines of .dev.vars. Other lines and comments stay as they are. */
 export function upsertVarsFile(path: string, values: Record<RequiredEnv, string>): void {
   const lines = existsSync(path) ? readFileSync(path, 'utf8').trimEnd().split('\n') : [];
   for (const name of REQUIRED_ENV) {
-    // Spotify から受け取った refresh_token も、書く直前に確かめる
-    if (!isToken(values[name])) throw new Error(`${name} に使えない文字が含まれているため、書き込みません。`);
+    // Check the refresh_token received from Spotify right before writing, too
+    if (!isToken(values[name])) throw new Error(`${name} contains characters that are not allowed, so nothing was written.`);
     const entry = `${name}=${values[name]}`;
     const index = lines.findIndex((line) => /^\s*(?:export\s+)?([^\s=]+)\s*=/.exec(line)?.[1] === name);
     if (index >= 0) lines[index] = entry;
     else lines.push(entry);
   }
   writeFileSync(path, `${lines.join('\n')}\n`, { mode: 0o600 });
-  // 既存のファイルには writeFileSync の mode が効かない
+  // The mode of writeFileSync does not apply to an existing file
   chmodSync(path, 0o600);
 }
 

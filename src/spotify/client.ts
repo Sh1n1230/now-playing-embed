@@ -15,9 +15,9 @@ export {
 const BASE_URL = 'https://api.spotify.com/v1';
 
 /**
- * spotifyFetch() の応答の本文を JSON として読む。本文が空なら null（202 や本文の無い 200 は
- * 「再生していない」などと同じに扱える）。JSON として読めなければ SpotifyApiError（502）、
- * 読み取りの途中の時間切れは SpotifyTimeoutError（504）にする。
+ * Reads the body of a spotifyFetch() response as JSON. Null if the body is empty (a 202 or an empty 200
+ * can then be handled like "nothing is playing"). A body that is not JSON becomes SpotifyApiError (502),
+ * and a timeout while reading becomes SpotifyTimeoutError (504).
  */
 export async function readSpotifyJson<T>(res: Response, path: string): Promise<T | null> {
   const text = await readBodyText(res, path, SPOTIFY_TIMEOUT_MS);
@@ -25,18 +25,18 @@ export async function readSpotifyJson<T>(res: Response, path: string): Promise<T
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new SpotifyApiError(res.status, path, `JSON ではない応答: ${text}`);
+    throw new SpotifyApiError(res.status, path, `The response is not JSON: ${text}`);
   }
 }
 
 /**
- * Spotify の 429 を受けたら、Retry-After の時刻まで Spotify API を呼ばない（呼び続けると制限が長引くおそれがある）。
+ * After a 429 from Spotify, do not call its API until Retry-After has passed (calling on could extend the limit).
  * https://developer.spotify.com/documentation/web-api/concepts/rate-limits
- * トークン更新（accounts.spotify.com）は別のホストなので、auth.ts が別に覚える。isolate ごとの状態になる。
+ * Refreshing the token (accounts.spotify.com) uses another host, so auth.ts keeps its own time. The state is per isolate.
  */
 let rateLimitedUntil = 0;
 
-/** テスト用。覚えている「この時刻までは呼ばない」を捨てる。 */
+/** For tests. Forgets until when Spotify must not be called. */
 export function resetSpotifyRateLimit(): void {
   rateLimitedUntil = 0;
 }
@@ -70,17 +70,17 @@ export async function spotifyFetch(path: string): Promise<Response | null> {
   if (res.status === 429) {
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));
     rateLimitedUntil = Date.now() + retryAfter * 1000;
-    // クォータの超過だけ、本文に "reason": "QUOTA_EXCEEDED" が付く。どちらも Retry-After まで待つが、原因はログで見分ける
+    // Only an exceeded quota has "reason": "QUOTA_EXCEEDED" in the body. Both wait for Retry-After, but the log tells them apart
     const isQuota = (await readBodyText(res, path, SPOTIFY_TIMEOUT_MS).catch(() => '')).includes('QUOTA_EXCEEDED');
-    console.warn(`[spotify] ${isQuota ? 'クォータ' : '短時間の呼び出し上限'}を超えました。${retryAfter} 秒は Spotify を呼びません。`);
+    console.warn(`[spotify] ${isQuota ? 'Quota' : 'Short-term rate limit'} exceeded. Not calling Spotify for ${retryAfter} seconds.`);
     throw new SpotifyRateLimitError(retryAfter);
   }
 
-  // 再生していない・デバイスが無い場合は 204（本文なし）
+  // 204 (no body) when nothing is playing or there is no device
   if (res.status === 204) return null;
 
-  // ここで弾かないと、呼び出し側が `data.items` を undefined として扱い
-  // 原因の分からない TypeError になる。
+  // Without this check, callers would read `data.items` as undefined
+  // and fail with a TypeError that hides the cause.
   if (!res.ok) {
     throw new SpotifyApiError(res.status, path, await res.text().catch(() => ''));
   }

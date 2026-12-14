@@ -1,8 +1,8 @@
 /**
- * Spotify の公式ロゴ（full logo）。曲の情報には、必ずこのロゴで出典を示す。
+ * The official Spotify logo (full logo). Track information must always carry it as attribution.
  *
- * ロゴは Spotify AB の商標で、このリポジトリの MIT ライセンスの対象外。形と比率は変えず、色は白か黒だけを使う。
- * 出典: https://developer.spotify.com/documentation/design の Full_Logo_White_RGB.svg・Full_Logo_Black_RGB.svg
+ * The logo is a trademark of Spotify AB and is not covered by the MIT license of this repository. Keep its shape and proportions, and use only white or black.
+ * Source: Full_Logo_White_RGB.svg and Full_Logo_Black_RGB.svg from https://developer.spotify.com/documentation/design
  */
 import type { ThemeName } from './theme.js';
 
@@ -15,14 +15,14 @@ const PATHS = [
   'm803.56,98.29c.82-.6,1.23-1.4,1.23-2.39s-.4-1.83-1.2-2.43c-.8-.6-1.96-.9-3.48-.9h-5.36v11.2h2.59v-4.45h1.41l3.41,4.45h3.18l-3.73-4.72c.79-.15,1.46-.4,1.96-.77Zm-3.86-.99h-2.36v-2.74h2.45c.73,0,1.29.11,1.68.34.39.23.59.58.59,1.06,0,.45-.21.79-.61,1.01-.41.23-.99.34-1.75.34Z',
 ];
 
-/** 表示の幅。決まりでは 70px 以上。embed.js も同じ幅で描く（一致は spec で確かめている）。 */
+/** Display width. The guidelines require at least 70px. embed.js draws it at the same width (a spec checks that they match). */
 export const LOGO_WIDTH = 80;
 export const LOGO_HEIGHT = (LOGO_WIDTH * VIEW_BOX.height) / VIEW_BOX.width;
 
-/** 暗い背景には白、明るい背景には黒。緑は、純粋な黒か白の背景でしか使えない。 */
+/** White on dark backgrounds and black on light ones. Green is only allowed on pure black or white. */
 export const LOGO_COLORS: Record<ThemeName, string> = { dark: '#fff', light: '#000' };
 
-/** attributes は、ほかの SVG の中に置くときの位置（x・y）など。 */
+/** attributes is for things like the position (x and y) when placed inside another SVG. */
 export function renderSpotifyLogo(theme: ThemeName, attributes = ''): string {
   const paths = PATHS.map((d) => `<path d="${d}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" ${attributes} width="${LOGO_WIDTH}" height="${LOGO_HEIGHT.toFixed(2)}" viewBox="0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}" fill="${LOGO_COLORS[theme]}" aria-hidden="true">${paths}</svg>`;

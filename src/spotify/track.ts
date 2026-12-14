@@ -1,12 +1,12 @@
-/** Spotify の生のトラックを、公開する形（src/types/index.ts の TrackSummary）に直す。対応づけはこの1か所に置く。 */
+/** Converts raw Spotify tracks to the public form (TrackSummary in src/types/index.ts). This is the only place that maps them. */
 import type { SpotifyImage, SpotifyTrack, TrackSummary } from '../types/index.js';
 
-/** Spotify のカタログにある曲。`id` が必ず文字列になる。 */
+/** A track in the Spotify catalog. Its `id` is always a string. */
 export type CatalogTrack = SpotifyTrack & { id: string };
 
 /**
- * 300px 以上の最大サイズ（通常は 640px 版）。無ければ先頭、画像が無ければ空文字。
- * 大きい版から小さい版は URL の差し替えで作れる（albumArtAtSize）が、逆はできないので最大のものを入れる。
+ * The largest image of at least 300px (usually 640px). Otherwise the first one, or an empty string without images.
+ * A smaller version can be derived from a large one by changing the URL (albumArtAtSize) but not the other way around, so take the largest.
  */
 export function pickAlbumArt(images: SpotifyImage[]): string {
   const large = images
@@ -16,17 +16,17 @@ export function pickAlbumArt(images: SpotifyImage[]): string {
 }
 
 /**
- * Spotify のカタログにある曲か。
+ * Whether the track is in the Spotify catalog.
  *
- * ローカルファイル（`is_local: true`）は `id`・`external_urls`・アーティストの `id` が
- * すべて空で返る。Spotify へのリンクを張れないので採らない。
+ * For local files (`is_local: true`), the `id`, the `external_urls`, and the `id` of the artists
+ * are all empty. They cannot link to Spotify, so they are not used.
  * https://developer.spotify.com/documentation/web-api/concepts/playlists#local-files
  */
 export function isCatalogTrack(item: SpotifyTrack): item is CatalogTrack {
   return item.is_local !== true && typeof item.id === 'string' && item.id !== '';
 }
 
-/** Spotify の生のトラックを、公開スキーマの形に揃える。 */
+/** Converts a raw Spotify track to the public schema. */
 export function toTrackSummary(item: CatalogTrack): TrackSummary {
   return {
     id: item.id,

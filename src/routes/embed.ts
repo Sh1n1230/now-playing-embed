@@ -1,8 +1,8 @@
 /**
- * GET /embed — iframe 用のページ。
+ * GET /embed — page for iframes.
  *
- * カードは public/embed.js が描く。ここは、クエリを embed.js の data-* に写した HTML を返すだけで、
- * Spotify は呼ばない。値の検査（範囲の丸めなど）も embed.js に任せる。
+ * public/embed.js draws the card. This only returns HTML with the query copied to the data-* attributes of embed.js
+ * and never calls Spotify. Validation (such as clamping ranges) is also left to embed.js.
  */
 import type { Context } from 'hono';
 import { EMBED_PAGE_CSP } from '../http/securityHeaders.js';

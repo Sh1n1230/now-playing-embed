@@ -1,24 +1,24 @@
 /**
- * 直近に再生し終えた曲。`user-read-recently-played` スコープが必要。
+ * The track that finished playing most recently. Needs the `user-read-recently-played` scope.
  */
 import { readSpotifyJson, spotifyFetch } from './client.js';
 import { isCatalogTrack, toTrackSummary } from './track.js';
 import type { SpotifyTrack, TrackSummary } from '../types/index.js';
 
 /**
- * 新しい順に何件まで見るか。先頭がローカルファイルでも、その前に聴いたカタログの曲を拾えるように
- * 1件より多く取る（Spotify は 1〜50 を受け付ける）。
+ * How many entries to look at, newest first. More than one, so that a catalog track is found
+ * even if the latest entry is a local file (Spotify accepts 1 to 50).
  */
 const HISTORY_LIMIT = 10;
 
 interface RecentlyPlayedResponse {
-  // Spotify の応答は欠けることがある（下の守りと合わせている）
+  // Spotify's response can have gaps (matches the checks below)
   items?: ({ track: SpotifyTrack | null; played_at: string } | null)[];
 }
 
 export interface RecentlyPlayedData {
   track: TrackSummary;
-  /** 再生した時刻（ISO 8601）。Spotify の値が日時として読めなければ null */
+  /** When it was played (ISO 8601). Null if Spotify's value is not a date */
   playedAt: string | null;
 }
 
@@ -28,8 +28,8 @@ export async function fetchRecentlyPlayed(): Promise<RecentlyPlayedData | null> 
   if (!res) return null;
 
   const data = await readSpotifyJson<RecentlyPlayedResponse>(res, path);
-  // ローカルファイルやエピソードは id が無いことがある（now-playing と同じ判定）。
-  // 新しい順に並んでいるので、最初のカタログの曲が「最後に聴いた曲」になる。
+  // Local files and episodes may have no id (same check as for now playing).
+  // Entries are newest first, so the first catalog track is the last played one.
   for (const item of data?.items ?? []) {
     if (item?.track && isCatalogTrack(item.track)) {
       return { track: toTrackSummary(item.track), playedAt: Number.isNaN(Date.parse(item.played_at)) ? null : item.played_at };

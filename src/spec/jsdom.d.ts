@@ -1,4 +1,4 @@
-/** jsdom は型を同梱していない。spec で使う部分だけを宣言する。 */
+/** jsdom ships without types. Declares only what the specs use. */
 declare module 'jsdom' {
   export class JSDOM {
     constructor(html: string, options?: { contentType?: string });

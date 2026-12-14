@@ -1,4 +1,4 @@
-/** ルーティングと共通のミドルウェア。バインディングは入口（src/worker.ts）が渡す。 */
+/** Routing and shared middleware. The entry point (src/worker.ts) passes in the bindings. */
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { config } from './config.js';
@@ -23,7 +23,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
   app.use(async (c, next) => {
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
-    // /embed は他サイトの iframe に入れてもらうためのページなので、ここだけフレーム禁止を外す
+    // /embed exists to be put in an iframe on other sites, so it is the only page that may be framed
     if (c.req.path !== '/embed') c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', REFERRER_POLICY);
     c.header('Permissions-Policy', PERMISSIONS_POLICY);
@@ -35,24 +35,24 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
 
   app.use(
     cors({
-      // Workers の環境変数はリクエスト時に解決されるので、毎回読む
+      // Workers resolve environment variables per request, so read them every time
       origin: (origin) => {
         const allowed = config.corsOrigins;
         if (allowed.includes('*')) return '*';
         return allowed.includes(origin) ? origin : null;
       },
       allowMethods: ['GET', 'HEAD', 'OPTIONS'],
-      // ここに書かないと、他オリジンの embed.js から読めない
+      // embed.js on other origins cannot read headers that are not listed here
       exposeHeaders: ['Retry-After'],
     })
   );
 
-  // Spotify を呼ばないものは、レート制限の対象にしない
+  // Routes that never call Spotify are not rate limited
   app.get('/health', (c) => c.json({ status: 'ok' }));
   app.get('/embed', embedRoute);
   app.get('/spotify-logo.svg', logoRoute);
-  // GitHub の README の画像は camo が代わりに取りに来る。接続元の IP ごとに数えると、README を見た全員が同じ枠を
-  // 使い切ってカードが出なくなるので、これも対象にしない。Spotify を呼ぶ回数は collectNowPlaying() が抑える
+  // camo fetches the images in GitHub READMEs on behalf of viewers. Counting by client IP would put every reader of a README
+  // in one bucket and make the card disappear, so this is exempt too. collectNowPlaying() limits the calls to Spotify
   app.get('/badge.svg', badgeRoute);
 
   if (rateLimiter) {

@@ -1,14 +1,14 @@
 /**
- * CORS_ORIGIN の解釈。カンマ区切りで複数のオリジンを書ける。未設定・空なら、どのオリジンにも許可しない。
+ * Parses CORS_ORIGIN, a comma-separated list of origins. No origin is allowed when it is missing or empty.
  *
- * ブラウザの Origin ヘッダーは「スキーム://ホスト[:ポート]」の形なので、各値もその形（URL の origin）に
- * そろえる。末尾のスラッシュは黙って取り除き、パス付き・スキームの無い値など、オリジンとして読めない値は
- * 使わずに警告する（そのまま使うと、どのオリジンとも一致せず CORS が黙って効かなくなる）。
- * '*' と個別のオリジンが混ざっていたら、安全側に倒して '*' を使わない（個別のオリジンだけにする）。
+ * The Origin header of browsers looks like "scheme://host[:port]", so normalize each value to that form (the origin of the URL).
+ * A trailing slash is removed silently. Values that are not origins, such as ones with a path or without a scheme,
+ * are dropped with a warning (kept, they would never match and CORS would silently not work).
+ * If '*' is mixed with specific origins, stay on the safe side and ignore the '*' (only the specific origins are allowed).
  */
 export interface CorsOriginSettings {
   origins: string[];
-  /** 設定の誤り。isolate ごとに一度だけ表示する */
+  /** Mistakes in the setting. Shown once per isolate */
   problems: string[];
 }
 
@@ -28,18 +28,18 @@ export function analyzeCorsOrigins(raw: string | undefined): CorsOriginSettings 
       if (!origins.includes(origin)) origins.push(origin);
     } else {
       problems.push(
-        `CORS_ORIGIN の ${value} はオリジンとして読めないため使いません。https://a.example のように、スキームとホスト（とポート）だけを書いてください。`
+        `CORS_ORIGIN: ignoring ${value} because it is not an origin. Write only the scheme and host (and port), like https://a.example.`
       );
     }
   }
   if (values.includes('*')) {
     if (origins.length === 0 && problems.length === 0) return { origins: ['*'], problems: [] };
-    problems.push('CORS_ORIGIN の * は、ほかのオリジンと一緒には使えないため無視します（書いた個別のオリジンだけを許可します）。');
+    problems.push('CORS_ORIGIN: ignoring * because it cannot be combined with other origins (only the origins you listed are allowed).');
   }
   return { origins, problems };
 }
 
-/** http(s) の URL の origin。パス・クエリ・フラグメント・認証情報があれば null（末尾の / だけは許す）。 */
+/** Origin of an http(s) URL. Null if it has a path, query, fragment, or credentials (only a trailing / is accepted). */
 function toOrigin(value: string): string | null {
   let url: URL;
   try {
@@ -57,19 +57,19 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
 }
 
 /**
- * 設定のとおりに動いていても、気付きにくい状態を知らせる文。知らせることが無ければ null。
- * - 空: ほかのサイトに貼った embed.js は「取得できませんでした」としか出せない
- * - *: 他人のサイトに貼られると、自分の Spotify の枠を使われる
+ * Describes a state that works as configured but is easy to overlook. Null if there is nothing to say.
+ * - empty: embed.js on other sites can only show that the track could not be loaded
+ * - *: anyone can put the card on their site and use up your Spotify quota
  */
 export function corsNotice(origins: string[]): string | null {
   if (origins.length === 0) {
     return (
-      'CORS_ORIGIN が空なので、ほかのサイトの embed.js からは読めません。' +
-      '貼るサイトのオリジン（例: https://yoursite.example）を設定してください。/embed と /badge.svg は、そのままで使えます。'
+      'CORS_ORIGIN is empty, so embed.js on other sites cannot read the API. ' +
+      'Set it to the origin of your site (for example https://yoursite.example). /embed and /badge.svg work without it.'
     );
   }
   if (origins.includes('*')) {
-    return 'CORS_ORIGIN が * なので、どのサイトからでも API を呼べます。貼るサイトのオリジンに限ることを勧めます。';
+    return 'CORS_ORIGIN is *, so any site can call the API. Consider listing only the origins of your sites.';
   }
   return null;
 }

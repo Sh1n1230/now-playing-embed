@@ -1,27 +1,27 @@
-/** カードの色とフォント。public/embed.js も同じ値を持つ（一致は spec で確かめている）。 */
+/** Colors and fonts of the card. public/embed.js has the same values (a spec checks that they match). */
 
 export interface Theme {
   bg: string;
   fg: string;
-  /** 枠（placeholder）の上の文字 */
+  /** Text on the placeholder */
   sub: string;
-  /** アーティスト名・見出し */
+  /** Artist name and label */
   muted: string;
   accent: string;
   border: string;
-  /** ジャケットが取得できなかったときのプレースホルダ */
+  /** Placeholder for artwork that could not be fetched */
   placeholder: string;
 }
 
 /**
- * accent（「NOW PLAYING」とその横の棒）が青なのは、Spotify の製品だと誤解されないため。
+ * The accent ("NOW PLAYING" and the bars next to it) is blue so that the card is not mistaken for a Spotify product.
  *
- * - Spotify の Developer Policy（Section VI の Visual Differentiation）は、自社の製品と誤解される配色を禁じている。以前の #1db954 は
- *   Spotify のブランドの緑で、公式ロゴと同じカードに並ぶと、とくに紛らわしい。
- * - 青は緑とはっきり見分けられ、どちらの背景でも小さい文字を読める（コントラスト比は dark 10.2、light 5.2。
- *   WCAG AA の基準は 4.5）。
+ * - Spotify's Developer Policy (Visual Differentiation in Section VI) forbids color schemes that look like its own products. The former #1db954
+ *   is Spotify's brand green, which is especially confusing on a card that also shows the official logo.
+ * - Blue is clearly different from green, and small text stays readable on both backgrounds (contrast 10.2 in dark, 5.2 in light;
+ *   WCAG AA requires 4.5).
  *
- * 色を変えるときも、緑には戻さない。public/embed.js にも同じ値がある。
+ * Do not go back to green when changing colors. public/embed.js has the same values.
  */
 export const THEMES = {
   dark: {
@@ -46,14 +46,14 @@ export const THEMES = {
 
 export type ThemeName = keyof typeof THEMES;
 
-/** ロゴの画像のように、1つの色で描くもののテーマ。 */
+/** Theme for things drawn in a single color, like the logo image. */
 export function resolveTheme(name: string | undefined): ThemeName {
   return name === 'light' ? 'light' : 'dark';
 }
 
 /**
- * カードに指定できるテーマ。auto（既定）は、見る人のダーク・ライトの設定に合わせる。
- * 貼り方（embed.js・/embed・/badge.svg）で既定が違うと同じカードが別の色で出るので、すべて auto にそろえる。
+ * Themes that a card accepts. auto (the default) follows the viewer's dark or light setting.
+ * With different defaults, the same card would change color depending on how it is embedded (embed.js, /embed, /badge.svg), so all of them use auto.
  */
 export type ThemeOption = ThemeName | 'auto';
 
@@ -62,37 +62,31 @@ export function resolveThemeOption(name: string | undefined): ThemeOption {
 }
 
 /**
- * 日本語が確実に出るフォントスタック。SVGは閲覧者の環境で描画されるため、
- * ここで指定できるのはあくまで優先順位。
+ * Font stack that can always show Japanese. The viewer's environment renders the SVG,
+ * so this only sets the order of preference.
  */
 export const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', 'Segoe UI', 'Yu Gothic UI', sans-serif";
 
 /**
- * SVG の時刻のタイムゾーン。画像は見る人の時刻を知れないので、1つに決める（embed.js は見る人の端末の時刻で出す）。
- * 日本以外で使うなら、ここを変える。
+ * A date like "Sep 21 12:04 UTC" in the given time zone. The zone is shown because viewers elsewhere would misread the time.
+ * The year is added only when it differs from now ("Sep 21, 2025 12:04 UTC"). Without it, a date from months ago
+ * would look like one from this year.
  */
-const TIME_ZONE = 'Asia/Tokyo';
-
-const DATETIME_FORMAT = new Intl.DateTimeFormat('en-US', {
-  timeZone: TIME_ZONE,
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-/**
- * 「10/16 21:04」のような日時（TIME_ZONE の時刻）。年は now と違うときだけ付ける（「2025/10/16 21:04」）。
- * 付けないと、何か月も前の日時が今年の日付に見える。
- */
-export function formatDateTimeJa(date: Date, now: Date = new Date()): string {
-  const partsOf = (value: Date) => DATETIME_FORMAT.formatToParts(value);
-  const parts = partsOf(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
-  const yearNow = Number.isNaN(now.getTime()) ? '' : (partsOf(now).find((p) => p.type === 'year')?.value ?? '');
-  const year = yearNow !== '' && part('year') !== yearNow ? `${part('year')}/` : '';
-  return `${year}${part('month')}/${part('day')} ${part('hour')}:${part('minute')}`;
+export function formatDateTime(date: Date, timeZone: string, now: Date = new Date()): string {
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    timeZoneName: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const partOf = (value: Date, type: Intl.DateTimeFormatPartTypes) =>
+    format.formatToParts(value).find((part) => part.type === type)?.value ?? '';
+  const part = (type: Intl.DateTimeFormatPartTypes) => partOf(date, type);
+  const year = part('year') === partOf(now, 'year') ? '' : `, ${part('year')}`;
+  return `${part('month')} ${part('day')}${year} ${part('hour')}:${part('minute')} ${part('timeZoneName')}`;
 }
