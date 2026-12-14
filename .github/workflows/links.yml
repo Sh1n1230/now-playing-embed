@@ -22,11 +22,13 @@ jobs:
         with:
           # Skip URLs that only appear as examples, and the card of the author
           # (a request calls Spotify, and the redirect of /open would put the track in the log)
+          # Cloudflare answers 403 to requests for the deploy page that do not come from a browser
           args: >-
             --no-progress
             --exclude '\.example([/:]|$)'
             --exclude 'github\.com/your-name/'
             --exclude '127\.0\.0\.1'
             --exclude 'now-playing-embed\.sh1n1230\.workers\.dev'
+            --exclude 'deploy\.workers\.cloudflare\.com/\?url='
             *.md docs/*.md docs/ja/*.md
           fail: true
