@@ -16,7 +16,7 @@ export interface Theme {
 /**
  * accent（「NOW PLAYING」とその横の棒）が青なのは、Spotify の製品だと誤解されないため。
  *
- * - Spotify の Developer Policy VI.4 は、自社の製品と誤解される配色を禁じている。以前の #1db954 は
+ * - Spotify の Developer Policy（Section VI の Visual Differentiation）は、自社の製品と誤解される配色を禁じている。以前の #1db954 は
  *   Spotify のブランドの緑で、公式ロゴと同じカードに並ぶと、とくに紛らわしい。
  * - 青は緑とはっきり見分けられ、どちらの背景でも小さい文字を読める（コントラスト比は dark 10.2、light 5.2。
  *   WCAG AA の基準は 4.5）。
@@ -67,8 +67,14 @@ export function resolvePageTheme(name: string | undefined): PageThemeName {
 export const FONT_STACK =
   "-apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', 'Segoe UI', 'Yu Gothic UI', sans-serif";
 
-const DATETIME_FORMAT_JST = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Asia/Tokyo',
+/**
+ * SVG の時刻のタイムゾーン。画像は見る人の時刻を知れないので、1つに決める（embed.js は見る人の端末の時刻で出す）。
+ * 日本以外で使うなら、ここを変える。
+ */
+const TIME_ZONE = 'Asia/Tokyo';
+
+const DATETIME_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
   year: 'numeric',
   month: 'numeric',
   day: 'numeric',
@@ -78,11 +84,11 @@ const DATETIME_FORMAT_JST = new Intl.DateTimeFormat('en-US', {
 });
 
 /**
- * 「10/16 21:04」のような日時（日本時間）。年は now と違うときだけ付ける（「2025/10/16 21:04」）。
+ * 「10/16 21:04」のような日時（TIME_ZONE の時刻）。年は now と違うときだけ付ける（「2025/10/16 21:04」）。
  * 付けないと、何か月も前の日時が今年の日付に見える。
  */
 export function formatDateTimeJa(date: Date, now: Date = new Date()): string {
-  const partsOf = (value: Date) => DATETIME_FORMAT_JST.formatToParts(value);
+  const partsOf = (value: Date) => DATETIME_FORMAT.formatToParts(value);
   const parts = partsOf(date);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
   const yearNow = Number.isNaN(now.getTime()) ? '' : (partsOf(now).find((p) => p.type === 'year')?.value ?? '');

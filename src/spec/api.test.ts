@@ -33,7 +33,7 @@ describe('/api/now-playing', () => {
     givenPlaying(aSpotifyTrack());
     const res = await get('/api/now-playing');
     expect(res.status).toBe(200);
-    expect(res.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.json()).toEqual({ is_playing: true, track: aTrack(), played_at: null, fetched_at: NOW_ISO });
   });
 
@@ -318,11 +318,10 @@ describe('レート制限', () => {
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
 
-  it('/badge.svg は、画像が壊れて見えないようカードを 200 で返す', async () => {
+  it('/badge.svg は数えない（camo がまとめて取りに来るので、README を見た全員が同じ枠になる）', async () => {
+    givenPlaying(aSpotifyTrack());
     const res = await rateLimitedApp().request('/badge.svg');
-    expect(res.status).toBe(200);
-    expect(res.headers.get('X-Now-Playing-Error')).toBe('rate_limited');
-    expect(await res.text()).toContain('取得できませんでした');
+    expect(await res.text()).toContain('NOW PLAYING');
   });
 
   it.each(['/health', '/embed'])('%s は Spotify を呼ばないので、数えない', async (path) => {

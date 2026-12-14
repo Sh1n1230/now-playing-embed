@@ -32,7 +32,7 @@ export async function readSpotifyJson<T>(res: Response, path: string): Promise<T
 /**
  * Spotify の 429 を受けたら、Retry-After の時刻まで Spotify API を呼ばない（呼び続けると制限が長引くおそれがある）。
  * https://developer.spotify.com/documentation/web-api/concepts/rate-limits
- * トークン更新（accounts.spotify.com）は別のホストなので対象外。isolate ごとの状態になる。
+ * トークン更新（accounts.spotify.com）は別のホストなので、auth.ts が別に覚える。isolate ごとの状態になる。
  */
 let rateLimitedUntil = 0;
 
@@ -68,9 +68,11 @@ export async function spotifyFetch(path: string): Promise<Response | null> {
   }
 
   if (res.status === 429) {
-    await discardBody(res);
     const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));
     rateLimitedUntil = Date.now() + retryAfter * 1000;
+    // クォータの超過だけ、本文に "reason": "QUOTA_EXCEEDED" が付く。どちらも Retry-After まで待つが、原因はログで見分ける
+    const isQuota = (await readBodyText(res, path, SPOTIFY_TIMEOUT_MS).catch(() => '')).includes('QUOTA_EXCEEDED');
+    console.warn(`[spotify] ${isQuota ? 'クォータ' : '短時間の呼び出し上限'}を超えました。${retryAfter} 秒は Spotify を呼びません。`);
     throw new SpotifyRateLimitError(retryAfter);
   }
 

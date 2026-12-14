@@ -1,6 +1,6 @@
 /** 再生状況の収集。どのルートも、ここから同じ値を得る。 */
-import { nowPlayingCache } from '../cache/index.js';
-import { SpotifyAuthError } from '../spotify/client.js';
+import { failureCache, nowPlayingCache } from '../cache/index.js';
+import { SpotifyApiError, SpotifyAuthError, SpotifyNetworkError, SpotifyTimeoutError } from '../spotify/client.js';
 import { fetchNowPlaying } from '../spotify/nowPlaying.js';
 import { fetchRecentlyPlayed, type RecentlyPlayedData } from '../spotify/recentlyPlayed.js';
 import type { NowPlayingResponse } from '../types/index.js';
@@ -10,10 +10,22 @@ const CACHE_KEY = 'now-playing';
 export async function collectNowPlaying(): Promise<NowPlayingResponse> {
   const cached = nowPlayingCache.get(CACHE_KEY);
   if (cached) return cached;
+  const failure = failureCache.get(CACHE_KEY);
+  if (failure) throw failure;
 
-  const response = { ...(await fetchCurrentOrLast()), fetched_at: new Date().toISOString() };
-  nowPlayingCache.set(CACHE_KEY, response);
-  return response;
+  try {
+    const response = { ...(await fetchCurrentOrLast()), fetched_at: new Date().toISOString() };
+    nowPlayingCache.set(CACHE_KEY, response);
+    return response;
+  } catch (err) {
+    if (isOutage(err)) failureCache.set(CACHE_KEY, err);
+    throw err;
+  }
+}
+
+/** Spotify 側の障害か。429 と認証の失敗は、spotify/client.ts と auth.ts がそれぞれ覚えている。 */
+function isOutage(err: unknown): err is Error {
+  return err instanceof SpotifyApiError || err instanceof SpotifyNetworkError || err instanceof SpotifyTimeoutError;
 }
 
 /**

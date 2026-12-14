@@ -35,6 +35,7 @@ let rememberedFailure: { credentials: string; reason: SpotifyAuthFailure } | nul
 
 /** テスト用。アクセストークンと、覚えている認証の失敗を捨てる。 */
 export function resetAccessToken(): void {
+  tokenRateLimitedUntil = 0;
   tokenState = null;
   rotatedRefreshToken = null;
   rememberedFailure = null;
@@ -94,7 +95,13 @@ function authFailureOf(status: number, body: string): SpotifyAuthFailure | null 
   return error === 'invalid_grant' || error === 'invalid_client' ? error : null;
 }
 
+/** トークン更新で 429 を受けたら、この時刻までは送らない。 */
+let tokenRateLimitedUntil = 0;
+
 async function fetchAccessToken(): Promise<TokenState> {
+  const waitMs = tokenRateLimitedUntil - Date.now();
+  if (waitMs > 0) throw new SpotifyRateLimitError(Math.ceil(waitMs / 1000));
+
   const refreshToken = rotatedRefreshToken ?? config.spotify.refreshToken;
   const credentials = Buffer.from(
     `${config.spotify.clientId}:${config.spotify.clientSecret}`
@@ -121,7 +128,9 @@ async function fetchAccessToken(): Promise<TokenState> {
     // 429 は Spotify API と同じく Retry-After を伝える
     if (res.status === 429) {
       await discardBody(res);
-      throw new SpotifyRateLimitError(parseRetryAfter(res.headers.get('Retry-After')));
+      const retryAfter = parseRetryAfter(res.headers.get('Retry-After'));
+      tokenRateLimitedUntil = Date.now() + retryAfter * 1000;
+      throw new SpotifyRateLimitError(retryAfter);
     }
     const body = await readBodyText(res, TOKEN_PATH, SPOTIFY_TIMEOUT_MS);
     const failure = authFailureOf(res.status, body);

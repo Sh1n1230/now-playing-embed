@@ -23,10 +23,10 @@ function sendSvg(c: Context, svg: string): Response {
 
 /**
  * 「取得できませんでした」のカード。GitHub の camo は 2xx 以外の画像を表示しないので、
- * 失敗でも 200 で返し、理由はヘッダーで示す。
+ * 失敗でも 200 で返し、失敗したことはヘッダーで示す。
  */
-export function unavailableBadge(c: Context, reason: 'rate_limited' | 'spotify_unavailable'): Response {
-  c.header('X-Now-Playing-Error', reason);
+function unavailableBadge(c: Context): Response {
+  c.header('X-Now-Playing-Error', 'spotify_unavailable');
   return sendSvg(c, renderUnavailableCard(resolveTheme(c.req.query('theme'))));
 }
 
@@ -42,7 +42,7 @@ async function cachedArt(url: string): Promise<string | null> {
 
 export async function badgeRoute(c: Context): Promise<Response> {
   const nowPlaying = await collectNowPlayingOrNull();
-  if (!nowPlaying) return unavailableBadge(c, 'spotify_unavailable');
+  if (!nowPlaying) return unavailableBadge(c);
 
   const artUrl = nowPlaying.track?.album_art_url;
   return sendSvg(

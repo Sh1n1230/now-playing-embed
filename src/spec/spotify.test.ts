@@ -83,9 +83,10 @@ describe('アクセストークン', () => {
     }
   );
 
-  it('5xx は認証の失敗として覚えず、次の呼び出しでまた試す', async () => {
+  it('5xx は認証の失敗として覚えず、15秒たてばまた試す', async () => {
     respondTo(TOKEN, () => new Response('', { status: 503 }));
     expect(await (await api()).json()).toMatchObject({ code: 'spotify_error', spotify_status: 503 });
+    vi.setSystemTime(NOW.getTime() + 15_000);
     await api();
     expect(callsTo(TOKEN)).toHaveLength(2);
   });
@@ -127,6 +128,23 @@ describe('429', () => {
     expect((await api()).status).toBe(200);
   });
 
+  it('トークン更新の 429 でも、明けるまで送らない', async () => {
+    respondTo(TOKEN, () => new Response(null, { status: 429, headers: { 'Retry-After': '120' } }));
+    await api();
+    vi.setSystemTime(NOW.getTime() + 60_000);
+    expect((await api()).headers.get('Retry-After')).toBe('60');
+    expect(callsTo(TOKEN)).toHaveLength(1);
+  });
+
+  it.each([
+    ['クォータ', { error: { status: 429, message: 'Too many requests', reason: 'QUOTA_EXCEEDED' } }],
+    ['短時間の呼び出し上限', { error: { status: 429, message: 'Too many requests' } }],
+  ])('%s の超過だと、ログで分かる', async (name, body) => {
+    respondTo(PLAYING, () => new Response(JSON.stringify(body), { status: 429, headers: { 'Retry-After': '30' } }));
+    await api();
+    expect(logged('warn')).toContain(`${name}を超えました`);
+  });
+
   it.each([
     ['30', 30],
     ['1e+21', 1],
@@ -150,6 +168,17 @@ describe('届かない・読めない応答', () => {
     const res = await api();
     expect(res.status).toBe(status);
     expect(await res.json()).toMatchObject({ code });
+  });
+
+  it('障害は15秒覚え、その間は Spotify を呼ばない。過ぎたら取り直す', async () => {
+    respondTo(PLAYING, () => new Response('', { status: 500 }));
+    expect((await api()).status).toBe(502);
+    givenPlaying(aSpotifyTrack());
+    vi.setSystemTime(NOW.getTime() + 14_999);
+    expect((await api()).status).toBe(502);
+    expect(callsTo(PLAYING)).toHaveLength(1);
+    vi.setSystemTime(NOW.getTime() + 15_000);
+    expect((await api()).status).toBe(200);
   });
 
   it('Spotify への呼び出しには、時間の上限を付ける', async () => {

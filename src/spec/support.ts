@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-import { artCache, nowPlayingCache } from '../cache/index.js';
+import { artCache, failureCache, nowPlayingCache } from '../cache/index.js';
 import { resetAccessToken } from '../spotify/auth.js';
 import { resetSpotifyRateLimit } from '../spotify/client.js';
 import type { NowPlayingResponse, SpotifyTrack, TrackSummary } from '../types/index.js';
@@ -118,6 +118,7 @@ beforeEach(() => {
 
   // isolate の中で共有する状態。消さないとテストの順序で結果が変わる
   nowPlayingCache.flushAll();
+  failureCache.flushAll();
   artCache.flushAll();
   resetAccessToken();
   resetSpotifyRateLimit();

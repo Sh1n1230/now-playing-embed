@@ -9,14 +9,10 @@ import {
   SpotifyTimeoutError,
 } from '../spotify/client.js';
 
-/** /api/now-playing の成功応答の Cache-Control */
-const LIVE_JSON_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
-
 /** /api/now-playing の成功応答。 */
 export function sendLiveJson(c: Context, data: object): Response {
-  // 途中の CDN・ブラウザに鮮度を推測させない。保存はしてよいが、使う前に必ず問い合わせる
-  // （サーバー側の nowPlayingCache が間引くので、毎回 Spotify を呼ぶわけではない）
-  c.header('Cache-Control', LIVE_JSON_CACHE_CONTROL);
+  // 曲の情報を、途中の CDN やブラウザに残さない（持つのは Worker の nowPlayingCache だけ）
+  c.header('Cache-Control', 'no-store');
   return c.json(data);
 }
 
