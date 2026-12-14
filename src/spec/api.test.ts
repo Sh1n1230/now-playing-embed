@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 import { createApp } from '../app.js';
+import { REQUIRED_ENV } from '../config.js';
 import { renderNoscriptCard } from '../render/page.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
 import {
@@ -388,5 +389,13 @@ describe('想定外のエラー', () => {
     expect(body).not.toContain('内部の詳細');
     expect(logged('error')).toContain('内部の詳細');
     vi.mocked(console.error).mockClear(); // support.ts が、想定外の [error] ログを失敗にするため
+  });
+});
+
+describe('認証情報の宣言', () => {
+  // 宣言が無いと、cf dev は .dev.vars にある値を Worker に渡さない
+  it('必須の環境変数は、すべて cloudflare.config.ts に Secrets として宣言してある', () => {
+    const declared = [...readFileSync('cloudflare.config.ts', 'utf8').matchAll(/^\s*(\w+): bindings\.secret\(\)/gm)].map((m) => m[1]);
+    expect(declared).toEqual([...REQUIRED_ENV]);
   });
 });
