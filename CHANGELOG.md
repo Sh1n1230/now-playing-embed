@@ -4,7 +4,7 @@ English | [日本語](docs/ja/CHANGELOG.md)
 
 Changes that matter to users, by version. [Versioning](docs/versioning.md) explains how versions are numbered.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-14
 
 The first version.
 
@@ -15,4 +15,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: eb1743936dd820e2). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 50198f2e5d28d356). Run `npm run docs:stamp` after updating. -->
