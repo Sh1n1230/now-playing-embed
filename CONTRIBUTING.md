@@ -80,6 +80,8 @@ For both, CI fails only on errors. Follow the other findings only when they make
 
 If a correct word is reported, add it to `.yomiyasu-words/allow.txt` for Japanese or to `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` for English. To exempt a single place in English, surround it with the name of the rule, as in `<!-- vale Google.Passive = NO -->` and `<!-- vale Google.Passive = YES -->`.
 
+`.github/workflows/links.yml` looks for broken links once a week. GitHub automatically turns off scheduled runs in public repositories that had no activity for 60 days. After a long break, open Check links under Actions, and turn it on again if it's off.
+
 yomiyasu is in `.claude/skills/yomiyasu`, and Claude Code can also use it as a skill for revising text. Don't edit its contents. To update it, reinstall it with `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <version>`.
 
 ## Pull requests
@@ -110,8 +112,10 @@ In a review, write at least one `praise:` for something you find good. If you do
 
 ## Dependency updates
 
+When a pull request adds or updates dependencies, `.github/workflows/dependency-review.yml` looks for known vulnerabilities. It fails if the change brings in one of moderate severity or higher. Development dependencies are checked too.
+
 Once a week, Dependabot proposes minor and patch updates from npm and updates of GitHub Actions. Only versions released at least 7 days ago are included. Security fixes are proposed regardless of this wait and of the exclusion of major updates. Dependabot doesn't cover yomiyasu, the Vale rules (`.vale.ini`), or actionlint, so update them by hand.
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: d9eed86ee5d3004d). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: b40db6048c1059ea). Run `npm run docs:stamp` after updating. -->

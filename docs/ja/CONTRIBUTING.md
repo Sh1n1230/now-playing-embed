@@ -80,6 +80,8 @@ Pull Request に差分を表示する [GitHub のカバレッジ機能](https://
 
 正しい語が指摘されるときは、日本語なら `.yomiyasu-words/allow.txt`、英語なら `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` に足します。英語の1か所だけを除くときは、`<!-- vale Google.Passive = NO -->` と `<!-- vale Google.Passive = YES -->` のように、規則の名前を書いて囲みます。
 
+リンク切れは、`.github/workflows/links.yml` が週に1回調べます。GitHub は、60日間活動の無い公開リポジトリの定期実行を自動で止めます。しばらく間が空いたあとは、Actions の Check links を開き、止まっていたら有効に戻してください。
+
 yomiyasu は `.claude/skills/yomiyasu` に入れてあり、Claude Code から推敲のスキルとしても使えます。中身は書き換えず、更新するときは `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <版>` で入れ直します。
 
 ## Pull Request
@@ -109,6 +111,8 @@ CI のジョブの名前や Node.js の版を変えるときは、`main` のル�
 レビューには、良いと思ったところを `praise:` で少なくとも1つ書きます。見つからないときに、無理に書く必要はありません。`issue:` には、直し方の案を `suggestion:` で添えます。
 
 ## 依存の更新
+
+Pull Request で依存を足したり上げたりすると、`.github/workflows/dependency-review.yml` が既知の脆弱性を調べます。深刻度が moderate 以上のものが新しく入るときは失敗します。開発用の依存も対象です。
 
 Dependabot が、npm の minor と patch、GitHub Actions の更新を週に1回提案します。公開から7日たった版だけが対象です。脆弱性の修正は、この待ち時間やメジャー更新の除外とは関係なく提案されます。yomiyasu、Vale の規則（`.vale.ini`）、actionlint は Dependabot の対象外なので、手で上げます。
 
