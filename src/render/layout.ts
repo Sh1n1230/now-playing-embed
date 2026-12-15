@@ -6,6 +6,8 @@ export const PADDING = 14;
 export const CORNER_RADIUS = 12;
 
 export const ART_SIZE = 112;
+/** How many pixels wide the image file should be at least, so that the artwork stays sharp on 2x screens */
+export const ART_MIN_PIXELS = ART_SIZE * 2;
 /** The guidelines ask for 4px on small and medium devices and 8px on large ones (docs/display-rules.md explains the choice). */
 export const ART_RADIUS = 4;
 /** Between the artwork and the text */
