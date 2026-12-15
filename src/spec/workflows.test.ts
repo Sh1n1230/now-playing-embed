@@ -24,15 +24,25 @@ interface Workflow {
 const DIRECTORY = new URL('../../.github/workflows/', import.meta.url);
 const WORKFLOWS = readdirSync(DIRECTORY).filter((name) => /\.ya?ml$/.test(name));
 
+/**
+ * Workflows that need more than contents: read. They start from no permissions at all, and only these jobs get these.
+ * Scorecard uploads its findings to code scanning and signs the results that it publishes.
+ */
+const JOB_PERMISSIONS: Record<string, Record<string, Record<string, string>>> = {
+  'scorecard.yml': { analysis: { 'security-events': 'write', 'id-token': 'write' } },
+};
+
 const read = (name: string) => readFileSync(new URL(name, DIRECTORY), 'utf8');
 const load = (name: string) => yaml.load(read(name)) as Workflow;
 const stepsOf = (name: string) => Object.values(load(name).jobs).flatMap((job) => job.steps);
 
 describe.each(WORKFLOWS)('%s', (name) => {
-  it('give GITHUB_TOKEN only contents: read', () => {
-    const workflow = load(name);
-    expect(workflow.permissions).toEqual({ contents: 'read' });
-    for (const job of Object.values(workflow.jobs)) expect(job.permissions).toBeUndefined();
+  it('give GITHUB_TOKEN only contents: read, or exactly the job permissions listed here', () => {
+    const { permissions, jobs } = load(name);
+    const exception = JOB_PERMISSIONS[name];
+    expect(permissions).toEqual(exception ? {} : { contents: 'read' });
+    const granted = Object.entries(jobs).flatMap(([id, job]) => (job.permissions === undefined ? [] : [[id, job.permissions]]));
+    expect(Object.fromEntries(granted)).toEqual(exception ?? {});
   });
 
   it('pin external actions to a commit SHA, with the version in a comment', () => {
