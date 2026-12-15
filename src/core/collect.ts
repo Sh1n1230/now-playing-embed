@@ -1,5 +1,6 @@
 /** Collects the playback state. Every route gets the same value from here. */
 import { fetchOnce } from '../cache/fetchOnce.js';
+import { MissingConfigError } from '../config.js';
 import { failureCache, nowPlayingCache } from '../cache/index.js';
 import { SpotifyApiError, SpotifyAuthError, SpotifyNetworkError, SpotifyTimeoutError } from '../spotify/client.js';
 import { fetchNowPlaying } from '../spotify/nowPlaying.js';
@@ -73,8 +74,9 @@ export async function collectNowPlayingOrNull(): Promise<NowPlayingResponse | nu
   try {
     return await collectNowPlaying();
   } catch (err) {
-    // When this only returned a remembered authentication failure (Spotify was not called), do not log the same advice on every view
-    if (!(err instanceof SpotifyAuthError && err.repeated)) {
+    // Do not log the same advice on every view: src/worker.ts has already logged missing settings, and a remembered
+    // authentication failure (Spotify was not called) was logged the first time
+    if (!(err instanceof MissingConfigError || (err instanceof SpotifyAuthError && err.repeated))) {
       console.error('[spotify] Could not fetch the playback state:', err instanceof Error ? err.message : err);
     }
     return null;

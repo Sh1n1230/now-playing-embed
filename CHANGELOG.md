@@ -11,6 +11,8 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - On cards for sites, the title is no longer underlined on hover or keyboard focus
 - When the card is shown many times at once, the Worker now calls Spotify once instead of once per view. If Cloudflare runs the Worker in several places, each of them calls once
 - In GitHub READMEs, the image card could stay several minutes old. `/badge.svg` now returns `private` and `max-age=0`
+- When Spotify refuses a call with 403, the log now first tells you to check that the app owner has Premium and to check User Management in the Dashboard
+- If the credentials aren't registered, the log no longer repeats the same error every time the card is shown
 - Track and artist names are no longer marked as English for screen readers. Only the fixed text is
 - When an `embed.js` card loads the artwork, it no longer tells Spotify's CDN which site the card is on
 - If `embed.js` is loaded with `type="module"`, it now shows a warning in the console instead of silently doing nothing
@@ -26,4 +28,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: a4331e01850741a4). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 3c8b38de36f0a36a). Run `npm run docs:stamp` after updating. -->

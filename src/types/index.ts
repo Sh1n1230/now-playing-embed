@@ -15,7 +15,7 @@ export interface SpotifyTrack {
   name: string;
   artists: { name: string }[];
   album: { images: SpotifyImage[] };
-  external_urls: { spotify: string };
+  external_urls?: { spotify?: string };
 }
 
 export interface SpotifyPlaybackState {
