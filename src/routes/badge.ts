@@ -4,7 +4,6 @@ import { fetchOnce } from '../cache/fetchOnce.js';
 import { artCache, artFailureCache } from '../cache/index.js';
 import { config } from '../config.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
-import { CARD_ART_SIZE, albumArtAtSize } from '../render/albumArt.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { fetchImageDataUri } from '../render/image.js';
 import { resolveThemeOption } from '../render/theme.js';
@@ -43,14 +42,13 @@ function unavailableBadge(c: Context): Response {
 
 /** Failed fetches (null) are remembered only for a short time. fetchImageDataUri does not throw. */
 function cachedArt(url: string): Promise<string | null> {
-  const target = albumArtAtSize(url, CARD_ART_SIZE);
   return fetchOnce(
-    target,
-    () => artCache.get(target) ?? (artFailureCache.get(target) ? null : undefined),
+    url,
+    () => artCache.get(url) ?? (artFailureCache.get(url) ? null : undefined),
     async () => {
-      const dataUri = await fetchImageDataUri(target);
-      if (dataUri) artCache.set(target, dataUri);
-      else artFailureCache.set(target, true);
+      const dataUri = await fetchImageDataUri(url);
+      if (dataUri) artCache.set(url, dataUri);
+      else artFailureCache.set(url, true);
       return dataUri;
     }
   );

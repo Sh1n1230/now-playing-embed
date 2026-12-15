@@ -41,6 +41,22 @@ npm run lint:en
 
 `build` and `cf deploy` build the same bundle that gets deployed and check it without uploading. The last two check the documents. See [Documents and languages](#documents-and-languages).
 
+### Headers of static files
+
+`public/_headers` has no effect in `npm run dev`. The CSP of the demo page (`/`) and the `Cache-Control` of `embed.js` are missing there, so if you change them, deploy first and then check them.
+
+```sh
+curl -I https://your-worker.example/
+curl -I https://your-worker.example/embed.js
+```
+
+| Path | Headers to check |
+|---|---|
+| `/` | `Content-Security-Policy`, `X-Frame-Options`, and `X-Content-Type-Options` |
+| `/embed.js` | `Cache-Control` and `Cross-Origin-Resource-Policy` |
+
+The values must be the same as in `public/_headers`. If you change the CSP, also open the demo page in a browser and check that the console shows no CSP errors. Paths that go through the Worker, such as `/embed`, have their headers in `npm run dev` too.
+
 ### Parts of the card
 
 The image for READMEs (`src/render/card.ts`) and the card for sites (`src/embed/`) differ only in how they're drawn. They use the same parts in `src/render/` for the text, time, colors, sizes, and playing indicator, so change those parts rather than one of the cards. `src/spec/browser.test.ts` checks that both have the same text and time.
@@ -118,4 +134,4 @@ Once a week, Dependabot proposes minor and patch updates from npm and updates of
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: b40db6048c1059ea). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: 7c65eb18deb48b6f). Run `npm run docs:stamp` after updating. -->

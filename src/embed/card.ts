@@ -1,5 +1,4 @@
 /** Draws the HTML card. What it says comes from src/render/content.ts, as for the SVG card. */
-import { CARD_ART_SIZE, albumArtAtSize } from '../render/albumArt.js';
 import { LABEL_SEPARATOR, describeCard, type CardContent } from '../render/content.js';
 import { BARS } from '../render/equalizer.js';
 import { STRINGS } from '../render/strings.js';
@@ -84,7 +83,7 @@ function renderArt(url: string): HTMLElement {
   const img = el('img', 'art');
   // On a page with embed.js, the policy of that page applies, and the browser could tell Spotify's CDN which site shows the card
   img.setAttribute('referrerpolicy', 'no-referrer');
-  img.src = albumArtAtSize(url, CARD_ART_SIZE);
+  img.src = url;
   img.alt = '';
   img.decoding = 'async';
   return img;
