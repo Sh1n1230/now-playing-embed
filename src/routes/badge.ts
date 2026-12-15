@@ -1,5 +1,6 @@
 /** GET /badge.svg — the card as an SVG that also works in READMEs. */
 import type { Context } from 'hono';
+import { fetchOnce } from '../cache/fetchOnce.js';
 import { artCache, artFailureCache } from '../cache/index.js';
 import { config } from '../config.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
@@ -30,15 +31,18 @@ function unavailableBadge(c: Context): Response {
 }
 
 /** Failed fetches (null) are remembered only for a short time. fetchImageDataUri does not throw. */
-async function cachedArt(url: string): Promise<string | null> {
+function cachedArt(url: string): Promise<string | null> {
   const target = albumArtAtSize(url, CARD_ART_SIZE);
-  const cached = artCache.get(target);
-  if (cached) return cached;
-  if (artFailureCache.get(target)) return null;
-  const dataUri = await fetchImageDataUri(target);
-  if (dataUri) artCache.set(target, dataUri);
-  else artFailureCache.set(target, true);
-  return dataUri;
+  return fetchOnce(
+    target,
+    () => artCache.get(target) ?? (artFailureCache.get(target) ? null : undefined),
+    async () => {
+      const dataUri = await fetchImageDataUri(target);
+      if (dataUri) artCache.set(target, dataUri);
+      else artFailureCache.set(target, true);
+      return dataUri;
+    }
+  );
 }
 
 export async function badgeRoute(c: Context): Promise<Response> {
