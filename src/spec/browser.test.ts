@@ -157,6 +157,30 @@ describe('content of the card', () => {
   });
 });
 
+describe('requests of one card', () => {
+  /** Everything that the elements of the card make the browser load. */
+  const loaded = () =>
+    [...shadow().querySelectorAll('[src], [srcset], link[href]')].map(
+      (node) => node.getAttribute('src') ?? node.getAttribute('srcset') ?? node.getAttribute('href')
+    );
+
+  it('loads only the track, the artwork, and the logo, and only the track again while it stays the same', async () => {
+    givenResponses(aNowPlaying());
+    await embed({ theme: 'dark' });
+    const images = loaded();
+    expect(images).toEqual([ART_300, 'https://card.example/spotify-logo.svg?theme=dark']);
+    expect(css()).not.toMatch(/url\(|@import/);
+    expect(callsTo('')).toHaveLength(1);
+
+    const elements = [...shadow().querySelectorAll('img')];
+    await advance(30 * SECOND);
+    expect(callsTo('')).toHaveLength(2);
+    expect(fetches()).toBe(2);
+    expect([...shadow().querySelectorAll('img')]).toEqual(elements);
+    expect(loaded()).toEqual(images);
+  });
+});
+
 describe('the SVG card and the HTML card', () => {
   it.each([
     ['a playing track', aNowPlaying()],

@@ -16,6 +16,7 @@ import {
   REFERRER_POLICY,
 } from '../http/securityHeaders.js';
 import {
+  ART_300,
   NOW_ISO,
   aLocalFile,
   aSpotifyTrack,
@@ -232,6 +233,26 @@ describe('/badge.svg', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
     expect(await res.text()).toContain('Could not load the track');
+  });
+});
+
+describe('requests to Spotify for one /badge.svg', () => {
+  const requests = () => callsTo('').map(({ url }) => new URL(url).pathname.split('/').at(-1));
+
+  it('are the token, the playing track, and the artwork at first, and none for the next view', async () => {
+    givenPlaying(aSpotifyTrack());
+    const svg = await (await get('/badge.svg')).text();
+    expect(requests()).toEqual(['token', 'currently-playing', ART_300.split('/').at(-1)]);
+    await get('/badge.svg');
+    expect(requests()).toHaveLength(3);
+    // The image itself loads nothing, because GitHub shows it without any requests from inside
+    expect(svg.match(/(?:href|src)="(?!data:)[^"]*"|url\((?!#)[^)]*\)/g)).toBeNull();
+  });
+
+  it('add only the history when nothing is playing', async () => {
+    givenNothingPlaying([{ track: aSpotifyTrack(), played_at: '2026-09-21T10:00:00Z' }]);
+    await get('/badge.svg');
+    expect(requests()).toEqual(['token', 'currently-playing', 'recently-played', ART_300.split('/').at(-1)]);
   });
 });
 
