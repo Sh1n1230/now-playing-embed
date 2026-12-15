@@ -20,9 +20,10 @@ describe('track conversion', () => {
     expect(track.artist).toBe('A, B');
   });
 
-  it('picks the largest artwork of at least 300px, else the first, or an empty string without images', () => {
+  it('picks the smallest artwork that is sharp on 2x screens, else the first, or an empty string without images', () => {
     const image = (width: number | null) => ({ url: String(width), width, height: width });
-    expect(pickAlbumArt([image(300), image(640), image(64)])).toBe('640');
+    expect(pickAlbumArt([image(640), image(300), image(64)])).toBe('300');
+    expect(pickAlbumArt([image(640), image(223)])).toBe('640');
     expect(pickAlbumArt([image(64), image(null)])).toBe('64');
     expect(pickAlbumArt([])).toBe('');
   });
