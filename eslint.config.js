@@ -9,7 +9,7 @@ export default defineConfig(
     ignores: ['.cloudflare/', '.wrangler/', 'coverage/', 'public/embed.js'],
   },
   {
-    files: ['src/**/*.ts', 'tools/**/*.ts', 'cloudflare.config.ts', 'vite.config.ts'],
+    files: ['src/**/*.ts', 'tools/**/*.ts', 'cloudflare.config.ts', 'vite.config.ts', 'vitest.config.ts'],
     extends: [eslint.configs.recommended, tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
