@@ -18,6 +18,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - If `embed.js` is loaded with `type="module"`, it now shows a warning in the console instead of silently doing nothing
 - When Spotify is slow, the README card is now returned after about 8 seconds at most. If that isn't enough time, it shows the track without artwork, or "Could not load the track"
 - The corner radius of the artwork is now 4px instead of 8px, to follow Spotify's guidelines
+- On macOS and Windows, English titles with many wide letters, such as W and m, or digits could come too close to the right edge of the README card or run past it
 
 ## [0.1.0] - 2026-12-14
 
@@ -30,4 +31,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: bbb5a4d886455173). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 07bf71399f231f04). Run `npm run docs:stamp` after updating. -->
