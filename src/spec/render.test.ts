@@ -82,6 +82,23 @@ describe('SVG card', () => {
     expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
   });
 
+  it('wraps a long artist onto a second line only if the title takes one, without making the card taller', () => {
+    const artist = 'とても長いアーティスト名'.repeat(10);
+    const card = (name: string) => {
+      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name, artist }) }) });
+      const lines = [...root.querySelectorAll(`text[font-size="${ARTIST_SIZE}"]:not([lang], [aria-hidden])`)];
+      const logoBottom = Number(root.querySelector('svg')?.getAttribute('y')) + LOGO_HEIGHT;
+      return { lines: lines.map((line) => line.textContent), height: root.getAttribute('height'), logoBottom };
+    };
+    const short = card(SHORT_TITLE);
+    const long = card(LONG_TITLE);
+    expect(short.lines).toHaveLength(2);
+    expect(short.lines.at(-1)).toMatch(/…$/);
+    expect(long.lines).toHaveLength(1);
+    expect(short.height).toBe(long.height);
+    expect(Number(short.height) - short.logoBottom).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+  });
+
   it('places the logo right below the text, inside the bottom padding of the card', () => {
     const layout = (name: string) => {
       const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });

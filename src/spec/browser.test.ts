@@ -193,6 +193,11 @@ describe('placement and appearance', () => {
     top.mockRestore();
   });
 
+  it('keeps the artwork in the vertical middle of a card with long text', async () => {
+    await embed();
+    expect(css()).toMatch(/\.art, \.art-ph \{[^}]*align-self: center/);
+  });
+
   it('wraps artist names instead of truncating them', async () => {
     await embed();
     expect(css()).toMatch(/\.artist \{[^}]*overflow-wrap: anywhere/);
