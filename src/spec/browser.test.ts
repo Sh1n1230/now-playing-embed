@@ -90,6 +90,21 @@ describe('content of the card', () => {
     expect(shadow().querySelector('.art, a')).toBeNull();
   });
 
+  it('marks only fixed text as English, because the language of track and artist names is unknown', async () => {
+    const langOf = (selector: string) => shadow().querySelector(selector)?.closest('[lang]')?.getAttribute('lang');
+    givenResponses(aNowPlaying(), aNowPlaying({ is_playing: false, track: null }));
+    await embed();
+    expect(['.label', '.track', '.artist', 'a.card'].map(langOf)).toEqual(['en', '', '', '']);
+    await advance(30 * SECOND);
+    expect(['.label', '.idle'].map(langOf)).toEqual(['en', 'en']);
+  });
+
+  it('does not tell the image CDN of Spotify which site shows the card', async () => {
+    givenResponses(aNowPlaying());
+    await embed();
+    expect(shadow().querySelector('.art')?.getAttribute('referrerpolicy')).toBe('no-referrer');
+  });
+
   it('adds no line for a missing artist, and does not end the label with "by"', async () => {
     givenResponses(aNowPlaying({ track: aTrack({ artist: '' }) }));
     await embed();

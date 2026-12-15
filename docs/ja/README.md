@@ -59,7 +59,7 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
    サイトには、次の iframe を貼ります。
 
    ```html
-   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
    iframe の代わりに script タグでも貼れます。先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書き、もう一度 `npm run deploy` を実行してください。
