@@ -36,6 +36,8 @@ npm run format:check
 npm run test:coverage
 npm run build
 npx cf deploy --prebuilt --dry-run
+npx playwright install --only-shell chromium
+npm run test:e2e
 npm run lint:ja
 npm run lint:en
 ```
@@ -43,6 +45,12 @@ npm run lint:en
 `build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
 
 コードの整形には [Prettier](https://prettier.io/) を使います。`format:check` が失敗したら、`npm run format` で直せます。文書と HTML は対象外です（理由は `.prettierignore` にあります）。
+
+### ブラウザでのテスト
+
+`npm run test:e2e` は、ビルドした Worker を手元で動かし、カードを Chromium で開きます（`e2e/`）。Spotify の応答は架空の曲に差し替えてあり、`.dev.vars` は読みません。初回だけ、`npx playwright install --only-shell chromium` で Chromium を入れてください。
+
+細かい振る舞いのテストは `src/spec/` に書きます。`e2e/` に足すのは、CSP、CORS、iframe のように、本物のブラウザでしか確かめられないものだけです。
 
 ### カードの部品
 
