@@ -5,12 +5,7 @@ import { SpotifyApiError, SpotifyRateLimitError, errorReason, parseRetryAfter } 
 
 export { SpotifyAuthError } from './auth.js';
 export { SpotifyNetworkError, SpotifyTimeoutError } from './timeout.js';
-export {
-  MAX_RETRY_AFTER_SECONDS,
-  SpotifyApiError,
-  SpotifyRateLimitError,
-  parseRetryAfter,
-} from './errors.js';
+export { MAX_RETRY_AFTER_SECONDS, SpotifyApiError, SpotifyRateLimitError, parseRetryAfter } from './errors.js';
 
 const BASE_URL = 'https://api.spotify.com/v1';
 
@@ -46,7 +41,7 @@ async function spotifyFetchOnce(path: string, token: string): Promise<Response> 
     `${BASE_URL}${path}`,
     { headers: { Authorization: `Bearer ${token}` } },
     SPOTIFY_TIMEOUT_MS,
-    path
+    path,
   );
 }
 
@@ -72,7 +67,9 @@ export async function spotifyFetch(path: string): Promise<Response | null> {
     rateLimitedUntil = Date.now() + retryAfter * 1000;
     // Only an exceeded quota has "reason": "QUOTA_EXCEEDED" in the body. Both wait for Retry-After, but the log tells them apart
     const isQuota = (await readBodyText(res, path, SPOTIFY_TIMEOUT_MS).catch(() => '')).includes('QUOTA_EXCEEDED');
-    console.warn(`[spotify] ${isQuota ? 'Quota' : 'Short-term rate limit'} exceeded. Not calling Spotify for ${retryAfter} seconds.`);
+    console.warn(
+      `[spotify] ${isQuota ? 'Quota' : 'Short-term rate limit'} exceeded. Not calling Spotify for ${retryAfter} seconds.`,
+    );
     throw new SpotifyRateLimitError(retryAfter);
   }
 

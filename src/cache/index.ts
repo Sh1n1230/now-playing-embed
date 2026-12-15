@@ -16,7 +16,7 @@ export class TtlCache<V = unknown> {
   /** @param maxKeys When full, set() first removes expired entries, then evicts the least recently read one (LRU) */
   constructor(
     private readonly ttlSeconds: number,
-    private readonly maxKeys: number
+    private readonly maxKeys: number,
   ) {}
 
   get(key: string): V | undefined {

@@ -28,13 +28,15 @@ export function analyzeCorsOrigins(raw: string | undefined): CorsOriginSettings 
       if (!origins.includes(origin)) origins.push(origin);
     } else {
       problems.push(
-        `CORS_ORIGIN: ignoring ${value} because it is not an origin. Write only the scheme and host (and port), like https://a.example.`
+        `CORS_ORIGIN: ignoring ${value} because it is not an origin. Write only the scheme and host (and port), like https://a.example.`,
       );
     }
   }
   if (values.includes('*')) {
     if (origins.length === 0 && problems.length === 0) return { origins: ['*'], problems: [] };
-    problems.push('CORS_ORIGIN: ignoring * because it cannot be combined with other origins (only the origins you listed are allowed).');
+    problems.push(
+      'CORS_ORIGIN: ignoring * because it cannot be combined with other origins (only the origins you listed are allowed).',
+    );
   }
   return { origins, problems };
 }

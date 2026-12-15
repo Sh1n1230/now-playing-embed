@@ -111,7 +111,10 @@ describe('npm run setup', () => {
 
   it('passes a URL with & as a single argument on Windows', () => {
     const url = 'https://accounts.spotify.com/authorize?a=1&b=2';
-    expect(browserCommand(url, 'win32')).toEqual({ command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url] });
+    expect(browserCommand(url, 'win32')).toEqual({
+      command: 'rundll32.exe',
+      args: ['url.dll,FileProtocolHandler', url],
+    });
     expect(browserCommand(url, 'darwin')).toEqual({ command: 'open', args: [url] });
   });
 
@@ -125,7 +128,7 @@ describe('npm run setup', () => {
       const path = join(dir, '.dev.vars');
       upsertVarsFile(path, values);
       expect(readFileSync(path, 'utf8')).toBe(
-        'SPOTIFY_CLIENT_ID=id\nSPOTIFY_CLIENT_SECRET=secret\nSPOTIFY_REFRESH_TOKEN=AQ-token_1\n'
+        'SPOTIFY_CLIENT_ID=id\nSPOTIFY_CLIENT_SECRET=secret\nSPOTIFY_REFRESH_TOKEN=AQ-token_1\n',
       );
       expect(statSync(path).mode & 0o777).toBe(0o600);
     });
@@ -154,7 +157,10 @@ describe('npm run setup', () => {
     const visit = async (query: string) => {
       const { get } = await import('node:http');
       return new Promise<number | undefined>((done, fail) => {
-        get(`${app.redirectUri}?${query}`, { agent: false }, (res) => (res.resume(), done(res.statusCode))).on('error', fail);
+        get(`${app.redirectUri}?${query}`, { agent: false }, (res) => (res.resume(), done(res.statusCode))).on(
+          'error',
+          fail,
+        );
       });
     };
     const start = () => {

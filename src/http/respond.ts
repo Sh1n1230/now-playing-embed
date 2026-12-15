@@ -40,7 +40,7 @@ export function sendError(
   status: ErrorStatus,
   code: ErrorCode,
   error: string,
-  extra: Record<string, unknown> = {}
+  extra: Record<string, unknown> = {},
 ): Response {
   c.header('Cache-Control', 'no-store');
   return c.json({ error, code, ...extra }, status);

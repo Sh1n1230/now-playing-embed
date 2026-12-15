@@ -18,7 +18,13 @@ const LONG_TITLE = 'とても長い曲名'.repeat(20);
 
 /** Parses the drawn SVG as XML. Throws if it is malformed. */
 function render(input: Partial<CardInput> = {}) {
-  const svg = renderNowPlayingCard({ nowPlaying: aNowPlaying(), artDataUri: null, theme: 'dark', timeZone: 'UTC', ...input });
+  const svg = renderNowPlayingCard({
+    nowPlaying: aNowPlaying(),
+    artDataUri: null,
+    theme: 'dark',
+    timeZone: 'UTC',
+    ...input,
+  });
   return { svg, root: new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement };
 }
 
@@ -72,7 +78,9 @@ describe('SVG card', () => {
     const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
     const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
     const descent = ARTIST_SIZE * 0.3;
-    expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+    expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(
+      LOGO_HEIGHT / 2,
+    );
   });
 
   it('places the logo right below the text, inside the bottom padding of the card', () => {
@@ -168,7 +176,8 @@ describe('colors', () => {
   };
 
   it.each(Object.entries(THEMES))('%s has text with at least 4.5:1 contrast', (_name, theme) => {
-    for (const color of [theme.fg, theme.muted, theme.accent]) expect(contrast(color, theme.bg)).toBeGreaterThanOrEqual(4.5);
+    for (const color of [theme.fg, theme.muted, theme.accent])
+      expect(contrast(color, theme.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.sub, theme.placeholder)).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -204,7 +213,7 @@ describe('only small images from the Spotify CDN are embedded in the SVG', () =>
       respondWith(() => image());
       expect(await fetchImageDataUri(url)).toBeNull();
       expect(callsTo('')).toHaveLength(0);
-    }
+    },
   );
 
   it.each([
@@ -212,7 +221,10 @@ describe('only small images from the Spotify CDN are embedded in the SVG', () =>
     ['an empty body', () => image({}, '')],
     ['a Content-Length over the limit', () => image({ 'content-length': String(512 * 1024 + 1) })],
     ['a body over the limit', () => image({}, new Uint8Array(512 * 1024 + 1))],
-    ['a redirect to a host that is not allowed', () => new Response(null, { status: 302, headers: { location: 'https://evil.example/' } })],
+    [
+      'a redirect to a host that is not allowed',
+      () => new Response(null, { status: 302, headers: { location: 'https://evil.example/' } }),
+    ],
   ])('does not use %s', async (_name, respond) => {
     respondTo('i.scdn.co', respond);
     expect(await fetchImageDataUri(ART_300)).toBeNull();

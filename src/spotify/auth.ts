@@ -105,9 +105,7 @@ async function refreshAccessToken(): Promise<TokenState> {
 
   const refreshToken = rotatedRefreshToken ?? config.spotify.refreshToken;
   const stateAtStart = tokenState;
-  const credentials = Buffer.from(
-    `${config.spotify.clientId}:${config.spotify.clientSecret}`
-  ).toString('base64');
+  const credentials = Buffer.from(`${config.spotify.clientId}:${config.spotify.clientSecret}`).toString('base64');
 
   const res = await fetchWithTimeout(
     TOKEN_URL,
@@ -123,7 +121,7 @@ async function refreshAccessToken(): Promise<TokenState> {
       }),
     },
     SPOTIFY_TIMEOUT_MS,
-    TOKEN_URL
+    TOKEN_URL,
   );
 
   if (!res.ok) {
@@ -188,7 +186,7 @@ function adoptRotatedRefreshToken(token: string): void {
   console.warn(
     '[spotify] Spotify issued a new refresh_token. This isolate uses the new one, ' +
       'but the registered SPOTIFY_REFRESH_TOKEN is still the old one. ' +
-      'Run `npm run setup` and register it again.'
+      'Run `npm run setup` and register it again.',
   );
 }
 

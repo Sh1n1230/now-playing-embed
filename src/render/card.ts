@@ -54,7 +54,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     labelOffset + labelWidth(labelText),
     ...titleLines.map((line) => visualWidth(line) * TITLE_SIZE),
     visualWidth(artist) * ARTIST_SIZE,
-    LOGO_WIDTH
+    LOGO_WIDTH,
   );
   return renderFrame(
     content.speech,
@@ -63,7 +63,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     `${renderArt(artDataUri, colors, idSuffix)}
     ${playing ? equalizer(TEXT_X, LABEL_Y, colors) : ''}
     ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artist, colors)}`
+    ${renderTrack(titleLines, artist, colors)}`,
   );
 }
 
@@ -80,7 +80,7 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
     { width: PADDING + textWidth + PADDING, height: LABEL_Y + 42 },
     colors,
     `${renderLabel(label, PADDING, colors.fill('muted'))}
-    <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`
+    <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`,
   );
 }
 
@@ -132,7 +132,7 @@ class Colors {
     if (!this.auto) return '';
     const light = THEMES.light;
     const rules = (Object.keys(light) as (keyof Theme)[]).map(
-      (role) => `.now-playing-auto .now-playing-${role} { fill: ${light[role]}; }`
+      (role) => `.now-playing-auto .now-playing-${role} { fill: ${light[role]}; }`,
     );
     return `
   <style>@media (prefers-color-scheme: light) {
@@ -171,12 +171,14 @@ function renderTrack(titleLines: string[], artist: string, colors: Colors): stri
   const firstY = LABEL_Y + 24;
   const parts = titleLines.map(
     (line, i) =>
-      `<text x="${TEXT_X}" y="${firstY + i * TITLE_LINE_HEIGHT}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`
+      `<text x="${TEXT_X}" y="${firstY + i * TITLE_LINE_HEIGHT}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`,
   );
   let lastY = firstY + (titleLines.length - 1) * TITLE_LINE_HEIGHT;
   if (artist) {
     lastY += 19;
-    parts.push(`<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(artist)}</text>`);
+    parts.push(
+      `<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(artist)}</text>`,
+    );
   }
   parts.push(renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${TEXT_X}" y="${lastY + LOGO_GAP}"`));
   return parts.join('\n    ');
@@ -191,7 +193,7 @@ function equalizer(x: number, baselineY: number, colors: Colors): string {
   const bars = BARS.map(({ height, animation, keyframes }, i) => {
     css.push(
       `.now-playing-eq-${i} { animation: now-playing-eq-${i} ${animation}; }`,
-      `@keyframes now-playing-eq-${i} { ${keyframes} }`
+      `@keyframes now-playing-eq-${i} { ${keyframes} }`,
     );
     const barX = x + i * (BAR_WIDTH + BAR_GAP);
     return `<rect class="now-playing-eq-${i}" x="${barX}" y="${baselineY - height}" width="${BAR_WIDTH}" height="${height}" rx="${BAR_WIDTH / 2}"/>`;

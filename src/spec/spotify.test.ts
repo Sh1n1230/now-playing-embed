@@ -6,12 +6,24 @@ import { getAccessToken } from '../spotify/auth.js';
 import { parseRetryAfter } from '../spotify/errors.js';
 import { SCOPES, exchangeCodeForTokens } from '../spotify/oauth.js';
 import { pickAlbumArt, toTrackSummary } from '../spotify/track.js';
-import { NOW, aSpotifyTrack, callsTo, givenNothingPlaying, givenPlaying, jsonOk, logged, respondTo } from './support.js';
+import {
+  NOW,
+  aSpotifyTrack,
+  callsTo,
+  givenNothingPlaying,
+  givenPlaying,
+  jsonOk,
+  logged,
+  respondTo,
+} from './support.js';
 
 const TOKEN = 'accounts.spotify.com/api/token';
 const PLAYING = '/me/player/currently-playing';
 const api = () => createApp().request('/api/now-playing');
-const tokenError = (error: string, status = 400) => () => Response.json({ error }, { status });
+const tokenError =
+  (error: string, status = 400) =>
+  () =>
+    Response.json({ error }, { status });
 const sentForm = (index: number) => Object.fromEntries(callsTo(TOKEN)[index]?.init?.body as URLSearchParams);
 
 describe('track conversion', () => {
@@ -44,7 +56,7 @@ describe('access token', () => {
     vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret\n');
     await getAccessToken();
     expect(new Headers(callsTo(TOKEN)[0]?.init?.headers).get('Authorization')).toBe(
-      `Basic ${btoa('spec-client-id:spec-client-secret')}`
+      `Basic ${btoa('spec-client-id:spec-client-secret')}`,
     );
   });
 
@@ -82,7 +94,7 @@ describe('access token', () => {
       vi.stubEnv('SPOTIFY_REFRESH_TOKEN', 'new-refresh-token');
       await api();
       expect(callsTo(TOKEN)).toHaveLength(2);
-    }
+    },
   );
 
   it('does not treat a 5xx as an authentication failure, and tries again after 15 seconds', async () => {
@@ -240,10 +252,25 @@ describe('the log of a failed response', () => {
   const spotifyError = { error: { status: 403, message: 'Insufficient client scope' }, item: aSpotifyTrack() };
 
   it.each([
-    ['the error message of the Spotify API', PLAYING, () => Response.json(spotifyError, { status: 403 }), 'Insufficient client scope'],
+    [
+      'the error message of the Spotify API',
+      PLAYING,
+      () => Response.json(spotifyError, { status: 403 }),
+      'Insufficient client scope',
+    ],
     ['the error code of the token endpoint', TOKEN, tokenError('invalid_request'), 'invalid_request'],
-    ['only the status for other JSON', PLAYING, () => Response.json({ item: aSpotifyTrack() }, { status: 500 }), '(500)'],
-    ['only the status for a body that is not JSON', PLAYING, () => new Response('Midnight Drive', { status: 500 }), '(500)'],
+    [
+      'only the status for other JSON',
+      PLAYING,
+      () => Response.json({ item: aSpotifyTrack() }, { status: 500 }),
+      '(500)',
+    ],
+    [
+      'only the status for a body that is not JSON',
+      PLAYING,
+      () => new Response('Midnight Drive', { status: 500 }),
+      '(500)',
+    ],
     ['no part of an unreadable success', PLAYING, () => new Response('{"item":{"name":"Midnight Drive"'), 'not JSON'],
   ])('has %s, and never track information', async (_name, url, respond, reason) => {
     respondTo(url, respond);

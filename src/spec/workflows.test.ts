@@ -36,7 +36,9 @@ describe.each(WORKFLOWS)('%s', (name) => {
   });
 
   it('pin external actions to a commit SHA, with the version in a comment', () => {
-    const uses = read(name).split('\n').filter((line) => /^\s*(?:- )?uses:/.test(line));
+    const uses = read(name)
+      .split('\n')
+      .filter((line) => /^\s*(?:- )?uses:/.test(line));
     expect(uses.length).toBeGreaterThan(0);
     for (const line of uses) expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
   });

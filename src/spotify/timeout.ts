@@ -67,7 +67,7 @@ export async function fetchWithTimeout(
   url: string,
   init: RequestInit,
   timeoutMs: number,
-  target: string
+  target: string,
 ): Promise<Response> {
   try {
     return await fetch(url, {
