@@ -6,7 +6,8 @@ export const PADDING = 14;
 export const CORNER_RADIUS = 12;
 
 export const ART_SIZE = 112;
-export const ART_RADIUS = 8;
+/** The guidelines ask for 4px on small and medium devices and 8px on large ones (docs/display-rules.md explains the choice). */
+export const ART_RADIUS = 4;
 /** Between the artwork and the text */
 export const ART_GAP = 16;
 

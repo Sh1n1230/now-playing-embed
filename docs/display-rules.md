@@ -16,6 +16,8 @@ However you add the card, its colors follow the dark or light setting of the vie
 
 The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
 
+The artwork has a corner radius of 4px. The Design & Branding Guidelines ask for 4px on small and medium devices and 8px on large ones. An image in a README can't change its corners to suit the viewer's screen, and the artwork is only 112px wide, so every card uses 4px.
+
 The title is never underlined. The border changes color while the pointer is over the card, and an outline appears around the card while it has keyboard focus.
 
 ## Playing indicator
@@ -42,4 +44,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 3364d0fd7e28f2ae). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 6d41bbb52c4ab465). Run `npm run docs:stamp` after updating. -->
