@@ -42,6 +42,4 @@ You can add `async` or `defer` to the tag. `type="module"` isn't supported.
 
 You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
 
-<!-- Translated from docs/ja/embedding.md (sha256: cfc69723c73ce6be). Run `npm run docs:stamp` after updating. -->
-
 <!-- Translated from docs/ja/embedding.md (sha256: 97d6d6fa344d73c7). Run `npm run docs:stamp` after updating. -->
