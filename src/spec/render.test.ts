@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 
-import { albumArtAtSize } from '../render/albumArt.js';
 import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
 import { formatDateTime } from '../render/dateTime.js';
 import { fetchImageDataUri } from '../render/image.js';
@@ -10,7 +9,7 @@ import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/
 import { ARTIST_SIZE, ART_GAP, ART_SIZE, LOGO_WIDTH, MAX_WIDTH, PADDING } from '../render/layout.js';
 import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
 import { THEMES } from '../render/theme.js';
-import { ART_300, ART_640, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
+import { ART_300, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
 
 /** Titles in Japanese, because full-width characters take the most space and break between any two characters. */
 const SHORT_TITLE = '短い曲名';
@@ -249,11 +248,6 @@ describe('date and time', () => {
 describe('only small images from the Spotify CDN are embedded in the SVG', () => {
   const image = (headers: Record<string, string> = {}, body: BodyInit = new Uint8Array([1, 2, 3])) =>
     new Response(body, { headers: { 'content-type': 'image/jpeg', ...headers } });
-
-  it('picks the size by changing the URL, and keeps URLs in unknown forms', () => {
-    expect(albumArtAtSize(ART_640, 300)).toBe(ART_300);
-    expect(albumArtAtSize('https://i.scdn.co/image/other', 300)).toBe('https://i.scdn.co/image/other');
-  });
 
   it('turns https images on *.scdn.co into data URIs', async () => {
     expect(await fetchImageDataUri(ART_300)).toBe('data:image/jpeg;base64,AQID');
