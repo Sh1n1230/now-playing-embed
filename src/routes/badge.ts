@@ -8,6 +8,14 @@ import { CARD_ART_SIZE, albumArtAtSize } from '../render/albumArt.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { fetchImageDataUri } from '../render/image.js';
 import { resolveThemeOption } from '../render/theme.js';
+import { Deadline } from '../util/deadline.js';
+
+/**
+ * How long a view may wait in total. The calls to Spotify and for the artwork have their own timeouts, which add up to 35 seconds,
+ * but camo gives up earlier and then the README shows a broken image. GitHub does not document how long camo waits.
+ * The open-source version waited 10 seconds by default, so this stays below that.
+ */
+export const BADGE_DEADLINE_MS = 8_000;
 
 /** CSP for when the SVG is opened directly. The image is embedded as a data URI, so nothing external is needed. */
 const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
@@ -48,16 +56,32 @@ function cachedArt(url: string): Promise<string | null> {
   );
 }
 
+/**
+ * Lets work continue after the response, so that a slow result (or failure) still reaches the cache and the next view does not
+ * wait for it again. Workers stop everything else once the response has been sent.
+ */
+function finishInBackground<T>(c: Context, work: Promise<T>): Promise<T> {
+  // Only the Worker has an execution context, and Hono throws without one (as in the specs)
+  try {
+    c.executionCtx.waitUntil(work);
+  } catch {
+    // Nothing to keep alive
+  }
+  return work;
+}
+
 export async function badgeRoute(c: Context): Promise<Response> {
-  const nowPlaying = await collectNowPlayingOrNull();
+  const deadline = new Deadline(BADGE_DEADLINE_MS);
+  const nowPlaying = await deadline.resultOr(finishInBackground(c, collectNowPlayingOrNull()), null);
   if (!nowPlaying) return unavailableBadge(c);
 
   const artUrl = nowPlaying.track?.album_art_url;
+  const artDataUri = artUrl ? await deadline.resultOr(finishInBackground(c, cachedArt(artUrl)), null) : null;
   return sendSvg(
     c,
     renderNowPlayingCard({
       nowPlaying,
-      artDataUri: artUrl ? await cachedArt(artUrl) : null,
+      artDataUri,
       theme: resolveThemeOption(c.req.query('theme')),
       timeZone: config.timeZone,
     })

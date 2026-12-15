@@ -24,6 +24,8 @@
 
 先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「Could not load the track」と表示されます。
 
+`async` や `defer` を付けても動きます。`type="module"` では動きません。
+
 | 属性 | 値 | 既定 |
 |---|---|---|
 | `data-target` | カードを入れる要素の CSS セレクタ | スクリプトの直後 |
@@ -35,7 +37,7 @@
 ## サイト（iframe）
 
 ```html
-<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
 `theme`、`max_width`、`transparent`、`refresh` を指定できます（値は上の表と同じ）。`CORS_ORIGIN` の設定は要りません。JavaScript が動かないときは、README と同じ画像のカードを出します。この画像は自動では更新されません。
