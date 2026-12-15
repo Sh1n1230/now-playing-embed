@@ -17,7 +17,7 @@ import {
   TITLE_SIZE,
 } from './layout.js';
 import { THEMES, FONT_STACK, type Theme, type ThemeName, type ThemeOption } from './theme.js';
-import { escapeXml, svgIdSuffix, visualWidth, wrapToWidth, truncateToWidth } from './text.js';
+import { escapeXml, svgIdSuffix, visualWidth, wrapToWidth } from './text.js';
 import { LOGO_COLORS, renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 
@@ -26,6 +26,9 @@ const TEXT_X = PADDING + ART_SIZE + ART_GAP;
 const TEXT_WIDTH = MAX_WIDTH - TEXT_X - PADDING;
 // SVG places text by its baseline, so these have no counterpart in the CSS of the HTML card
 const LABEL_Y = 24;
+const ARTIST_LINE_HEIGHT = 15;
+/** Lines of the title and the artist together. The height of the card is fixed, and more would push the logo into the bottom padding */
+const MAX_TEXT_LINES = 3;
 /** From the baseline of the last text line to the top of the logo. Wider than the required clear space (half the height of the icon, about 11px) */
 const LOGO_GAP = 16;
 
@@ -49,11 +52,11 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
   const labelText = label + (when && LABEL_SEPARATOR + when);
   const labelOffset = playing ? BARS_WIDTH + BARS_TO_LABEL : 0;
   const titleLines = wrapToWidth(track.name, TEXT_WIDTH / TITLE_SIZE, 2);
-  const artist = truncateToWidth(track.artist, TEXT_WIDTH / ARTIST_SIZE);
+  const artistLines = wrapToWidth(track.artist, TEXT_WIDTH / ARTIST_SIZE, MAX_TEXT_LINES - titleLines.length);
   const textWidth = Math.max(
     labelOffset + labelWidth(labelText),
     ...titleLines.map((line) => visualWidth(line) * TITLE_SIZE),
-    visualWidth(artist) * ARTIST_SIZE,
+    ...artistLines.map((line) => visualWidth(line) * ARTIST_SIZE),
     LOGO_WIDTH
   );
   return renderFrame(
@@ -63,7 +66,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     `${renderArt(artDataUri, colors, idSuffix)}
     ${playing ? equalizer(TEXT_X, LABEL_Y, colors) : ''}
     ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artist, colors)}`
+    ${renderTrack(titleLines, artistLines, colors)}`
   );
 }
 
@@ -169,18 +172,18 @@ function renderLabel(label: string, x: number, fill: string): string {
   return `<text lang="en" x="${x}" y="${LABEL_Y}" font-size="${LABEL_SIZE}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
 }
 
-/** Stacks the title (up to 2 lines), the artist, and the Spotify logo from top to bottom. */
-function renderTrack(titleLines: string[], artist: string, colors: Colors): string {
+/** Stacks the title (up to 2 lines), the artist (up to 2 lines if the title takes one), and the Spotify logo from top to bottom. */
+function renderTrack(titleLines: string[], artistLines: string[], colors: Colors): string {
   const firstY = LABEL_Y + 24;
   const parts = titleLines.map(
     (line, i) =>
       `<text x="${TEXT_X}" y="${firstY + i * TITLE_LINE_HEIGHT}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`
   );
   let lastY = firstY + (titleLines.length - 1) * TITLE_LINE_HEIGHT;
-  if (artist) {
-    lastY += 19;
-    parts.push(`<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(artist)}</text>`);
-  }
+  artistLines.forEach((line, i) => {
+    lastY += i === 0 ? 19 : ARTIST_LINE_HEIGHT;
+    parts.push(`<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(line)}</text>`);
+  });
   parts.push(renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${TEXT_X}" y="${lastY + LOGO_GAP}"`));
   return parts.join('\n    ');
 }
