@@ -6,7 +6,7 @@ import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../
 import { formatDateTime } from '../render/dateTime.js';
 import { fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
-import { ARTIST_SIZE, LOGO_WIDTH, MAX_WIDTH } from '../render/layout.js';
+import { ARTIST_SIZE, ART_GAP, ART_SIZE, LOGO_WIDTH, MAX_WIDTH, PADDING } from '../render/layout.js';
 import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
 import { THEMES } from '../render/theme.js';
 import { ART_300, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
@@ -153,6 +153,60 @@ describe('text wrapping (<text> does not wrap by itself)', () => {
     const text = truncateToWidth('あいうえお かきくけこ', 6.5);
     expect(visualWidth(text)).toBeLessThanOrEqual(6.5);
     expect(text).toMatch(/\S…$/);
+  });
+
+  /**
+   * The largest bold or regular advance (em, rounded up) of each ASCII character in San Francisco, Selawik (which Microsoft made with
+   * the same widths as Segoe UI), and Arial, measured in Chrome on macOS with SVG text.
+   */
+  const MEASURED: [number, string][] = [
+    [0.29, " ijl"],
+    [0.32, "I"],
+    [0.33, "',.|"],
+    [0.34, "!:;"],
+    [0.39, "ft"],
+    [0.41, "()[]r{}"],
+    [0.44, "\\"],
+    [0.45, "/"],
+    [0.48, "*-"],
+    [0.5, "`"],
+    [0.55, "\"z"],
+    [0.56, "svx"],
+    [0.57, "ac"],
+    [0.58, "17Jeky"],
+    [0.61, "_"],
+    [0.62, "2?FLghnou"],
+    [0.63, "bdpq"],
+    [0.64, "5T"],
+    [0.65, "#$3"],
+    [0.66, "069"],
+    [0.67, "48EPSZ"],
+    [0.69, "Y"],
+    [0.7, "V"],
+    [0.71, "+<=>X^~"],
+    [0.73, "ABCKR"],
+    [0.74, "DU"],
+    [0.77, "H"],
+    [0.78, "GOQ"],
+    [0.79, "N"],
+    [0.83, "w"],
+    [0.85, "&"],
+    [0.92, "m"],
+    [0.96, "M"],
+    [1.01, "W"],
+    [1.02, "%@"],
+  ];
+
+  it('keeps a full line of any character inside the card in the fonts of macOS and Windows, without leaving much space', () => {
+    const TEXT_WIDTH = MAX_WIDTH - PADDING - ART_SIZE - ART_GAP - PADDING;
+    expect(MEASURED.flatMap(([, characters]) => [...characters])).toHaveLength(95);
+    for (const [width, characters] of MEASURED) {
+      for (const character of characters) {
+        const overflow = TEXT_WIDTH * (width / visualWidth(character) - 1);
+        expect(overflow, character).toBeLessThan(PADDING);
+        expect(visualWidth(character), character).toBeLessThanOrEqual(width + 0.1);
+      }
+    }
   });
 
   it('drops unpaired surrogates, which XML cannot represent', () => {

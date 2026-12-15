@@ -19,6 +19,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - When Spotify is slow, the README card is now returned after about 8 seconds at most. If that isn't enough time, it shows the track without artwork, or "Could not load the track"
 - The corner radius of the artwork is now 4px instead of 8px, to follow Spotify's guidelines
 - The artwork is now chosen from the images that Spotify returns, instead of by changing the URL. `album_art_url` in `/api/now-playing` is now the 300px image instead of the 640px one
+- On macOS and Windows, English titles with many wide letters, such as W and m, or digits could come too close to the right edge of the README card or run past it
 
 ## [0.1.0] - 2026-12-14
 
@@ -31,4 +32,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: cad5a854cdd55fb0). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 94cdff7409ec6343). Run `npm run docs:stamp` after updating. -->

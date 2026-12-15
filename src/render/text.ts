@@ -70,18 +70,38 @@ function clusterWidth(cluster: string): number {
 }
 
 /**
- * Width of a half-width character (em). Advances in Helvetica and Arial (per 1000 units of em: 222-278 for i and l, 500-556 for most lowercase,
- * 667-722 for most uppercase, 833-944 for M and W), rounded up to avoid overflow.
- * With a flat 0.5em, English titles with many capitals ran past the right edge of the card.
+ * Width of a half-width character (em), based on the largest bold advance in the fonts that viewers really get, which are
+ * San Francisco (macOS and iOS), Segoe UI (Windows), and Arial. They differ, and the SVG cannot know which one draws it.
+ * render.test.ts has the measured values.
  */
 function halfWidth(cluster: string): number {
   const base = cluster.normalize('NFD')[0] ?? cluster;
-  if (/[iljt.,:;'|!]/.test(base)) return 0.3;
-  if (base === ' ') return 0.3;
-  if (/[MW]/.test(base)) return 0.85;
-  if (/[mw]|\p{Lu}/u.test(base)) return 0.7;
-  return 0.55;
+  return (HALF_WIDTHS.find(([pattern]) => pattern.test(base))?.[1] ?? 0.71) * FONT_ALLOWANCE;
 }
+
+/**
+ * No font has the largest advance for every character, so adding them up leaves too much space on the right of ordinary titles.
+ * Even for a line with only the widest characters, the part that this takes away stays within the padding of the card.
+ */
+const FONT_ALLOWANCE = 0.96;
+
+/** The first pattern that matches decides. Anything else, such as symbols, is 0.71. */
+const HALF_WIDTHS: readonly (readonly [RegExp, number])[] = [
+  [/[Iijl.,:;'\u2018\u2019!| \u00b7]/, 0.34],
+  [/[tfr()[\]{}/\\]/, 0.45],
+  [/[*`-]/, 0.5],
+  [/["\u201c\u201d]/, 0.55],
+  [/[W%@\u2014\u2026]/, 1.02],
+  [/[\u00c6\u0152\u0416\u0428\u0429\u042e]/, 1.14],
+  [/[Mm\u00e6\u0153]/, 0.98],
+  [/[w&\u03a6\u0436\u0448\u0449\u044b\u044e\u03c8\u03c9]/, 0.9],
+  [/[EFJLPSTYZ]/, 0.69],
+  [/[ABCDKRUVX]/, 0.75],
+  [/\p{Lu}/u, 0.81],
+  [/[acekvxyz]/, 0.6],
+  [/s/, 0.57],
+  [/\p{Nd}|\p{Ll}/u, 0.67],
+];
 
 /** Characters shown as emoji by default (⚡ ☕ 🫠, regional indicators of flags, and so on). Does not include # * 0-9. */
 const EMOJI_PRESENTATION = /^\p{Emoji_Presentation}/u;
