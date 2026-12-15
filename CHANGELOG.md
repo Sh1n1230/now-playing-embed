@@ -4,6 +4,14 @@ English | [日本語](docs/ja/CHANGELOG.md)
 
 Changes that matter to users, by version. [Versioning](docs/versioning.md) explains how versions are numbered.
 
+## [Unreleased]
+
+- Fixed a bug where overlapping token refreshes could discard a valid refresh token and leave the card at "Could not load the track"
+- Logs no longer contain artwork URLs or the body of Spotify's responses. The advice for fixing failed authentication now appears only in the log, not in the public response
+- On cards for sites, the title is no longer underlined on hover or keyboard focus
+- When the card is shown many times at once, the Worker now calls Spotify once instead of once per view. If Cloudflare runs the Worker in several places, each of them calls once
+- In GitHub READMEs, the image card could stay several minutes old. `/badge.svg` now returns `private` and `max-age=0`
+
 ## [0.1.0] - 2026-12-14
 
 The first version.
@@ -15,4 +23,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 50198f2e5d28d356). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: f7251a95f4448b20). Run `npm run docs:stamp` after updating. -->

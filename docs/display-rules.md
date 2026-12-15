@@ -16,7 +16,7 @@ However you add the card, its colors follow the dark or light setting of the vie
 
 The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
 
-The title is underlined only while the pointer is over the card or the card has keyboard focus.
+The title is never underlined. The border changes color while the pointer is over the card, and an outline appears around the card while it has keyboard focus.
 
 ## Playing indicator
 
@@ -42,4 +42,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 0f2da55e00bc02ba). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 3bb8604712d2c53d). Run `npm run docs:stamp` after updating. -->

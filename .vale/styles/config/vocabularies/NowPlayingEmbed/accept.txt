@@ -1,6 +1,7 @@
 # Names and terms that Vale does not know, one regular expression per line
 actionlint
 camo
+GitHub
 CLAUDE\.md
 jsdom
 now-playing-embed
