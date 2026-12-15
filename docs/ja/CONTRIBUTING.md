@@ -41,6 +41,22 @@ npm run lint:en
 
 `build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
 
+### 静的ファイルのヘッダー
+
+`npm run dev` では `public/_headers` が効きません。デモ画面（`/`）の CSP や `embed.js` の `Cache-Control` は付かないので、変えたときはデプロイしてから確かめてください。
+
+```sh
+curl -I https://your-worker.example/
+curl -I https://your-worker.example/embed.js
+```
+
+| パス | 確かめるヘッダー |
+|---|---|
+| `/` | `Content-Security-Policy`、`X-Frame-Options`、`X-Content-Type-Options` |
+| `/embed.js` | `Cache-Control`、`Cross-Origin-Resource-Policy` |
+
+値が `public/_headers` と同じならかまいません。CSP を変えたときは、ブラウザでデモ画面を開き、コンソールに CSP のエラーが出ないことも確かめてください。`/embed` など Worker を通るパスのヘッダーは、`npm run dev` でも付きます。
+
 ### カードの部品
 
 README 用の画像（`src/render/card.ts`）と、サイトに貼るカード（`src/embed/`）は、描き方だけが違います。文言、時刻、色、寸法、再生中の棒は `src/render/` の同じ部品を使うので、変えるときは部品の方を直してください。両方の文言と時刻が同じになることを、`src/spec/browser.test.ts` で確かめています。
