@@ -14,6 +14,19 @@
 
 最初のデプロイは、Spotify の認証情報がまだ無いので失敗します。作られたリポジトリを手元に clone し、クイックスタートの手順2から4を続けると動きます。
 
+## GitHub Actions からデプロイする
+
+`main` に統合するたびに、検査がすべて通ったあとで自動でデプロイできます。既定では動きません。Cloudflare のボタンから始めた場合は Cloudflare がデプロイするので、この設定は要りません。
+
+先に手元で `npm run deploy` を1回実行し、Spotify の認証情報を Cloudflare に登録してください。GitHub Actions は Spotify の認証情報を扱いません。
+
+1. Cloudflare で、Worker を編集する権限だけを持つ [API トークン](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)を作る
+2. GitHub のリポジトリの Settings で `production` という Environment を作り、デプロイできるブランチを `main` だけにする
+3. その Environment の secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を登録する
+4. リポジトリの Actions の variables に `DEPLOY_TO_CLOUDFLARE` を作り、値を `true` にする
+
+デプロイされるのは `main` の `cloudflare.config.ts` の設定です。手元だけで変えた設定は反映されません。
+
 ## 設定
 
 `cloudflare.config.ts` の `env` に書き、`npm run deploy` でデプロイすると反映されます。
