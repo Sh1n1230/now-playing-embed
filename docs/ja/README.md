@@ -21,6 +21,17 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 - :pushpin: GitHub の README には画像で、サイトには script タグか iframe で貼れます。
 - :package: 曲の情報はデータベースにもファイルにも保存しないので、Worker のほかに用意するサーバーはありません。
 
+## :balance_scale: Spotify の規約への配慮
+
+Spotify の[規約](https://developer.spotify.com/terms)と[デザインのガイドライン](https://developer.spotify.com/documentation/design)に沿うことを目指して作っています。Spotify の承認や、Spotify との提携はありません。
+
+- **ロゴ**: 曲を出すカードには、Spotify のロゴをアイコンだけにせず、文字まで入った形で添えます。
+- **ジャケット**: 角を丸めるほかは加工しません。ぼかしたり、上に文字を重ねたり、色を取り出したりしません。
+- **色と名前**: Spotify の製品と間違われないように、[緑を使わず](display-rules.md#now-playingが青い理由)、名前にも Spotify を入れていません。
+- **データ**: 曲の情報は最大30秒、ジャケットは最大10分、メモリに置くだけです。再生の履歴はためず、AI にも渡しません。
+
+理由は[表示の決まり](display-rules.md)と[プライバシー](privacy.md)にあります。
+
 <a id="quick-start"></a>
 
 ## :rocket: クイックスタート
