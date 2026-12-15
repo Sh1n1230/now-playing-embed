@@ -82,7 +82,7 @@ export async function spotifyFetch(path: string): Promise<Response | null> {
   // Without this check, callers would read `data.items` as undefined
   // and fail with a TypeError that hides the cause.
   if (!res.ok) {
-    throw new SpotifyApiError(res.status, path, errorReason(await res.text().catch(() => '')));
+    throw new SpotifyApiError(res.status, path, errorReason(await readBodyText(res, path, SPOTIFY_TIMEOUT_MS).catch(() => '')));
   }
 
   return res;

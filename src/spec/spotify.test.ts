@@ -253,6 +253,12 @@ describe('the log of a failed response', () => {
   });
 });
 
+it('explains a 403 with the conditions of the Personal Tier first', async () => {
+  respondTo(PLAYING, () => new Response('', { status: 403 }));
+  await api();
+  expect(logged('error')).toMatch(/Spotify Premium.*User Management.*scope/);
+});
+
 describe('OAuth', () => {
   const app = { clientId: 'id', clientSecret: 'secret', redirectUri: 'http://127.0.0.1:8899/callback' };
 

@@ -73,7 +73,7 @@ export function aSpotifyTrack(overrides: Partial<SpotifyTrack> = {}): SpotifyTra
 
 /** A local file on the user's device. Returned without an ID or a link. */
 export function aLocalFile(): SpotifyTrack {
-  return aSpotifyTrack({ id: null, is_local: true, external_urls: {} as { spotify: string } });
+  return aSpotifyTrack({ id: null, is_local: true, external_urls: {} });
 }
 
 /** A track in the public form. */
