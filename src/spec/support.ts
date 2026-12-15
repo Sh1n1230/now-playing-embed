@@ -16,7 +16,7 @@ import type { NowPlayingResponse, SpotifyTrack, TrackSummary } from '../types/in
 export const NOW = new Date('2026-09-21T12:00:00.000Z');
 export const NOW_ISO = NOW.toISOString();
 
-export const ART_640 = 'https://i.scdn.co/image/ab67616d0000b273deadbeefdeadbeefdeadbeef';
+const ART_640 = 'https://i.scdn.co/image/ab67616d0000b273deadbeefdeadbeefdeadbeef';
 export const ART_300 = 'https://i.scdn.co/image/ab67616d00001e02deadbeefdeadbeefdeadbeef';
 
 export interface RecordedCall {
@@ -82,7 +82,7 @@ export function aTrack(overrides: Partial<TrackSummary> = {}): TrackSummary {
     id: 'track-1',
     name: 'Midnight Drive',
     artist: 'Neon District',
-    album_art_url: ART_640,
+    album_art_url: ART_300,
     spotify_url: 'https://open.spotify.com/track/track-1',
     ...overrides,
   };
