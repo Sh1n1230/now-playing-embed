@@ -80,18 +80,21 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
     { width: PADDING + textWidth + PADDING, height: LABEL_Y + 42 },
     colors,
     `${renderLabel(label, PADDING, colors.fill('muted'))}
-    <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`
+    <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`,
+    'en'
   );
 }
 
 /**
  * Paint the background too. The background of the host page is unknown, and without one the text can become unreadable
  * (for example when the GitHub theme differs from the OS setting).
+ *
+ * @param lang Language of speech. Empty means unknown, as with the name of a track in it
  */
-function renderFrame(speech: string, size: { width: number; height: number }, colors: Colors, body: string): string {
+function renderFrame(speech: string, size: { width: number; height: number }, colors: Colors, body: string, lang = ''): string {
   const width = Math.min(Math.ceil(size.width), MAX_WIDTH);
   const { height } = size;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" lang="en" aria-label="${escapeXml(speech)}"${colors.rootClass}>
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" lang="${lang}" aria-label="${escapeXml(speech)}"${colors.rootClass}>
   <title>${escapeXml(speech)}</title>${colors.style}
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="${CORNER_RADIUS}" ${colors.fill('bg')} stroke="${colors.value('border')}"/>
   <g font-family="${FONT_STACK}">
@@ -163,7 +166,7 @@ function renderArt(dataUri: string | null, colors: Colors, idSuffix: string): st
 }
 
 function renderLabel(label: string, x: number, fill: string): string {
-  return `<text x="${x}" y="${LABEL_Y}" font-size="${LABEL_SIZE}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
+  return `<text lang="en" x="${x}" y="${LABEL_Y}" font-size="${LABEL_SIZE}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
 }
 
 /** Stacks the title (up to 2 lines), the artist, and the Spotify logo from top to bottom. */
