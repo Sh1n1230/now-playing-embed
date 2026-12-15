@@ -27,7 +27,14 @@ describe('SVG card', () => {
     const { root } = render();
     expect(root.textContent).toContain('NOW PLAYING');
     expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive by Neon District');
-    expect(root.getAttribute('lang')).toBe('en');
+  });
+
+  it('marks only fixed text as English, because the language of track and artist names is unknown', () => {
+    const { root } = render();
+    expect(root.getAttribute('lang')).toBe('');
+    const english = [...root.querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
+    expect(english).toEqual(['NOW PLAYING']);
+    expect(renderUnavailableCard('dark')).toMatch(/^<svg [^>]*lang="en"/);
   });
 
   it('survives XML special characters and control characters in the title', () => {
