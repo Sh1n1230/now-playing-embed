@@ -7,7 +7,7 @@ The original of this file is the Japanese docs/ja/CLAUDE.md, and CLAUDE.md in th
 - Don't add features that pass Spotify data to an LLM, that store or aggregate the playback history, or that control playback.
 - When changing the display of the card, follow Spotify's [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) (always include the logo, and never crop, cover, or blur the artwork).
 - Write code, comments, test names, and the text of the card and the logs in English. The Japanese documents (`docs/ja/`) are the originals, so edit the Japanese first, carry the change over to the English document of the same name (in the root for names in capitals, in `docs/` for the others), and run `npm run docs:stamp`. Don't edit only the English, and don't stamp without comparing both texts.
-- After a change, make `npm run typecheck && npm run lint && npm test` pass. After changing documents, also make `npm run lint:ja && npm run lint:en` pass.
+- After a change, make `npm run typecheck && npm run lint && npm run format:check && npm test` pass. After changing documents, also make `npm run lint:ja && npm run lint:en` pass.
 - Label review comments as described in "Review comments" in CONTRIBUTING.md.
 
-<!-- Translated from docs/ja/CLAUDE.md (sha256: a0796458f033a5c0). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CLAUDE.md (sha256: ecd992f48ea08b5c). Run `npm run docs:stamp` after updating. -->

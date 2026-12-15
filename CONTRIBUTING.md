@@ -32,6 +32,7 @@ You can run the same checks as CI (`.github/workflows/ci.yml`) on your machine. 
 npm ci --ignore-scripts
 npm run typecheck
 npm run lint
+npm run format:check
 npm run test:coverage
 npm run build
 npx cf deploy --prebuilt --dry-run
@@ -40,6 +41,8 @@ npm run lint:en
 ```
 
 `build` and `cf deploy` build the same bundle that gets deployed and check it without uploading. The last two check the documents. See [Documents and languages](#documents-and-languages).
+
+The code is formatted with [Prettier](https://prettier.io/). If `format:check` fails, run `npm run format` to fix it. Documents and HTML aren't included (`.prettierignore` explains why).
 
 ### Parts of the card
 
@@ -114,4 +117,4 @@ Once a week, Dependabot proposes minor and patch updates from npm and updates of
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: d9eed86ee5d3004d). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: a3058a01b09b1961). Run `npm run docs:stamp` after updating. -->
