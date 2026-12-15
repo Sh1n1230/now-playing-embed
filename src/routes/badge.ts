@@ -1,5 +1,6 @@
 /** GET /badge.svg — the card as an SVG that also works in READMEs. */
 import type { Context } from 'hono';
+import { fetchOnce } from '../cache/fetchOnce.js';
 import { artCache, artFailureCache } from '../cache/index.js';
 import { config } from '../config.js';
 import { collectNowPlayingOrNull } from '../core/collect.js';
@@ -14,10 +15,11 @@ const SVG_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 function sendSvg(c: Context, svg: string): Response {
   return c.body(svg, 200, {
     'Content-Type': 'image/svg+xml; charset=utf-8',
-    // Keep GitHub's camo from holding on to old cards. camo runs on Fastly, which ignores no-store and no-cache and,
-    // without max-age, keeps the response for its fallback TTL (several minutes were measured in #63).
+    // Keep GitHub's camo from holding on to old cards. camo runs on Fastly, which is not documented to honor no-store or no-cache
+    // alone: without max-age, it keeps the response for its fallback TTL (several minutes were measured in #63).
+    // Fastly does not store private responses, and max-age=0 gives them no lifetime either.
     // https://www.fastly.com/documentation/guides/concepts/edge-state/cache/cache-freshness/
-    'Cache-Control': 'max-age=0, no-cache, no-store, must-revalidate',
+    'Cache-Control': 'private, max-age=0, no-cache, no-store, must-revalidate',
     'Content-Security-Policy': SVG_CSP,
   });
 }
@@ -32,15 +34,18 @@ function unavailableBadge(c: Context): Response {
 }
 
 /** Failed fetches (null) are remembered only for a short time. fetchImageDataUri does not throw. */
-async function cachedArt(url: string): Promise<string | null> {
+function cachedArt(url: string): Promise<string | null> {
   const target = albumArtAtSize(url, CARD_ART_SIZE);
-  const cached = artCache.get(target);
-  if (cached) return cached;
-  if (artFailureCache.get(target)) return null;
-  const dataUri = await fetchImageDataUri(target);
-  if (dataUri) artCache.set(target, dataUri);
-  else artFailureCache.set(target, true);
-  return dataUri;
+  return fetchOnce(
+    target,
+    () => artCache.get(target) ?? (artFailureCache.get(target) ? null : undefined),
+    async () => {
+      const dataUri = await fetchImageDataUri(target);
+      if (dataUri) artCache.set(target, dataUri);
+      else artFailureCache.set(target, true);
+      return dataUri;
+    }
+  );
 }
 
 export async function badgeRoute(c: Context): Promise<Response> {

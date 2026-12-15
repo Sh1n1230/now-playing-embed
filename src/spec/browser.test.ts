@@ -184,9 +184,11 @@ describe('placement and appearance', () => {
     expect(css()).not.toContain('ellipsis');
   });
 
-  it('underlines the title only while the link is hovered or focused', async () => {
+  it('never underlines the title, and shows hover and focus on the card itself', async () => {
     await embed();
-    expect(css()).toContain('a.card:hover .track, a.card:focus-visible .track { text-decoration: underline;');
+    expect(css()).not.toContain('underline');
+    expect(css()).toContain('a.card:hover { border-color:');
+    expect(css()).toContain('a.card:focus-visible { outline:');
   });
 
   it('goes inside data-target, or right after the script if it is not set', async () => {

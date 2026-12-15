@@ -63,7 +63,9 @@ describe('access token', () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     const res = await api();
     expect(res.status).toBe(502);
-    expect(await res.json()).toMatchObject({ code: 'spotify_auth_failed' });
+    // What the operator has to do goes to the log only
+    expect(await res.json()).toEqual({ code: 'spotify_auth_failed', error: 'Spotify authentication failed' });
+    expect(logged('error')).toContain('npm run setup');
     expect(callsTo(PLAYING)).toHaveLength(2);
   });
 
@@ -108,6 +110,42 @@ describe('access token', () => {
     respondTo(TOKEN, () => jsonOk({ access_token: 'b', expires_in: 3600 }));
     expect(await getAccessToken(true)).toBe('b');
     expect(sentForm(2)['refresh_token']).toBe('spec-refresh-token');
+  });
+
+  describe('when refreshes overlap and Spotify accepts the old refresh_token only once', () => {
+    const rotated = () => jsonOk({ access_token: 'a', expires_in: 3600, refresh_token: 'rotated-token' });
+
+    /** Starts two refreshes with the registered refresh_token. The test decides which one gets its response first. */
+    function startTwoRefreshes() {
+      const respond: ((res: Response) => void)[] = [];
+      respondTo(TOKEN, () => new Promise((resolve) => respond.push(resolve)));
+      const refreshes = [getAccessToken(true), getAccessToken(true)] as const;
+      return { respond, refreshes };
+    }
+
+    async function expectRotatedTokenInUse() {
+      respondTo(TOKEN, () => jsonOk({ access_token: 'b', expires_in: 3600 }));
+      expect(await getAccessToken(true)).toBe('b');
+      expect(sentForm(2)['refresh_token']).toBe('rotated-token');
+    }
+
+    it('uses the result of the refresh that succeeded if the other one fails after it', async () => {
+      const { respond, refreshes } = startTwoRefreshes();
+      respond[0]?.(rotated());
+      expect(await refreshes[0]).toBe('a');
+      respond[1]?.(tokenError('invalid_grant')());
+      expect(await refreshes[1]).toBe('a');
+      await expectRotatedTokenInUse();
+    });
+
+    it('recovers if the other one fails before it', async () => {
+      const { respond, refreshes } = startTwoRefreshes();
+      respond[1]?.(tokenError('invalid_grant')());
+      await expect(refreshes[1]).rejects.toThrow('invalid_grant');
+      respond[0]?.(rotated());
+      expect(await refreshes[0]).toBe('a');
+      await expectRotatedTokenInUse();
+    });
   });
 });
 
@@ -195,6 +233,23 @@ describe('missing and unreadable responses', () => {
     await api();
     expect(callsTo(TOKEN)[0]?.init?.signal).toBeInstanceOf(AbortSignal);
     expect(callsTo(PLAYING)[0]?.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe('the log of a failed response', () => {
+  const spotifyError = { error: { status: 403, message: 'Insufficient client scope' }, item: aSpotifyTrack() };
+
+  it.each([
+    ['the error message of the Spotify API', PLAYING, () => Response.json(spotifyError, { status: 403 }), 'Insufficient client scope'],
+    ['the error code of the token endpoint', TOKEN, tokenError('invalid_request'), 'invalid_request'],
+    ['only the status for other JSON', PLAYING, () => Response.json({ item: aSpotifyTrack() }, { status: 500 }), '(500)'],
+    ['only the status for a body that is not JSON', PLAYING, () => new Response('Midnight Drive', { status: 500 }), '(500)'],
+    ['no part of an unreadable success', PLAYING, () => new Response('{"item":{"name":"Midnight Drive"'), 'not JSON'],
+  ])('has %s, and never track information', async (_name, url, respond, reason) => {
+    respondTo(url, respond);
+    await api();
+    expect(logged('error')).toContain(reason);
+    expect(logged('error')).not.toContain('Midnight Drive');
   });
 });
 
