@@ -22,7 +22,7 @@ GitHub の README に貼ったカードは、GitHub が画像を一時的に保�
 - Cookie や解析ツールは使いません。
 - 回数の制限のために、接続元の IP アドレスを Cloudflare の機能に渡します。このプロジェクトは IP アドレスを保存しません。
 - Cloudflare は、Worker へのリクエストの記録（Workers Logs）を残します。止めるには、`cloudflare.config.ts` の `observability` の `enabled` を `false` にします。
-- サイトに貼ったカード（`embed.js` と `/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。
+- サイトに貼ったカード（`embed.js` と `/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。どのサイトに貼ったカードかは伝えません。
 
 ## 公開する前に知っておくこと
 

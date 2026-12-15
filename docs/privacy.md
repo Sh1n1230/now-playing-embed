@@ -22,7 +22,7 @@ GitHub might temporarily store the cards added to a GitHub README as images.
 - The card doesn't use cookies or analytics tools.
 - To limit the number of requests, the IP address of the client is passed to a Cloudflare feature. This project doesn't store IP addresses.
 - Cloudflare keeps records of requests to the Worker (Workers Logs). To stop this, set `enabled` under `observability` to `false` in `cloudflare.config.ts`.
-- Cards added to a site (`embed.js` and `/embed`) load the artwork from Spotify's CDN. This reveals the viewer's IP address to Spotify.
+- Cards added to a site (`embed.js` and `/embed`) load the artwork from Spotify's CDN. This reveals the viewer's IP address to Spotify, but not which site the card is on.
 
 ## Before you publish
 
@@ -40,4 +40,4 @@ GitHub might temporarily store the cards added to a GitHub README as images.
 
 When you stop using the card, delete all of these immediately. Spotify's terms require this.
 
-<!-- Translated from docs/ja/privacy.md (sha256: 06e73fd29e8b8597). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/privacy.md (sha256: 0b7006f3955ba115). Run `npm run docs:stamp` after updating. -->
