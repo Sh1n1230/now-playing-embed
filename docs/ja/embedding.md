@@ -30,7 +30,7 @@
 | `data-theme` | `auto`（閲覧者の OS の設定に合わせる）/ `dark` / `light` | `auto` |
 | `data-max-width` | カードの最大幅。240〜1920（px）/ `full`（親の幅まで広げる） | `460` |
 | `data-transparent` | `true` で背景を透過 | なし |
-| `data-refresh` | 更新の間隔（秒）。10〜3600 | `30` |
+| `data-refresh` | 更新の間隔（秒）。30〜3600。Worker が結果を30秒使い回すので、それより短くはできません | `30` |
 
 ## サイト（iframe）
 

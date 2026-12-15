@@ -30,7 +30,7 @@ First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (f
 | `data-theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
 | `data-max-width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the parent) | `460` |
 | `data-transparent` | `true` for a transparent background | None |
-| `data-refresh` | Seconds between updates. 10 to 3600 | `30` |
+| `data-refresh` | Seconds between updates. 30 to 3600. It can't be shorter, because the Worker reuses each result for 30 seconds | `30` |
 
 ## Site (iframe)
 
@@ -40,4 +40,4 @@ First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (f
 
 You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
 
-<!-- Translated from docs/ja/embedding.md (sha256: 9525358b873ce31a). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: cfc69723c73ce6be). Run `npm run docs:stamp` after updating. -->

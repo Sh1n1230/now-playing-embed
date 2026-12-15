@@ -9,8 +9,9 @@
  * data-theme: auto (default; follows the dark or light setting of the viewer's OS) | dark | light
  * data-max-width: maximum width of the card, which shrinks to fit its content. A number from 240 to 1920 (px), or full (fill the parent). Default 460
  * data-transparent="true": make the background transparent
- * data-refresh: seconds between requests. 10 to 3600, default 30
+ * data-refresh: seconds between requests. 30 to 3600, default 30
  */
+import { NOW_PLAYING_TTL_SECONDS } from '../cache/ttl.js';
 import { MAX_WIDTH } from '../render/layout.js';
 import { resolveThemeOption, type ThemeOption } from '../render/theme.js';
 
@@ -35,7 +36,7 @@ export function readOptions(script: HTMLScriptElement): EmbedOptions {
     transparent: script.getAttribute('data-transparent') === 'true',
     maxWidth: maxWidth === 'full' ? 'full' : clamp(maxWidth, 240, 1920, MAX_WIDTH),
     // setInterval and setTimeout treat anything above about 24.8 days as 0, so there is an upper limit
-    refreshMs: clamp(script.getAttribute('data-refresh'), 10, 3600, 30) * 1000,
+    refreshMs: clamp(script.getAttribute('data-refresh'), NOW_PLAYING_TTL_SECONDS, 3600, NOW_PLAYING_TTL_SECONDS) * 1000,
   };
 }
 
