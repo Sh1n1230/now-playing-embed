@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createApp } from '../app.js';
 import { MARK_TTL_MS } from '../cache/fetchOnce.js';
 import { REQUIRED_ENV } from '../config.js';
+import { BADGE_DEADLINE_MS } from '../routes/badge.js';
 import { renderNoscriptCard } from '../render/page.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
 import {
@@ -232,6 +233,46 @@ describe('/badge.svg', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
     expect(await res.text()).toContain('Could not load the track');
+  });
+});
+
+describe('/badge.svg when Spotify is slow', () => {
+  const never = () => new Promise<Response>(() => {});
+  const ctx = { waitUntil: vi.fn(), passThroughOnException: () => {}, props: {} };
+  const view = async (ms: number) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    let res: Response | undefined;
+    void Promise.resolve(createApp().request('/badge.svg', {}, {}, ctx)).then((value) => (res = value));
+    await vi.advanceTimersByTimeAsync(ms);
+    return res;
+  };
+
+  it('says that the track could not be loaded at the deadline, before camo gives up', async () => {
+    respondTo('/currently-playing', never);
+    expect(await view(BADGE_DEADLINE_MS - 1)).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    const res = await view(BADGE_DEADLINE_MS);
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
+  });
+
+  it('shows the track without the artwork if only that is late, with one deadline for both', async () => {
+    const late = () => new Promise<Response>((resolve) => setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 5_000));
+    respondTo('/currently-playing', late);
+    respondTo('i.scdn.co', never);
+    const svg = await (await view(BADGE_DEADLINE_MS))?.text();
+    expect(svg).toContain('Midnight Drive');
+    expect(svg).toContain('no art');
+  });
+
+  it('keeps fetching after the response, so that the next view gets the track from the cache', async () => {
+    const late = () => new Promise<Response>((resolve) => setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 9_000));
+    respondTo('/currently-playing', late);
+    expect((await view(BADGE_DEADLINE_MS))?.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
+    expect(ctx.waitUntil).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await (await get('/badge.svg')).text()).toContain('Midnight Drive');
+    expect(callsTo('/currently-playing')).toHaveLength(1);
   });
 });
 

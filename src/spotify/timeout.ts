@@ -1,8 +1,8 @@
 /**
  * Timeouts for HTTP calls to Spotify.
  *
- * If a connection stays open without a response, /badge.svg waits all that time, and the camo proxy gives up
- * and breaks the README image. src/render/image.ts has the timeout for artwork.
+ * They end connections that stay open without a response. src/render/image.ts has the timeout for artwork, and
+ * src/routes/badge.ts limits how long a view of /badge.svg waits for all of them together.
  */
 
 import { withUserAgent } from '../util/userAgent.js';
