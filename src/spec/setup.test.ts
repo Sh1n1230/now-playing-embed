@@ -38,17 +38,27 @@ describe('typing the Client Secret', () => {
 });
 
 describe('Worker entry point', () => {
-  const request = async (env: object = {}) => {
+  const loadWorker = async () => {
     vi.resetModules();
-    const { default: worker } = await import('../worker.js');
-    return worker.fetch(new Request('https://card.example/api/now-playing'), env, {} as ExecutionContext);
+    return (await import('../worker.js')).default;
   };
+  const request = async (env: object = {}) =>
+    (await loadWorker()).fetch(new Request('https://card.example/api/now-playing'), env, {} as ExecutionContext);
 
   it('logs missing settings and answers requests with 503', async () => {
     vi.stubEnv('SPOTIFY_REFRESH_TOKEN', '');
     expect((await request()).status).toBe(503);
     expect(logged('error')).toContain('SPOTIFY_REFRESH_TOKEN');
     expect(logged('error')).toContain('npm run setup');
+  });
+
+  it('logs missing settings once, not on every view (/badge.svg is not rate limited)', async () => {
+    vi.stubEnv('SPOTIFY_REFRESH_TOKEN', '');
+    const worker = await loadWorker();
+    for (const path of ['/badge.svg', '/badge.svg', '/open', '/api/now-playing']) {
+      await worker.fetch(new Request(`https://card.example${path}`), {}, {} as ExecutionContext);
+    }
+    expect(vi.mocked(console.error).mock.calls).toHaveLength(1);
   });
 
   it('runs without limits if the rate limiting binding is missing, and says so', async () => {

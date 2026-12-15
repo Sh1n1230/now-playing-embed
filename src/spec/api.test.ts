@@ -9,7 +9,7 @@ import { renderNoscriptCard } from '../render/page.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
 import {
   DEMO_PAGE_CSP,
-  EMBED_SCRIPT_CACHE_CONTROL,
+  EMBED_CACHE_CONTROL,
   HSTS,
   PERMISSIONS_POLICY,
   REFERRER_POLICY,
@@ -62,14 +62,13 @@ describe('/api/now-playing', () => {
     expect(callsTo('/currently-playing')).toHaveLength(2);
   });
 
-  it('returns 503 when the configuration is missing, and names the variables only in the log', async () => {
+  it('returns 503 when the configuration is missing, without naming the variables', async () => {
     vi.stubEnv('SPOTIFY_CLIENT_ID', '');
     const res = await get('/api/now-playing');
     expect(res.status).toBe(503);
     const body = await res.text();
     expect(JSON.parse(body)).toMatchObject({ code: 'not_configured' });
     expect(body).not.toContain('SPOTIFY_CLIENT_ID');
-    expect(vi.mocked(console.error).mock.calls.flat().join()).toContain('SPOTIFY_CLIENT_ID');
   });
 
   it('passes on only the status of a Spotify error, not its body, and does not let failures be stored', async () => {
@@ -277,6 +276,7 @@ describe('/embed', () => {
     expect(res.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
     expect(res.headers.get('Content-Security-Policy')).not.toContain('frame-ancestors');
     expect(res.headers.get('X-Frame-Options')).toBeNull();
+    expect(res.headers.get('Cache-Control')).toBe(EMBED_CACHE_CONTROL);
     expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
   });
 });
@@ -305,7 +305,7 @@ describe('shared headers', () => {
     expect(headers).toContain(`Permissions-Policy: ${PERMISSIONS_POLICY}`);
     expect(headers).toContain(`Strict-Transport-Security: ${HSTS}`);
     expect(headers.split(`Content-Security-Policy: ${DEMO_PAGE_CSP}`)).toHaveLength(3); // / and /index.html
-    expect(headers).toContain(`Cache-Control: ${EMBED_SCRIPT_CACHE_CONTROL}`);
+    expect(headers).toContain(`Cache-Control: ${EMBED_CACHE_CONTROL}`);
   });
 
   it('returns a JSON 404 for unknown paths', async () => {
@@ -314,8 +314,10 @@ describe('shared headers', () => {
     expect(await res.json()).toMatchObject({ code: 'not_found' });
   });
 
-  it('returns 200 for /health without calling Spotify', async () => {
-    expect(await (await get('/health')).json()).toEqual({ status: 'ok' });
+  it('returns 200 for /health without calling Spotify, and lets nothing store it', async () => {
+    const res = await get('/health');
+    expect(await res.json()).toEqual({ status: 'ok' });
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
 });
