@@ -28,6 +28,11 @@ Don't let AI tools read data from Spotify either. The [Spotify Developer Terms](
 
 You can run the same checks as CI (`.github/workflows/ci.yml`) on your machine. They don't need credentials.
 
+You need these two things.
+
+- Node.js. Any version in the `engines` field of `package.json` works. The version in `.nvmrc` is the one that CI uses to check the bundle and to deploy
+- Python 3.9 or later. Only `npm run lint:ja` uses it
+
 ```sh
 npm ci --ignore-scripts
 npm run typecheck
@@ -89,7 +94,7 @@ If you can't write Japanese, edit only the English document and say so in the pu
 
 | Command | Checks | Uses |
 |---|---|---|
-| `npm run lint:ja` | Japanese documents | [yomiyasu](https://github.com/nanaism/yomiyasu) (requires Python 3) |
+| `npm run lint:ja` | Japanese documents | [yomiyasu](https://github.com/nanaism/yomiyasu) (requires Python 3.9 or later) |
 | `npm run lint:en` | English documents | [Vale](https://vale.sh/) with rules based on the [Google developer documentation style guide](https://developers.google.com/style) |
 
 For both, CI fails only on errors. Follow the other findings only when they make the text easier to read. Don't make sentences about privacy or Spotify's terms less specific to satisfy a finding.
@@ -132,6 +137,6 @@ When a pull request adds or updates dependencies, `.github/workflows/dependency-
 
 Once a week, Dependabot proposes minor and patch updates from npm and updates of GitHub Actions. Only versions released at least 7 days ago are included. Security fixes are proposed regardless of this wait and of the exclusion of major updates. Dependabot doesn't cover yomiyasu, the Vale rules (`.vale.ini`), or actionlint, so update them by hand.
 
-Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
+Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` and the Node.js version in `.nvmrc` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: 7c65eb18deb48b6f). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: 6df58bec46eb4464). Run `npm run docs:stamp` after updating. -->
