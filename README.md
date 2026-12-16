@@ -11,6 +11,7 @@ Show a card with the track you are playing on Spotify. Put it on your site or in
 
 [![CI](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml/badge.svg)](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/Sh1n1230/now-playing-embed)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Sh1n1230/now-playing-embed/badge)](https://scorecard.dev/viewer/?uri=github.com/Sh1n1230/now-playing-embed)
 [![justforfunnoreally.dev badge](https://img.shields.io/badge/justforfunnoreally-dev-9ff)](https://justforfunnoreally.dev)
 
 [Releases](https://github.com/Sh1n1230/now-playing-embed/releases) · [Changelog](CHANGELOG.md)
@@ -115,4 +116,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: fa5d33e9a168e250). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: b7ad9c2dacf2409c). Run `npm run docs:stamp` after updating. -->
