@@ -53,7 +53,7 @@ npm run lint:en
 
 ### ブラウザでのテスト
 
-`npm run test:e2e` は、ビルドした Worker を手元で動かし、カードを Chromium で開きます（`e2e/`）。Spotify の応答は架空の曲に差し替えてあり、`.dev.vars` は読みません。初回だけ、`npx playwright install --only-shell chromium` で Chromium を入れてください。
+`npm run test:e2e` は、ビルドした Worker を手元で動かし、カードを Chromium で開きます（`e2e/`）。Spotify の応答は架空の曲に差し替えてあり、`.dev.vars` は読みません。初回だけ、`npx playwright install --only-shell chromium` で Chromium を入れてください。CI では、ロゴの大きさを測るテストを Firefox と WebKit でも動かします。
 
 細かい振る舞いのテストは `src/spec/` に書きます。`e2e/` に足すのは、CSP、CORS、iframe のように、本物のブラウザでしか確かめられないものだけです。
 

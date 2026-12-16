@@ -24,6 +24,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - The time zone of the time on the image card can now also be set without changing `cloudflare.config.ts`, with the environment variable `TIME_ZONE` when you deploy or the GitHub Actions variable of the same name. The default is still UTC
 - The iframe example is now 200 high instead of 180. When both the title and the artist name were long, the bottom of the card was cut off and the frame scrolled. If you already added the iframe, change its `height` to 200
 - On narrow cards for sites (less than about 280px), the artwork now shrinks so that the text no longer breaks into many short lines
+- When the README card shrinks in a narrow place, the Spotify logo is no longer shown smaller than the 70px that the guidelines require. The card switches its layout to suit the size at which it's shown, and doesn't show the track when it's too small
 
 ## [0.1.0] - 2026-12-14
 
@@ -36,4 +37,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: fcadbc28dd7741d0). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 7d714682c0c2b967). Run `npm run docs:stamp` after updating. -->

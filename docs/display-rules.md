@@ -18,6 +18,17 @@ The card shrinks to fit its content, so that a short title doesn't leave empty s
 
 When a card on a site is narrow, the artwork shrinks so that the text stays at least 120px wide. The whole artwork shrinks in proportion and is never cropped. If the text became narrower first, it would break in the middle of words and be hard to read.
 
+The Spotify logo is never shown less than 70px wide, which is the minimum size in the Design & Branding Guidelines. In a narrow place, such as a column of a table or a phone, the image for READMEs shrinks together with its logo and text. So the card switches its layout to suit the size at which the image is really shown.
+
+| Size shown (compared with the original size) | Layout |
+|---|---|
+| About 92% or more | The normal layout |
+| About 68–91% | The logo and the text are larger, and the title and the artist take one line each. The time and the bars are left out when they don't fit |
+| About 46–67% | Only the title, the artist, and the logo, without the artwork and the label |
+| Less than that | Neither the track nor the logo, only "Too small to show the track" |
+
+The artwork can be left out because the guidelines allow that where space is limited. At the smallest size the track is left out too, because track information is never shown without the logo.
+
 The artwork has a corner radius of 4px. The Design & Branding Guidelines ask for 4px on small and medium devices and 8px on large ones. An image in a README can't change its corners to suit the viewer's screen, and the artwork is only 112px wide, so every card uses 4px.
 
 The title is never underlined. The border changes color while the pointer is over the card, and an outline appears around the card while it has keyboard focus.
@@ -59,4 +70,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 9dadb17db5201385). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 1120f97f1856063c). Run `npm run docs:stamp` after updating. -->

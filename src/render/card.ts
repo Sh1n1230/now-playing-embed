@@ -1,5 +1,5 @@
 /** SVG of the now-playing card (/badge.svg). */
-import type { NowPlayingResponse } from '../types/index.js';
+import type { NowPlayingResponse, TrackSummary } from '../types/index.js';
 import { LABEL_SEPARATOR, describeCard, type CardContent } from './content.js';
 import { BARS, BARS_TO_LABEL, BARS_WIDTH, BAR_GAP, BAR_WIDTH, STILL } from './equalizer.js';
 import {
@@ -10,15 +10,15 @@ import {
   CORNER_RADIUS,
   LABEL_SIZE,
   LABEL_SPACING,
-  LOGO_WIDTH,
   MAX_WIDTH,
   PADDING,
   TITLE_LINE_HEIGHT,
   TITLE_SIZE,
 } from './layout.js';
 import { THEMES, FONT_STACK, type Theme, type ThemeName, type ThemeOption } from './theme.js';
-import { escapeXml, svgIdSuffix, visualWidth, wrapToWidth } from './text.js';
-import { LOGO_COLORS, renderSpotifyLogo } from './spotifyLogo.js';
+import { escapeXml, svgIdSuffix, truncateToWidth, visualWidth, wrapToWidth } from './text.js';
+import { LOGO_WIDTHS, layerStyles, renderLayers, type CardSize } from './sizes.js';
+import { LOGO_COLORS, logoBox, renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 
 const HEIGHT = PADDING + ART_SIZE + PADDING;
@@ -31,6 +31,8 @@ const ARTIST_LINE_HEIGHT = 15;
 const MAX_TEXT_LINES = 3;
 /** From the baseline of the last text line to the top of the logo. Wider than the required clear space (half the height of the icon, about 11px) */
 const LOGO_GAP = 16;
+
+const NARROW_LABEL_SIZE = 14;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
@@ -57,17 +59,96 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     labelOffset + labelWidth(labelText),
     ...titleLines.map((line) => visualWidth(line) * TITLE_SIZE),
     ...artistLines.map((line) => visualWidth(line) * ARTIST_SIZE),
-    LOGO_WIDTH,
+    // Wide enough for the narrow layout too, which shares this frame
+    LOGO_WIDTHS.narrow,
+    labelWidth(label, NARROW_LABEL_SIZE),
   );
+  const size = frameSize(TEXT_X + textWidth + PADDING, HEIGHT);
+  const art = renderArt(artDataUri, colors, idSuffix);
+  const full = `${playing ? equalizer(TEXT_X, colors) : ''}
+    ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
+    ${renderTrack(titleLines, artistLines, colors)}`;
+  // The artwork is in the same place in both layouts that have it, and it is large, so it is written once
+  const artClass = `now-playing-art-${idSuffix}`;
+  const layers = { full, narrow: renderNarrow(content, track, size, colors), small: renderSmall(track, size, colors) };
   return renderFrame(
     content.speech,
-    { width: TEXT_X + textWidth + PADDING, height: HEIGHT },
+    size,
     colors,
-    `${renderArt(artDataUri, colors, idSuffix)}
-    ${playing ? equalizer(TEXT_X, LABEL_Y, colors) : ''}
-    ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artistLines, colors)}`,
+    `${layerStyles(size, idSuffix, artClass)}
+    <g class="${artClass}">${art}</g>
+    ${playing ? equalizerStyles() : ''}
+    ${renderLayers({ ...layers, tiny: renderTooSmall(size, colors) }, idSuffix)}`,
   );
+}
+
+/** Layout next to the artwork with larger text and a larger logo, so that only one line each is left for the title and the artist. */
+function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize, colors: Colors): string {
+  const { playing, label, when } = content;
+  const space = size.width - TEXT_X - PADDING;
+  const fits = (text: string, offset = 0) => offset + labelWidth(text, NARROW_LABEL_SIZE) <= space;
+  // The label always fits. The bars and the time are left out when they do not
+  const barsWidth = BARS_WIDTH + BARS_TO_LABEL;
+  const bars = playing && fits(label, barsWidth);
+  const withTime = label + LABEL_SEPARATOR + when;
+  const text = when && fits(withTime) ? withTime : label;
+  return `${bars ? equalizer(TEXT_X, colors) : ''}
+    ${renderLabel(text, TEXT_X + (bars ? barsWidth : 0), colors.fill(playing ? 'accent' : 'muted'), NARROW_LABEL_SIZE)}
+    ${renderLines(track, { x: TEXT_X, space, title: { size: 20, minSize: TITLE_SIZE, y: 47 }, artist: { size: 17, minSize: 14, y: 67 } }, colors)}
+    ${renderLogoAtBottom(LOGO_WIDTHS.narrow, TEXT_X, colors)}`;
+}
+
+/** Layout without the artwork, which the guidelines allow where space is limited, and without the label. */
+function renderSmall(track: TrackSummary, size: CardSize, colors: Colors): string {
+  const x = logoBox(LOGO_WIDTHS.small).clearSpace;
+  const space = size.width - x - PADDING;
+  return `${renderLines(track, { x, space, title: { size: 22, y: 24 }, artist: { size: 20, y: 46 } }, colors)}
+    ${renderLogoAtBottom(LOGO_WIDTHS.small, x, colors)}`;
+}
+
+/** Shown where even the largest logo would be too small. Track information must not be shown without the logo. */
+function renderTooSmall({ width }: CardSize, colors: Colors): string {
+  const size = Math.min(40, (width - 2 * PADDING) / Math.max(...STRINGS.tooSmall.map(visualWidth)));
+  return STRINGS.tooSmall
+    .map(
+      (line, i) =>
+        `<text lang="en" x="${PADDING}" y="${62 + i * 44}" font-size="${size.toFixed(1)}" font-weight="700" ${colors.fill('muted')}>${line}</text>`,
+    )
+    .join('\n    ');
+}
+
+interface LineStyle {
+  size: number;
+  /** A line that does not fit first shrinks down to this, and only then is truncated. The default is to not shrink */
+  minSize?: number;
+  y: number;
+}
+
+interface LinePlacement {
+  x: number;
+  /** Width for the text */
+  space: number;
+  title: LineStyle;
+  artist: LineStyle;
+}
+
+/** The title and the artist on one line each */
+function renderLines(track: TrackSummary, { x, space, title, artist }: LinePlacement, colors: Colors): string {
+  const line = (text: string, { size, minSize = size, y }: LineStyle, attributes: string) => {
+    const fitted = Math.max(minSize, Math.min(size, Math.floor((space / visualWidth(text)) * 10) / 10));
+    return `<text x="${x}" y="${y}" font-size="${fitted}" ${attributes}>${escapeXml(truncateToWidth(text, space / fitted))}</text>`;
+  };
+  return [
+    line(track.name, title, `font-weight="700" ${colors.fill('fg')}`),
+    ...(track.artist ? [line(track.artist, artist, colors.fill('muted'))] : []),
+  ].join('\n    ');
+}
+
+/** The logo with exactly the required clear space below it */
+function renderLogoAtBottom(width: number, x: number, colors: Colors): string {
+  const { height, clearSpace } = logoBox(width);
+  const y = HEIGHT - clearSpace - height;
+  return renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${x}" y="${y.toFixed(2)}"`, width);
 }
 
 export function renderUnavailableCard(option: ThemeOption): string {
@@ -80,7 +161,7 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
   const textWidth = Math.max(labelWidth(label), visualWidth(message) * TITLE_SIZE);
   return renderFrame(
     speech,
-    { width: PADDING + textWidth + PADDING, height: LABEL_Y + 42 },
+    frameSize(PADDING + textWidth + PADDING, LABEL_Y + 42),
     colors,
     `${renderLabel(label, PADDING, colors.fill('muted'))}
     <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`,
@@ -88,21 +169,18 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
   );
 }
 
+const frameSize = (width: number, height: number): CardSize => ({
+  width: Math.min(Math.ceil(width), MAX_WIDTH),
+  height,
+});
+
 /**
  * Paint the background too. The background of the host page is unknown, and without one the text can become unreadable
  * (for example when the GitHub theme differs from the OS setting).
  *
  * @param lang Language of speech. Empty means unknown, as with the name of a track in it
  */
-function renderFrame(
-  speech: string,
-  size: { width: number; height: number },
-  colors: Colors,
-  body: string,
-  lang = '',
-): string {
-  const width = Math.min(Math.ceil(size.width), MAX_WIDTH);
-  const { height } = size;
+function renderFrame(speech: string, { width, height }: CardSize, colors: Colors, body: string, lang = ''): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" lang="${lang}" aria-label="${escapeXml(speech)}"${colors.rootClass}>
   <title>${escapeXml(speech)}</title>${colors.style}
   <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="${CORNER_RADIUS}" ${colors.fill('bg')} stroke="${colors.value('border')}"/>
@@ -156,8 +234,8 @@ class Colors {
 }
 
 /** Width of the label (px), including letter spacing. */
-function labelWidth(label: string): number {
-  return visualWidth(label) * LABEL_SIZE + label.length * LABEL_SPACING;
+function labelWidth(label: string, size: number = LABEL_SIZE): number {
+  return visualWidth(label) * size + label.length * LABEL_SPACING;
 }
 
 /**
@@ -174,8 +252,8 @@ function renderArt(dataUri: string | null, colors: Colors, idSuffix: string): st
     <image ${box} href="${escapeXml(dataUri)}" clip-path="url(#art-clip-${idSuffix})" preserveAspectRatio="xMidYMid meet"/>`;
 }
 
-function renderLabel(label: string, x: number, fill: string): string {
-  return `<text lang="en" x="${x}" y="${LABEL_Y}" font-size="${LABEL_SIZE}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
+function renderLabel(label: string, x: number, fill: string, size: number = LABEL_SIZE): string {
+  return `<text lang="en" x="${x}" y="${LABEL_Y}" font-size="${size}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
 }
 
 /** Stacks the title (up to 2 lines), the artist (up to 2 lines if the title takes one), and the Spotify logo from top to bottom. */
@@ -200,23 +278,25 @@ function renderTrack(titleLines: string[], artistLines: string[], colors: Colors
  * Playing indicator. SMIL (<animate>) keeps moving despite the "reduce motion" setting of the OS, so animate with CSS.
  * Class and keyframes names have their own prefix, so that they do not collide with other SVGs inlined in the same document.
  */
-function equalizer(x: number, baselineY: number, colors: Colors): string {
-  const css: string[] = [];
-  const bars = BARS.map(({ height, animation, keyframes }, i) => {
-    css.push(
-      `.now-playing-eq-${i} { animation: now-playing-eq-${i} ${animation}; }`,
-      `@keyframes now-playing-eq-${i} { ${keyframes} }`,
-    );
-    const barX = x + i * (BAR_WIDTH + BAR_GAP);
-    return `<rect class="now-playing-eq-${i}" x="${barX}" y="${baselineY - height}" width="${BAR_WIDTH}" height="${height}" rx="${BAR_WIDTH / 2}"/>`;
-  });
-
+function equalizerStyles(): string {
+  const css = BARS.flatMap(({ animation, keyframes }, i) => [
+    `.now-playing-eq-${i} { animation: now-playing-eq-${i} ${animation}; }`,
+    `@keyframes now-playing-eq-${i} { ${keyframes} }`,
+  ]);
   return `<style>
       .now-playing-eq rect { transform-box: fill-box; transform-origin: 50% 100%; }
       ${css.join('\n      ')}
       @media (prefers-reduced-motion: reduce) { .now-playing-eq rect { animation: none; transform: ${STILL}; } }
-    </style>
-    <g ${colors.fill('accent').replace('class="', 'class="now-playing-eq ')}>
+    </style>`;
+}
+
+/** The bars, next to the label */
+function equalizer(x: number, colors: Colors): string {
+  const bars = BARS.map(({ height }, i) => {
+    const barX = x + i * (BAR_WIDTH + BAR_GAP);
+    return `<rect class="now-playing-eq-${i}" x="${barX}" y="${LABEL_Y - height}" width="${BAR_WIDTH}" height="${height}" rx="${BAR_WIDTH / 2}"/>`;
+  });
+  return `<g ${colors.fill('accent').replace('class="', 'class="now-playing-eq ')}>
       ${bars.join('\n      ')}
     </g>`;
 }

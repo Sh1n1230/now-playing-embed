@@ -15,7 +15,7 @@ import { ART_300, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith }
 const SHORT_TITLE = '短い曲名';
 const LONG_TITLE = 'とても長い曲名'.repeat(20);
 
-/** Parses the drawn SVG as XML. Throws if it is malformed. */
+/** Parses the drawn SVG as XML. Throws if it is malformed. layer() is the layout for one range of sizes, and 'full' is the one for the size of the image itself. */
 function render(input: Partial<CardInput> = {}) {
   const svg = renderNowPlayingCard({
     nowPlaying: aNowPlaying(),
@@ -24,7 +24,13 @@ function render(input: Partial<CardInput> = {}) {
     timeZone: 'UTC',
     ...input,
   });
-  return { svg, root: new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement };
+  const root = new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement;
+  const layer = (name: string) => {
+    const found = root.querySelector(`[class^="now-playing-${name}-"]`);
+    if (!found) throw new Error(`No layer for ${name}`);
+    return found;
+  };
+  return { svg, root, layer };
 }
 
 describe('SVG card', () => {
@@ -35,9 +41,9 @@ describe('SVG card', () => {
   });
 
   it('marks only fixed text as English, because the language of track and artist names is unknown', () => {
-    const { root } = render();
+    const { root, layer } = render();
     expect(root.getAttribute('lang')).toBe('');
-    const english = [...root.querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
+    const english = [...layer('full').querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
     expect(english).toEqual(['NOW PLAYING']);
     expect(renderUnavailableCard('dark')).toMatch(/^<svg [^>]*lang="en"/);
   });
@@ -51,8 +57,8 @@ describe('SVG card', () => {
 
   it('wraps a long title to 2 lines, truncates it, and puts the artist below', () => {
     const y = (name: string) => {
-      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
-      const texts = [...root.querySelectorAll('text')];
+      const { layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+      const texts = [...layer('full').querySelectorAll('text')];
       return {
         lines: texts.filter((text) => text.getAttribute('font-size') === '17').length,
         artist: Number(texts.at(-1)?.getAttribute('y')),
@@ -66,9 +72,12 @@ describe('SVG card', () => {
   });
 
   it('draws no line for a missing artist, and does not end the label with "by"', () => {
-    const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ artist: '' }) }) });
+    const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ artist: '' }) }) });
     expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive');
-    expect(root.querySelectorAll('text')).toHaveLength(render().root.querySelectorAll('text').length - 1);
+    for (const name of ['full', 'narrow', 'small']) {
+      const lines = render().layer(name).querySelectorAll('text').length;
+      expect(layer(name).querySelectorAll('text'), name).toHaveLength(lines - 1);
+    }
   });
 
   it.each([
@@ -81,8 +90,8 @@ describe('SVG card', () => {
 
   it('draws the logo at 70px or more, with clear space above of at least half the icon height, even for 2-line titles', () => {
     expect(LOGO_WIDTH).toBeGreaterThanOrEqual(70);
-    const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
-    const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
+    const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
+    const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
     const descent = ARTIST_SIZE * 0.3;
     expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(
       LOGO_HEIGHT / 2,
@@ -108,15 +117,60 @@ describe('SVG card', () => {
 
   it('places the logo right below the text, inside the bottom padding of the card', () => {
     const layout = (name: string) => {
-      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+      const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
       const logoY = Number(root.querySelector('svg')?.getAttribute('y'));
-      const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
+      const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
       return { gap: logoY - artistY, bottom: Number(root.getAttribute('height')) - (logoY + LOGO_HEIGHT) };
     };
     const short = layout(SHORT_TITLE);
     const long = layout(LONG_TITLE);
     expect(short.gap).toBe(long.gap);
     expect(long.bottom).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+  });
+
+  it.each([
+    ['a short title', SHORT_TITLE, 'A'],
+    ['a long title and artist', LONG_TITLE, LONG_TITLE],
+  ])('keeps the logo clear of the text and inside the card in every layout, with %s', (_name, name, artist) => {
+    for (const is_playing of [true, false]) {
+      const { root, layer } = render({ nowPlaying: aNowPlaying({ is_playing, track: aTrack({ name, artist }) }) });
+      const card = { width: Number(root.getAttribute('width')), height: Number(root.getAttribute('height')) };
+      for (const size of ['full', 'narrow', 'small']) {
+        const logo = layer(size).querySelector('svg');
+        const [x = 0, y = 0, width = 0, height = 0] = ['x', 'y', 'width', 'height'].map((key) =>
+          Number(logo?.getAttribute(key)),
+        );
+        const texts = [...layer(size).querySelectorAll('text')];
+        const lowest = Math.max(
+          ...texts.map((text) => Number(text.getAttribute('y')) + Number(text.getAttribute('font-size')) * 0.3),
+        );
+        expect(y - lowest, size).toBeGreaterThanOrEqual(height / 2);
+        expect(card.height - (y + height), size).toBeGreaterThanOrEqual(height / 2 - 0.01);
+        expect(card.width - (x + width), size).toBeGreaterThanOrEqual(PADDING);
+        for (const text of texts) {
+          const end =
+            Number(text.getAttribute('x')) +
+            visualWidth(text.textContent) * Number(text.getAttribute('font-size')) +
+            text.textContent.length * Number(text.getAttribute('letter-spacing'));
+          expect(end, `${size}: ${text.textContent}`).toBeLessThanOrEqual(card.width - PADDING + 1);
+        }
+      }
+    }
+  });
+
+  it('shows no track information in the layout that is too small for the logo', () => {
+    const tiny = render().layer('tiny');
+    expect(tiny.querySelector('svg')).toBeNull();
+    expect([...tiny.querySelectorAll('text')].map((text) => text.textContent)).toEqual([
+      'Too small to',
+      'show the track',
+    ]);
+  });
+
+  it('shows only the full layout where CSS is not applied', () => {
+    const { layer } = render();
+    expect(layer('full').hasAttribute('display')).toBe(false);
+    for (const name of ['narrow', 'small', 'tiny']) expect(layer(name).getAttribute('display'), name).toBe('none');
   });
 
   it('does not crop the artwork (fits it whole even if it is not square)', () => {

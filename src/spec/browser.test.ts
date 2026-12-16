@@ -205,7 +205,9 @@ describe('the SVG card and the HTML card', () => {
         : renderUnavailableCard('auto'),
       'image/svg+xml',
     );
-    const texts = [...svg.querySelectorAll('text:not([aria-hidden])')].map((node) => node.textContent);
+    const texts = [...svg.querySelectorAll('text:not([aria-hidden], [display="none"] *)')].map(
+      (node) => node.textContent,
+    );
     const html = [...shadow().querySelectorAll('.label, .track, .artist, .idle')].map((node) => node.textContent);
     expect(html).toEqual(texts);
     const speech = card().getAttribute('aria-label')?.replace(STRINGS.openInSpotify, '') ?? html.at(-1);
