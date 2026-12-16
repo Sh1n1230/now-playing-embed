@@ -36,6 +36,19 @@ Both cards add a name such as "UTC" or "GMT+9" to tell which time zone they use.
 
 Months are written as English abbreviations such as Sep. In a date like 9/10, whether the month or the day comes first depends on the country.
 
+## How soon a new track appears
+
+The Worker reuses Spotify's response for up to 30 seconds. Calling Spotify for every view would make it easy to exceed the number of calls that it allows. This is roughly how long it takes until a new track appears on the card.
+
+| Where the card is | When it changes |
+|---|---|
+| GitHub README | When the page is reloaded. The card can show the track from up to about 30 seconds ago |
+| Card on a site | Within about 1 minute while the page stays open (30 seconds of reuse and 30 seconds between updates). A longer `data-refresh` adds to the delay |
+
+These are estimates from the settings in the code. They don't include the time that Spotify takes to report a change, or the time for the requests. If GitHub has stored the image, the card in a README is even later. The card is sent with headers that ask not to store it, but there's no guarantee that it isn't stored.
+
+A card in a hidden tab isn't updated until the tab is visible again. When Cloudflare runs the Worker in several places, each place reuses its own response, so the card and the redirect of `/open` can differ for a short time.
+
 ## Language
 
 The fixed text on the card is in English and marked with `lang="en"`. Spotify's responses don't tell the language of track and artist names, so they have `lang=""`, which means unknown. The description for screen readers (`aria-label`) contains both and can't have a single language, so it's unknown too.
@@ -46,4 +59,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: ca9e1efe2b584d24). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 9d6db32f8e9a41d0). Run `npm run docs:stamp` after updating. -->
