@@ -11,6 +11,7 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 
 [![CI](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml/badge.svg)](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/Sh1n1230/now-playing-embed)](../../LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Sh1n1230/now-playing-embed/badge)](https://scorecard.dev/viewer/?uri=github.com/Sh1n1230/now-playing-embed)
 [![justforfunnoreally.dev badge](https://img.shields.io/badge/justforfunnoreally-dev-9ff)](https://justforfunnoreally.dev)
 
 [リリース](https://github.com/Sh1n1230/now-playing-embed/releases) ・ [変更履歴](CHANGELOG.md)
