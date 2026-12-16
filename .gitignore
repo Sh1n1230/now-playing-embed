@@ -27,3 +27,7 @@ public/embed.js
 
 # Output of npm run test:coverage
 coverage/
+
+# Output of npm run test:e2e
+playwright-report/
+test-results/
