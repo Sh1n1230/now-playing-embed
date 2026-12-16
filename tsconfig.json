@@ -18,6 +18,14 @@
     "esModuleInterop": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tools", "cloudflare.config.ts", "vite.config.ts", "vitest.config.ts"],
+  "include": [
+    "src",
+    "tools",
+    "e2e",
+    "playwright.config.ts",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
   "exclude": ["node_modules"]
 }
