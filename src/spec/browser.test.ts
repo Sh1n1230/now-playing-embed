@@ -285,9 +285,9 @@ describe('placement and appearance', () => {
 
   it.each([
     ['full', '100%'],
-    ['100', '240px'],
-    ['9999', '1920px'],
-    ['10abc', '460px'],
+    ['100', 'min(240px, 100%)'],
+    ['9999', 'min(1920px, 100%)'],
+    ['10abc', 'min(460px, 100%)'],
   ])('turns data-max-width="%s" into %s', async (value, width) => {
     await embed({ 'max-width': value });
     expect(css()).toContain(`max-width: ${width};`);
@@ -342,7 +342,7 @@ describe.each(['docs/embedding.md', 'docs/ja/embedding.md'])('the options in %s'
     ] as const) {
       document.body.innerHTML = '';
       await embed({ 'max-width': value });
-      expect(css()).toContain(`max-width: ${width}px;`);
+      expect(css()).toContain(`max-width: min(${width}px, 100%);`);
     }
   });
 
