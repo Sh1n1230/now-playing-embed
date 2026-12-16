@@ -32,9 +32,10 @@ describe('track conversion', () => {
     expect(track.artist).toBe('A, B');
   });
 
-  it('picks the largest artwork of at least 300px, else the first, or an empty string without images', () => {
+  it('picks the smallest artwork that is sharp on 2x screens, else the first, or an empty string without images', () => {
     const image = (width: number | null) => ({ url: String(width), width, height: width });
-    expect(pickAlbumArt([image(300), image(640), image(64)])).toBe('640');
+    expect(pickAlbumArt([image(640), image(300), image(64)])).toBe('300');
+    expect(pickAlbumArt([image(640), image(223)])).toBe('640');
     expect(pickAlbumArt([image(64), image(null)])).toBe('64');
     expect(pickAlbumArt([])).toBe('');
   });
@@ -278,6 +279,12 @@ describe('the log of a failed response', () => {
     expect(logged('error')).toContain(reason);
     expect(logged('error')).not.toContain('Midnight Drive');
   });
+});
+
+it('explains a 403 with the conditions of the Personal Tier first', async () => {
+  respondTo(PLAYING, () => new Response('', { status: 403 }));
+  await api();
+  expect(logged('error')).toMatch(/Spotify Premium.*User Management.*scope/);
 });
 
 describe('OAuth', () => {

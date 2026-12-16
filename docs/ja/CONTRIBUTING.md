@@ -28,6 +28,11 @@ Spotify から取得したデータは、AI のツールにも読ませないで
 
 CI（`.github/workflows/ci.yml`）と同じ検査を、手元でも実行できます。認証情報は要りません。
 
+必要なものは次の2つです。
+
+- Node.js。`package.json` の `engines` にある版で動きます。`.nvmrc` の版を使うと、CI のバンドルの検査とデプロイにそろいます
+- Python 3.9 以降。`npm run lint:ja` だけで使います
+
 ```sh
 npm ci --ignore-scripts
 npm run typecheck
@@ -43,6 +48,22 @@ npm run lint:en
 `build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
 
 コードの整形には [Prettier](https://prettier.io/) を使います。`format:check` が失敗したら、`npm run format` で直せます。文書と HTML は対象外です（理由は `.prettierignore` にあります）。
+
+### 静的ファイルのヘッダー
+
+`npm run dev` では `public/_headers` が効きません。デモ画面（`/`）の CSP や `embed.js` の `Cache-Control` は付かないので、変えたときはデプロイしてから確かめてください。
+
+```sh
+curl -I https://your-worker.example/
+curl -I https://your-worker.example/embed.js
+```
+
+| パス | 確かめるヘッダー |
+|---|---|
+| `/` | `Content-Security-Policy`、`X-Frame-Options`、`X-Content-Type-Options` |
+| `/embed.js` | `Cache-Control`、`Cross-Origin-Resource-Policy` |
+
+値が `public/_headers` と同じならかまいません。CSP を変えたときは、ブラウザでデモ画面を開き、コンソールに CSP のエラーが出ないことも確かめてください。`/embed` など Worker を通るパスのヘッダーは、`npm run dev` でも付きます。
 
 ### カードの部品
 
@@ -76,12 +97,14 @@ Pull Request に差分を表示する [GitHub のカバレッジ機能](https://
 
 | コマンド | 対象 | 使うもの |
 |---|---|---|
-| `npm run lint:ja` | 日本語の文書 | [yomiyasu](https://github.com/nanaism/yomiyasu)（Python 3 が必要） |
+| `npm run lint:ja` | 日本語の文書 | [yomiyasu](https://github.com/nanaism/yomiyasu)（Python 3.9 以降が必要） |
 | `npm run lint:en` | 英語の文書 | [Vale](https://vale.sh/) と、[Google の文書のスタイルガイド](https://developers.google.com/style)に沿った規則 |
 
 どちらも、CI が失敗するのは error だけです。そのほかの指摘は、直した方が読みやすくなるときだけ直してください。プライバシーと Spotify の規約についての文は、指摘に合わせて具体性を落とさないでください。
 
 正しい語が指摘されるときは、日本語なら `.yomiyasu-words/allow.txt`、英語なら `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` に足します。英語の1か所だけを除くときは、`<!-- vale Google.Passive = NO -->` と `<!-- vale Google.Passive = YES -->` のように、規則の名前を書いて囲みます。
+
+リンク切れは、`.github/workflows/links.yml` が週に1回調べます。GitHub は、60日間活動の無い公開リポジトリの定期実行を自動で止めます。しばらく間が空いたあとは、Actions の Check links を開き、止まっていたら有効に戻してください。
 
 yomiyasu は `.claude/skills/yomiyasu` に入れてあり、Claude Code から推敲のスキルとしても使えます。中身は書き換えず、更新するときは `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <版>` で入れ直します。
 
@@ -113,6 +136,8 @@ CI のジョブの名前や Node.js の版を変えるときは、`main` のル�
 
 ## 依存の更新
 
+Pull Request で依存を足したり上げたりすると、`.github/workflows/dependency-review.yml` が既知の脆弱性を調べます。深刻度が moderate 以上のものが新しく入るときは失敗します。開発用の依存も対象です。
+
 Dependabot が、npm の minor と patch、GitHub Actions の更新を週に1回提案します。公開から7日たった版だけが対象です。脆弱性の修正は、この待ち時間やメジャー更新の除外とは関係なく提案されます。yomiyasu、Vale の規則（`.vale.ini`）、actionlint は Dependabot の対象外なので、手で上げます。
 
-npm のメジャー更新は提案されません。破壊的変更を1つずつ確かめる必要があるためです。四半期に一度（1・4・7・10月）、`npm outdated` で洗い出して手で上げます。`cloudflare.config.ts` の `compatibilityDate` も、このとき見直します。
+npm のメジャー更新は提案されません。破壊的変更を1つずつ確かめる必要があるためです。四半期に一度（1・4・7・10月）、`npm outdated` で洗い出して手で上げます。`cloudflare.config.ts` の `compatibilityDate` と、`.nvmrc` の Node.js の版も、このとき見直します。

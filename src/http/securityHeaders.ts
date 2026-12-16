@@ -41,5 +41,5 @@ export const DEMO_PAGE_CSP = [...CARD_PAGE_CSP, "frame-ancestors 'none'"].join('
 export const EMBEDDABLE_PATHS: readonly string[] = ['/badge.svg', '/embed', '/api/now-playing', '/spotify-logo.svg'];
 export const CROSS_ORIGIN_RESOURCE_POLICY = 'cross-origin';
 
-/** Other people's sites load embed.js, so limit how long a fix takes to arrive. */
-export const EMBED_SCRIPT_CACHE_CONTROL = 'public, max-age=300, must-revalidate';
+/** Other people's sites load embed.js and /embed, so limit how long a fix takes to arrive. */
+export const EMBED_CACHE_CONTROL = 'public, max-age=300, must-revalidate';

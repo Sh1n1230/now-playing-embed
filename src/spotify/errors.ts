@@ -43,8 +43,8 @@ function describe(status: number, path: string, reason: string): string {
   if (status === 403) {
     return (
       `Spotify refused ${path} (403). ` +
-      'The app lacks a required scope, or the endpoint is restricted ' +
-      `for apps created since November 2024.${detail}`
+      'Check that the owner of the app has Spotify Premium, and that the connected account is listed under User Management ' +
+      `in the Spotify Dashboard. If both are fine, a scope may be missing: run \`npm run setup\` to authorize again.${detail}`
     );
   }
   if (status === 404) return `Spotify endpoint not found: ${path} (404).${detail}`;

@@ -4,12 +4,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
 
 interface Step {
+  env?: Record<string, string>;
   run?: string;
   uses?: string;
   with?: Record<string, unknown>;
 }
 
 interface Job {
+  if?: string;
+  needs?: string[];
+  env?: Record<string, string>;
   'timeout-minutes'?: number;
   permissions?: unknown;
   steps: Step[];
@@ -24,15 +28,27 @@ interface Workflow {
 const DIRECTORY = new URL('../../.github/workflows/', import.meta.url);
 const WORKFLOWS = readdirSync(DIRECTORY).filter((name) => /\.ya?ml$/.test(name));
 
+/**
+ * Workflows that need more than contents: read. They start from no permissions at all, and only these jobs get these.
+ * Scorecard uploads its findings to code scanning and signs the results that it publishes.
+ */
+const JOB_PERMISSIONS: Record<string, Record<string, Record<string, string>>> = {
+  'scorecard.yml': { analysis: { 'security-events': 'write', 'id-token': 'write' } },
+};
+
 const read = (name: string) => readFileSync(new URL(name, DIRECTORY), 'utf8');
 const load = (name: string) => yaml.load(read(name)) as Workflow;
 const stepsOf = (name: string) => Object.values(load(name).jobs).flatMap((job) => job.steps);
 
 describe.each(WORKFLOWS)('%s', (name) => {
-  it('give GITHUB_TOKEN only contents: read', () => {
-    const workflow = load(name);
-    expect(workflow.permissions).toEqual({ contents: 'read' });
-    for (const job of Object.values(workflow.jobs)) expect(job.permissions).toBeUndefined();
+  it('give GITHUB_TOKEN only contents: read, or exactly the job permissions listed here', () => {
+    const { permissions, jobs } = load(name);
+    const exception = JOB_PERMISSIONS[name];
+    expect(permissions).toEqual(exception ? {} : { contents: 'read' });
+    const granted = Object.entries(jobs).flatMap(([id, job]) =>
+      job.permissions === undefined ? [] : [[id, job.permissions]],
+    );
+    expect(Object.fromEntries(granted)).toEqual(exception ?? {});
   });
 
   it('pin external actions to a commit SHA, with the version in a comment', () => {
@@ -74,8 +90,30 @@ describe.each(WORKFLOWS)('%s', (name) => {
 });
 
 describe('ci.yml', () => {
-  it('uses no secrets (so that the same checks pass on PRs from forks)', () => {
-    expect(read('ci.yml')).not.toMatch(/\$\{\{\s*secrets\b/);
+  const { deploy, ...checks } = load('ci.yml').jobs;
+
+  it('uses no secrets in the checks (so that they also pass on PRs from forks)', () => {
+    expect(JSON.stringify(checks)).not.toMatch(/\bsecrets\b/);
+  });
+
+  it('deploys only what was pushed to main, after every check, and only where it was turned on', () => {
+    expect(deploy?.if).toBe(
+      "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TO_CLOUDFLARE == 'true'",
+    );
+    expect([...(deploy?.needs ?? [])].sort()).toEqual(Object.keys(checks).sort());
+  });
+
+  it('gives the Cloudflare token only to the step that deploys, and no Spotify credentials at all', () => {
+    const { steps = [], ...job } = deploy ?? {};
+    const withSecrets = steps.filter((step) => JSON.stringify(step).includes('secrets.'));
+    expect(withSecrets.map((step) => step.run)).toEqual(['npx --no-install cf deploy --prebuilt']);
+    expect(JSON.stringify(job)).not.toContain('secrets.');
+    expect(JSON.stringify(deploy)).not.toContain('SPOTIFY');
+  });
+
+  it('builds what it deploys with the time zone in the repository variable', () => {
+    const build = deploy?.steps.find((step) => step.run === 'npm run build');
+    expect(build?.env).toEqual({ TIME_ZONE: '${{ vars.TIME_ZONE }}' });
   });
 
   it('checks the bundle without uploading it', () => {

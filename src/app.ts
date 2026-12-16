@@ -48,7 +48,11 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
   );
 
   // Routes that never call Spotify are not rate limited
-  app.get('/health', (c) => c.json({ status: 'ok' }));
+  app.get('/health', (c) => {
+    // Monitoring must not get an old answer from a cache along the way
+    c.header('Cache-Control', 'no-store');
+    return c.json({ status: 'ok' });
+  });
   app.get('/embed', embedRoute);
   app.get('/spotify-logo.svg', logoRoute);
   // camo fetches the images in GitHub READMEs on behalf of viewers. Counting by client IP would put every reader of a README
