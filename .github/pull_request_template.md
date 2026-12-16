@@ -1,6 +1,6 @@
 <!--
-日本語でも英語でも書けます。タイトルは Conventional Commits の形にする（例: fix: 429 の間は Spotify を呼ばない）。squash merge で main のコミットメッセージになる
-Write in Japanese or English. Use the form of Conventional Commits for the title (for example, fix: do not call Spotify during a 429). It becomes the commit message on main through a squash merge
+本文は日本語でも英語でも書けます。タイトルはなるべく英語で、Conventional Commits の形にする（例: fix: do not call Spotify during a 429）。squash merge で main のコミットメッセージになる
+Write the description in Japanese or English. Write the title in English if you can, in the form of Conventional Commits (for example, fix: do not call Spotify during a 429). It becomes the commit message on main through a squash merge
 -->
 
 ## 変更内容 / Changes

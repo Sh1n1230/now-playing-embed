@@ -120,6 +120,8 @@ yomiyasu is in `.claude/skills/yomiyasu`, and Claude Code can also use it as a s
 
 Changes go into `main` through pull requests, which are squash merged. The title becomes the commit message on `main`, so write it in the form of [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (for example, `fix: do not call Spotify during a 429`).
 
+Write titles and commit messages in English if you can. Nothing checks this, so Japanese is fine if English is difficult. The description can be in either language.
+
 If you change the names of CI jobs or the Node.js versions, also check the required checks in the ruleset of `main`. If the names don't match, pull requests can't be merged.
 
 Write changes that matter to users under `[Unreleased]` in `docs/ja/CHANGELOG.md` and `CHANGELOG.md`. If you break the compatibility of the [public API](docs/versioning.md#public-api), add `!` to the type in the title, as in `feat!:`, and explain what users have to change.
@@ -150,4 +152,4 @@ Once a week, Dependabot proposes minor and patch updates from npm and updates of
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` and the Node.js version in `.nvmrc` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: deedd29b98a2861f). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: be815a40cd44b22e). Run `npm run docs:stamp` after updating. -->
