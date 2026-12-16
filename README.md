@@ -70,7 +70,7 @@ You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a 
    On a site, paste this iframe.
 
    ```html
-   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+   <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
    Instead of the iframe, you can also use a script tag. First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`), and run `npm run deploy` again.
@@ -115,4 +115,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: bf8f60524a3c7135). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: 00575291445ab308). Run `npm run docs:stamp` after updating. -->

@@ -22,6 +22,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - On macOS and Windows, English titles with many wide letters, such as W and m, or digits could come too close to the right edge of the README card or run past it
 - The README card now shows a long artist name on up to two lines when the title takes one. On sites, when long text makes the card taller, the artwork is now in the vertical middle instead of at the top
 - The time zone of the time on the image card can now also be set without changing `cloudflare.config.ts`, with the environment variable `TIME_ZONE` when you deploy or the GitHub Actions variable of the same name. The default is still UTC
+- The iframe example is now 200 high instead of 180. When both the title and the artist name were long, the bottom of the card was cut off and the frame scrolled. If you already added the iframe, change its `height` to 200
 
 ## [0.1.0] - 2026-12-14
 
@@ -34,4 +35,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 22281295b5205deb). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: c3c4c038e54e6ae0). Run `npm run docs:stamp` after updating. -->
