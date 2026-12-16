@@ -309,13 +309,13 @@ describe('placement and appearance', () => {
 it.each([
   ['README.md', 'docs/embedding.md'],
   ['docs/ja/README.md', 'docs/ja/embedding.md'],
-])('the snippets in %s are the same as in %s', (readme, details) => {
+])('the snippets in %s are also in %s, which can have more variants', (readme, details) => {
   const snippets = (file: string) =>
     [...readFileSync(file, 'utf8').matchAll(/^ *(\S.*https:\/\/your-worker\.example\/(?:badge\.svg|embed).*)$/gm)]
       .map(([, line]) => line)
       .filter((line) => /^[[<]/.test(line ?? ''));
   expect(snippets(readme)).toHaveLength(3);
-  expect(snippets(readme).sort()).toEqual(snippets(details).sort());
+  expect(snippets(details)).toEqual(expect.arrayContaining(snippets(readme)));
 });
 
 describe.each(['docs/embedding.md', 'docs/ja/embedding.md'])('the options in %s', (file) => {
