@@ -16,6 +16,11 @@ import {
 import { FONT_STACK, THEMES, type Theme } from '../render/theme.js';
 import type { EmbedOptions } from './options.js';
 
+/** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
+const TEXT_MIN_WIDTH = 120;
+/** The artwork never gets smaller than this (px). At the minimum data-max-width it is still larger. */
+const ART_MIN_SIZE = 64;
+
 /** Colors as CSS variables */
 function variables(theme: Theme, transparent: boolean): string {
   return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}) })
@@ -44,13 +49,14 @@ export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): stri
   // - The whole card is a link, so its border changes color on hover, and it gets an outline on keyboard focus
   // - The margins put the text at the same height as in the SVG card
   // - The artwork stays in the vertical middle when long text makes the card taller than it
+  // - On a narrow card the artwork shrinks as a whole, never cropped. Without the 100% in max-width, the card would overflow instead
   // - Text wraps instead of being truncated (the full text in a title attribute cannot be read by touch or keyboard)
   return `:host, * { box-sizing: border-box; }
 .root { ${base} }
 ${light}
 .card {
   display: flex; gap: ${ART_GAP}px; align-items: flex-start;
-  max-width: ${full ? '100%' : `${maxWidth}px`}; width: ${full ? '100%' : 'fit-content'};
+  max-width: ${full ? '100%' : `min(${maxWidth}px, 100%)`}; width: ${full ? '100%' : 'fit-content'};
   padding: ${PADDING}px; border: 1px solid var(--np-border); border-radius: ${CORNER_RADIUS}px;
   background: var(--np-bg); color: var(--np-fg); text-decoration: none;
   font-family: ${FONT_STACK};
@@ -58,9 +64,10 @@ ${light}
 }
 a.card:hover { border-color: var(--np-accent); }
 a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px; }
-.art, .art-ph { align-self: center; width: ${ART_SIZE}px; height: ${ART_SIZE}px; flex: none; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
+.art, .art-ph { align-self: center; width: ${ART_SIZE}px; flex: 0 1 auto; min-width: ${ART_MIN_SIZE}px; aspect-ratio: 1; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
 .art-ph { display: grid; place-items: center; font-size: 12px; color: var(--np-sub); }
 .body { min-width: 0; }
+.art ~ .body, .art-ph ~ .body { flex: 1 1 0; min-width: ${TEXT_MIN_WIDTH}px; }
 .label { display: flex; align-items: center; gap: ${BARS_TO_LABEL}px; font-size: ${LABEL_SIZE}px; line-height: ${BARS_HEIGHT}px; font-weight: 600; letter-spacing: ${LABEL_SPACING}px; color: var(--np-muted); margin-bottom: 4px; }
 .label.live { color: var(--np-accent); }
 .eq { display: flex; align-items: flex-end; gap: ${BAR_GAP}px; height: ${BARS_HEIGHT}px; }

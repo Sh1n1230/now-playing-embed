@@ -42,6 +42,26 @@ test('the iframe shows the card on any site, within its CSP', async ({ page, car
   expect(browserErrors).toEqual([]);
 });
 
+test('a narrow card shrinks the artwork instead of squeezing the text', async ({ page, card, site }) => {
+  site.serve(`<div style="width: 240px"><script src="${card}/embed.js"></script></div>`);
+  await page.goto(site.origin);
+  await expectTrack(page);
+  const box = async (selector: string) => (await page.locator(selector).boundingBox()) ?? { width: 0, height: 0 };
+  expect((await box('a.card')).width).toBeLessThanOrEqual(240);
+  const art = await box('.art');
+  expect(art.width).toBeGreaterThanOrEqual(64);
+  expect(art.width).toBeLessThan(112);
+  expect(art.height).toBeCloseTo(art.width, 0);
+  expect((await box('.body')).width).toBeGreaterThanOrEqual(120);
+
+  // With enough room, the artwork keeps its size
+  await page
+    .locator('div')
+    .first()
+    .evaluate((parent) => (parent.style.width = '460px'));
+  expect(await box('.art')).toMatchObject({ width: 112, height: 112 });
+});
+
 test('the SVG card is drawn as an image, with the artwork embedded', async ({ page, card, site, browserErrors }) => {
   site.serve(`<img src="${card}/badge.svg" alt="Now playing">`);
   const badge = page.waitForResponse(`${card}/badge.svg`);
