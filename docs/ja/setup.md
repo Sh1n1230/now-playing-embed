@@ -25,7 +25,7 @@
 3. その Environment の secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を登録する
 4. リポジトリの Actions の variables に `DEPLOY_TO_CLOUDFLARE` を作り、値を `true` にする
 
-デプロイされるのは `main` の `cloudflare.config.ts` の設定です。手元だけで変えた設定は反映されません。
+デプロイされるのは `main` の `cloudflare.config.ts` の設定です。手元だけで変えた設定は反映されません。タイムゾーンだけは、Actions の variables に `TIME_ZONE` を作ると、ファイルを変えずに指定できます。
 
 ## 設定
 
@@ -35,6 +35,8 @@
 |---|---|---|
 | `CORS_ORIGIN` | [script タグ](embedding.md#サイトscript-タグ)で貼るサイトのオリジン。複数あるときはカンマで区切る（例: `https://a.example,https://b.example`） | 空（どのサイトからも読めない） |
 | `TIME_ZONE` | 画像のカードに出す時刻のタイムゾーン（例: `Asia/Tokyo`） | `UTC` |
+
+`TIME_ZONE` は、デプロイするときの環境変数でも指定できます（例: `TIME_ZONE=Asia/Tokyo npm run deploy`）。環境変数があれば、ファイルの値より優先します。次に環境変数なしでデプロイすると、ファイルの値に戻ります。
 
 ## 自分の README に直す
 

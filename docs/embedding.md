@@ -14,7 +14,7 @@ This document explains the three ways to add the card, and what you can change i
 
 The colors follow the dark or light setting of the viewer's OS. To fix them, use `badge.svg?theme=dark` or `badge.svg?theme=light`.
 
-The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy.
+The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy. To set it without changing the file, see [Settings](setup.md#settings).
 
 ## Site (script tag)
 
@@ -42,4 +42,4 @@ You can add `async` or `defer` to the tag. `type="module"` isn't supported.
 
 You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
 
-<!-- Translated from docs/ja/embedding.md (sha256: f89a0af13bca79c7). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 0b82074628b348d5). Run `npm run docs:stamp` after updating. -->

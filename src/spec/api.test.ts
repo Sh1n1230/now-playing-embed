@@ -508,6 +508,20 @@ describe('unexpected errors', () => {
   });
 });
 
+describe('TIME_ZONE in cloudflare.config.ts', () => {
+  // Forks get UTC, and a deployment can choose another zone without changing the file
+  it.each([
+    [undefined, 'UTC'],
+    ['', 'UTC'],
+    ['Asia/Tokyo', 'Asia/Tokyo'],
+  ])('is UTC unless the environment that builds sets it (%s)', async (value, expected) => {
+    vi.stubEnv('TIME_ZONE', value);
+    vi.resetModules();
+    const { default: config } = await import('../../cloudflare.config.js');
+    expect(config).toMatchObject({ worker: { env: { TIME_ZONE: { value: expected } } } });
+  });
+});
+
 describe('declared credentials', () => {
   // Without the declaration, cf dev does not pass the values in .dev.vars to the Worker
   it('declares every required environment variable as a secret in cloudflare.config.ts', () => {

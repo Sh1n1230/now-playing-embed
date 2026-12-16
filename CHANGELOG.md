@@ -21,6 +21,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - The artwork is now chosen from the images that Spotify returns, instead of by changing the URL. `album_art_url` in `/api/now-playing` is now the 300px image instead of the 640px one
 - On macOS and Windows, English titles with many wide letters, such as W and m, or digits could come too close to the right edge of the README card or run past it
 - The README card now shows a long artist name on up to two lines when the title takes one. On sites, when long text makes the card taller, the artwork is now in the vertical middle instead of at the top
+- The time zone of the time on the image card can now also be set without changing `cloudflare.config.ts`, with the environment variable `TIME_ZONE` when you deploy or the GitHub Actions variable of the same name. The default is still UTC
 
 ## [0.1.0] - 2026-12-14
 
@@ -33,4 +34,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: e34e466c92c9adfe). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 22281295b5205deb). Run `npm run docs:stamp` after updating. -->
