@@ -55,9 +55,8 @@ export function handleError(err: unknown, c: Context): Response {
   }
 
   // A required setting (secret) is missing. The operator has to fix it, and it is not our bug (500).
-  // Variable names go to the log only, never to public endpoints
+  // src/worker.ts logs the variable names once per isolate, so they are neither sent to public endpoints nor logged on every request
   if (err instanceof MissingConfigError) {
-    console.error('[config]', err.message);
     return sendError(c, 503, 'not_configured', 'Server is not configured. See server logs.');
   }
 

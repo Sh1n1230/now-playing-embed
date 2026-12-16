@@ -14,7 +14,7 @@ This document explains the three ways to add the card, and what you can change i
 
 The colors follow the dark or light setting of the viewer's OS. To fix them, use `badge.svg?theme=dark` or `badge.svg?theme=light`.
 
-The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy.
+The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy. To set it without changing the file, see [Settings](setup.md#settings).
 
 ## Site (script tag)
 
@@ -23,6 +23,8 @@ The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `c
 ```
 
 First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`) and deploy. Otherwise, the card shows "Could not load the track" instead of the track.
+
+You can add `async` or `defer` to the tag. `type="module"` isn't supported.
 
 | Attribute | Value | Default |
 |---|---|---|
@@ -35,9 +37,9 @@ First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (f
 ## Site (iframe)
 
 ```html
-<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
 You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
 
-<!-- Translated from docs/ja/embedding.md (sha256: 9525358b873ce31a). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 0b82074628b348d5). Run `npm run docs:stamp` after updating. -->

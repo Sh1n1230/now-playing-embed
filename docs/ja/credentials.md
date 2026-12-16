@@ -8,7 +8,7 @@ Client Secret と refresh token があると、ほかの人が運用者のアカ
 
 `npm run setup` は、認証情報を手元の `.dev.vars` に書きます。このファイルは Git に入りません。`npm run deploy` は、同じ内容を Cloudflare の Secrets に登録します。
 
-GitHub には登録しません。このリポジトリの CI は認証情報を使わず、デプロイもしません。
+これらの認証情報は GitHub には登録しません。[GitHub Actions からのデプロイ](setup.md#github-actions-からデプロイする)を有効にしたときに GitHub へ登録するのは、Cloudflare の API トークンとアカウント ID だけです。
 
 `.dev.vars` の中身は、Issue、Pull Request、スクリーンショットに載せないでください。
 

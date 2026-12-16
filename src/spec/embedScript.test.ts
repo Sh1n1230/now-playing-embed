@@ -41,3 +41,12 @@ it('draws the card of the tag that loaded it, without leaving anything in the gl
   expect(Object.keys(window)).toEqual(before);
   window.close();
 });
+
+it('warns instead of doing nothing when it cannot tell which tag loaded it (type="module")', () => {
+  const { window } = new JSDOM('<body></body>', { runScripts: 'outside-only' });
+  const warn = vi.spyOn(window.console, 'warn').mockImplementation(() => {});
+  window.eval(code);
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('type="module" is not supported'));
+  expect(window.document.querySelector('.now-playing-embed')).toBeNull();
+  window.close();
+});

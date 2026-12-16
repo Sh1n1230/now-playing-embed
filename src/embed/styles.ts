@@ -43,6 +43,7 @@ export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): stri
   // - The width fits the content, so that a short title leaves no empty space on the right
   // - The whole card is a link, so its border changes color on hover, and it gets an outline on keyboard focus
   // - The margins put the text at the same height as in the SVG card
+  // - The artwork stays in the vertical middle when long text makes the card taller than it
   // - Text wraps instead of being truncated (the full text in a title attribute cannot be read by touch or keyboard)
   return `:host, * { box-sizing: border-box; }
 .root { ${base} }
@@ -57,7 +58,7 @@ ${light}
 }
 a.card:hover { border-color: var(--np-accent); }
 a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px; }
-.art, .art-ph { width: ${ART_SIZE}px; height: ${ART_SIZE}px; flex: none; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
+.art, .art-ph { align-self: center; width: ${ART_SIZE}px; height: ${ART_SIZE}px; flex: none; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
 .art-ph { display: grid; place-items: center; font-size: 12px; color: var(--np-sub); }
 .body { min-width: 0; }
 .label { display: flex; align-items: center; gap: ${BARS_TO_LABEL}px; font-size: ${LABEL_SIZE}px; line-height: ${BARS_HEIGHT}px; font-weight: 600; letter-spacing: ${LABEL_SPACING}px; color: var(--np-muted); margin-bottom: 4px; }

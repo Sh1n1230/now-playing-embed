@@ -13,7 +13,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# No job receives secrets, so the same checks pass on PRs from forks
+# Only deploy receives secrets, and it never runs for PRs, so the same checks pass on PRs from forks
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -145,5 +145,39 @@ jobs:
           echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
 
+      # actionlint 1.7.12 does not know cache-mode, which scorecard.yml uses (added to GitHub Actions in September 2026).
+      # Ignore only that finding; https://github.com/ossf/scorecard-action#workflow-linters
       - name: Check the workflows
-        run: '"$RUNNER_TEMP/actionlint"'
+        run: '"$RUNNER_TEMP/actionlint" -ignore ''unexpected key "cache-mode"'''
+
+  # Deploy what was merged to main, after every check has passed. Off unless the repository variable DEPLOY_TO_CLOUDFLARE is
+  # true, so forks and copies do not fail for lack of a token (docs/setup.md, "Deploy from GitHub Actions").
+  # The Spotify credentials are not here: Cloudflare keeps the secrets that npm run deploy registered
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TO_CLOUDFLARE == 'true'
+    needs: [validate, worker-bundle, e2e, docs, actionlint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      CF_SEND_TELEMETRY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      # cloudflare.config.ts reads TIME_ZONE. Empty (UTC) unless the repository variable is set
+      - run: npm run build
+        env:
+          TIME_ZONE: ${{ vars.TIME_ZONE }}
+      # Only this step gets the token, so the dependencies that the build runs cannot read it
+      - run: npx --no-install cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

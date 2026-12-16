@@ -5,16 +5,18 @@ import { readFileSync } from 'node:fs';
 import { createApp } from '../app.js';
 import { MARK_TTL_MS } from '../cache/fetchOnce.js';
 import { REQUIRED_ENV } from '../config.js';
+import { BADGE_DEADLINE_MS } from '../routes/badge.js';
 import { renderNoscriptCard } from '../render/page.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
 import {
   DEMO_PAGE_CSP,
-  EMBED_SCRIPT_CACHE_CONTROL,
+  EMBED_CACHE_CONTROL,
   HSTS,
   PERMISSIONS_POLICY,
   REFERRER_POLICY,
 } from '../http/securityHeaders.js';
 import {
+  ART_300,
   NOW_ISO,
   aLocalFile,
   aSpotifyTrack,
@@ -62,14 +64,13 @@ describe('/api/now-playing', () => {
     expect(callsTo('/currently-playing')).toHaveLength(2);
   });
 
-  it('returns 503 when the configuration is missing, and names the variables only in the log', async () => {
+  it('returns 503 when the configuration is missing, without naming the variables', async () => {
     vi.stubEnv('SPOTIFY_CLIENT_ID', '');
     const res = await get('/api/now-playing');
     expect(res.status).toBe(503);
     const body = await res.text();
     expect(JSON.parse(body)).toMatchObject({ code: 'not_configured' });
     expect(body).not.toContain('SPOTIFY_CLIENT_ID');
-    expect(vi.mocked(console.error).mock.calls.flat().join()).toContain('SPOTIFY_CLIENT_ID');
   });
 
   it('passes on only the status of a Spotify error, not its body, and does not let failures be stored', async () => {
@@ -242,6 +243,72 @@ describe('/badge.svg', () => {
   });
 });
 
+describe('requests to Spotify for one /badge.svg', () => {
+  const requests = () => callsTo('').map(({ url }) => new URL(url).pathname.split('/').at(-1));
+
+  it('are the token, the playing track, and the artwork at first, and none for the next view', async () => {
+    givenPlaying(aSpotifyTrack());
+    const svg = await (await get('/badge.svg')).text();
+    expect(requests()).toEqual(['token', 'currently-playing', ART_300.split('/').at(-1)]);
+    await get('/badge.svg');
+    expect(requests()).toHaveLength(3);
+    // The image itself loads nothing, because GitHub shows it without any requests from inside
+    expect(svg.match(/(?:href|src)="(?!data:)[^"]*"|url\((?!#)[^)]*\)/g)).toBeNull();
+  });
+
+  it('add only the history when nothing is playing', async () => {
+    givenNothingPlaying([{ track: aSpotifyTrack(), played_at: '2026-09-21T10:00:00Z' }]);
+    await get('/badge.svg');
+    expect(requests()).toEqual(['token', 'currently-playing', 'recently-played', ART_300.split('/').at(-1)]);
+  });
+});
+
+describe('/badge.svg when Spotify is slow', () => {
+  const never = () => new Promise<Response>(() => {});
+  const ctx = { waitUntil: vi.fn(), passThroughOnException: () => {}, props: {} };
+  const view = async (ms: number) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    let res: Response | undefined;
+    void Promise.resolve(createApp().request('/badge.svg', {}, {}, ctx)).then((value) => (res = value));
+    await vi.advanceTimersByTimeAsync(ms);
+    return res;
+  };
+
+  it('says that the track could not be loaded at the deadline, before camo gives up', async () => {
+    respondTo('/currently-playing', never);
+    expect(await view(BADGE_DEADLINE_MS - 1)).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    const res = await view(BADGE_DEADLINE_MS);
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
+  });
+
+  it('shows the track without the artwork if only that is late, with one deadline for both', async () => {
+    const late = () =>
+      new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 5_000),
+      );
+    respondTo('/currently-playing', late);
+    respondTo('i.scdn.co', never);
+    const svg = await (await view(BADGE_DEADLINE_MS))?.text();
+    expect(svg).toContain('Midnight Drive');
+    expect(svg).toContain('no art');
+  });
+
+  it('keeps fetching after the response, so that the next view gets the track from the cache', async () => {
+    const late = () =>
+      new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 9_000),
+      );
+    respondTo('/currently-playing', late);
+    expect((await view(BADGE_DEADLINE_MS))?.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
+    expect(ctx.waitUntil).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await (await get('/badge.svg')).text()).toContain('Midnight Drive');
+    expect(callsTo('/currently-playing')).toHaveLength(1);
+  });
+});
+
 describe('/embed', () => {
   it('only loads embed.js and does not call Spotify', async () => {
     const res = await get('/embed?theme=light&transparent=true&max_width=full&refresh=60');
@@ -284,6 +351,7 @@ describe('/embed', () => {
     expect(res.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
     expect(res.headers.get('Content-Security-Policy')).not.toContain('frame-ancestors');
     expect(res.headers.get('X-Frame-Options')).toBeNull();
+    expect(res.headers.get('Cache-Control')).toBe(EMBED_CACHE_CONTROL);
     expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
   });
 });
@@ -312,7 +380,7 @@ describe('shared headers', () => {
     expect(headers).toContain(`Permissions-Policy: ${PERMISSIONS_POLICY}`);
     expect(headers).toContain(`Strict-Transport-Security: ${HSTS}`);
     expect(headers.split(`Content-Security-Policy: ${DEMO_PAGE_CSP}`)).toHaveLength(3); // / and /index.html
-    expect(headers).toContain(`Cache-Control: ${EMBED_SCRIPT_CACHE_CONTROL}`);
+    expect(headers).toContain(`Cache-Control: ${EMBED_CACHE_CONTROL}`);
   });
 
   it('returns a JSON 404 for unknown paths', async () => {
@@ -321,8 +389,10 @@ describe('shared headers', () => {
     expect(await res.json()).toMatchObject({ code: 'not_found' });
   });
 
-  it('returns 200 for /health without calling Spotify', async () => {
-    expect(await (await get('/health')).json()).toEqual({ status: 'ok' });
+  it('returns 200 for /health without calling Spotify, and lets nothing store it', async () => {
+    const res = await get('/health');
+    expect(await res.json()).toEqual({ status: 'ok' });
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
 });
@@ -448,6 +518,20 @@ describe('unexpected errors', () => {
     expect(body).not.toContain('internal detail');
     expect(logged('error')).toContain('internal detail');
     vi.mocked(console.error).mockClear(); // support.ts fails the test on unexpected [error] logs
+  });
+});
+
+describe('TIME_ZONE in cloudflare.config.ts', () => {
+  // Forks get UTC, and a deployment can choose another zone without changing the file
+  it.each([
+    [undefined, 'UTC'],
+    ['', 'UTC'],
+    ['Asia/Tokyo', 'Asia/Tokyo'],
+  ])('is UTC unless the environment that builds sets it (%s)', async (value, expected) => {
+    vi.stubEnv('TIME_ZONE', value);
+    vi.resetModules();
+    const { default: config } = await import('../../cloudflare.config.js');
+    expect(config).toMatchObject({ worker: { env: { TIME_ZONE: { value: expected } } } });
   });
 });
 

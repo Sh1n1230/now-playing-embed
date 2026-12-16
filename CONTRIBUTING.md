@@ -28,6 +28,11 @@ Don't let AI tools read data from Spotify either. The [Spotify Developer Terms](
 
 You can run the same checks as CI (`.github/workflows/ci.yml`) on your machine. They don't need credentials.
 
+You need these two things.
+
+- Node.js. Any version in the `engines` field of `package.json` works. The version in `.nvmrc` is the one that CI uses to check the bundle and to deploy
+- Python 3.9 or later. Only `npm run lint:ja` uses it
+
 ```sh
 npm ci --ignore-scripts
 npm run typecheck
@@ -51,6 +56,22 @@ The code is formatted with [Prettier](https://prettier.io/). If `format:check` f
 `npm run test:e2e` runs the built Worker on your machine and opens the card in Chromium (`e2e/`). Spotify's responses are replaced with a fictional track, and `.dev.vars` isn't read. The first time, install Chromium with `npx playwright install --only-shell chromium`.
 
 Write tests for detailed behavior in `src/spec/`. Add to `e2e/` only what needs a real browser to check, such as CSP, CORS, and iframes.
+
+### Headers of static files
+
+`public/_headers` has no effect in `npm run dev`. The CSP of the demo page (`/`) and the `Cache-Control` of `embed.js` are missing there, so if you change them, deploy first and then check them.
+
+```sh
+curl -I https://your-worker.example/
+curl -I https://your-worker.example/embed.js
+```
+
+| Path | Headers to check |
+|---|---|
+| `/` | `Content-Security-Policy`, `X-Frame-Options`, and `X-Content-Type-Options` |
+| `/embed.js` | `Cache-Control` and `Cross-Origin-Resource-Policy` |
+
+The values must be the same as in `public/_headers`. If you change the CSP, also open the demo page in a browser and check that the console shows no CSP errors. Paths that go through the Worker, such as `/embed`, have their headers in `npm run dev` too.
 
 ### Parts of the card
 
@@ -84,12 +105,14 @@ If you can't write Japanese, edit only the English document and say so in the pu
 
 | Command | Checks | Uses |
 |---|---|---|
-| `npm run lint:ja` | Japanese documents | [yomiyasu](https://github.com/nanaism/yomiyasu) (requires Python 3) |
+| `npm run lint:ja` | Japanese documents | [yomiyasu](https://github.com/nanaism/yomiyasu) (requires Python 3.9 or later) |
 | `npm run lint:en` | English documents | [Vale](https://vale.sh/) with rules based on the [Google developer documentation style guide](https://developers.google.com/style) |
 
 For both, CI fails only on errors. Follow the other findings only when they make the text easier to read. Don't make sentences about privacy or Spotify's terms less specific to satisfy a finding.
 
 If a correct word is reported, add it to `.yomiyasu-words/allow.txt` for Japanese or to `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` for English. To exempt a single place in English, surround it with the name of the rule, as in `<!-- vale Google.Passive = NO -->` and `<!-- vale Google.Passive = YES -->`.
+
+`.github/workflows/links.yml` looks for broken links once a week. GitHub automatically turns off scheduled runs in public repositories that had no activity for 60 days. After a long break, open Check links under Actions, and turn it on again if it's off.
 
 yomiyasu is in `.claude/skills/yomiyasu`, and Claude Code can also use it as a skill for revising text. Don't edit its contents. To update it, reinstall it with `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <version>`.
 
@@ -121,8 +144,10 @@ In a review, write at least one `praise:` for something you find good. If you do
 
 ## Dependency updates
 
+When a pull request adds or updates dependencies, `.github/workflows/dependency-review.yml` looks for known vulnerabilities. It fails if the change brings in one of moderate severity or higher. Development dependencies are checked too.
+
 Once a week, Dependabot proposes minor and patch updates from npm and updates of GitHub Actions. Only versions released at least 7 days ago are included. Security fixes are proposed regardless of this wait and of the exclusion of major updates. Dependabot doesn't cover yomiyasu, the Vale rules (`.vale.ini`), or actionlint, so update them by hand.
 
-Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` at the same time.
+Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` and the Node.js version in `.nvmrc` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: 5527a9526eee1a8d). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: deedd29b98a2861f). Run `npm run docs:stamp` after updating. -->

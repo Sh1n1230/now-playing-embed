@@ -16,6 +16,7 @@ export default defineConfig(
       'playwright.config.ts',
       'cloudflare.config.ts',
       'vite.config.ts',
+      'vitest.config.ts',
     ],
     extends: [eslint.configs.recommended, tseslint.configs.recommendedTypeChecked],
     languageOptions: {

@@ -12,9 +12,9 @@ import { artCache, artFailureCache, failureCache, nowPlayingCache } from '../cac
 import { resetAccessToken } from '../spotify/auth.js';
 import { resetSpotifyRateLimit } from '../spotify/client.js';
 import type { NowPlayingResponse, SpotifyTrack, TrackSummary } from '../types/index.js';
-import { ART_640, aSpotifyTrack } from './fixtures.js';
+import { ART_300, aSpotifyTrack } from './fixtures.js';
 
-export { ART_300, ART_640, aSpotifyTrack } from './fixtures.js';
+export { ART_300, aSpotifyTrack } from './fixtures.js';
 
 export const NOW = new Date('2026-09-21T12:00:00.000Z');
 export const NOW_ISO = NOW.toISOString();
@@ -56,7 +56,7 @@ export function logged(method: 'info' | 'warn' | 'error'): string {
 
 /** A local file on the user's device. Returned without an ID or a link. */
 export function aLocalFile(): SpotifyTrack {
-  return aSpotifyTrack({ id: null, is_local: true, external_urls: {} as { spotify: string } });
+  return aSpotifyTrack({ id: null, is_local: true, external_urls: {} });
 }
 
 /** A track in the public form. */
@@ -65,7 +65,7 @@ export function aTrack(overrides: Partial<TrackSummary> = {}): TrackSummary {
     id: 'track-1',
     name: 'Midnight Drive',
     artist: 'Neon District',
-    album_art_url: ART_640,
+    album_art_url: ART_300,
     spotify_url: 'https://open.spotify.com/track/track-1',
     ...overrides,
   };
