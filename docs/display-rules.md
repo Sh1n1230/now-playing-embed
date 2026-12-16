@@ -12,7 +12,7 @@ This document explains what the card shows, how it shows it, and why. Before you
 
 ## Colors and size
 
-However you add the card, its colors follow the dark or light setting of the viewer's OS. The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
+However you add the card, its colors follow the dark or light setting of the viewer's OS. An image can't know the theme of the page that it's on, so following the GitHub theme takes [different markup](embedding.md#github-readme). The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
 
 The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
 
@@ -46,4 +46,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: ca9e1efe2b584d24). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: b216ddca3e5c1a22). Run `npm run docs:stamp` after updating. -->

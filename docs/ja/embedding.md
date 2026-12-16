@@ -14,6 +14,17 @@
 
 色は見る人の OS のダーク・ライトの設定に合わせます。固定するときは `badge.svg?theme=dark` か `badge.svg?theme=light` にしてください。
 
+GitHub のテーマを OS と違う設定にしている人には、周りと逆の色のカードが出ます。GitHub のテーマに合わせるときは、代わりに次の HTML を貼ってください。
+
+```html
+<a href="https://your-worker.example/open">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://your-worker.example/badge.svg?theme=dark">
+    <img alt="Now playing on Spotify" src="https://your-worker.example/badge.svg?theme=light">
+  </picture>
+</a>
+```
+
 最後に聴いた時刻は UTC で出ます。変えるときは、`cloudflare.config.ts` の `TIME_ZONE` に `Asia/Tokyo` のようなタイムゾーンの名前を書いてデプロイしてください。ファイルを変えずに指定する方法は、[設定](setup.md#設定)にあります。
 
 ## サイト（script タグ）
