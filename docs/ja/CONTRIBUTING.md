@@ -118,7 +118,9 @@ yomiyasu は `.claude/skills/yomiyasu` に入れてあり、Claude Code から�
 
 ## Pull Request
 
-`main` へは Pull Request で変更を入れ、squash merge します。タイトルがそのまま `main` のコミットメッセージになるので、[Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形（例: `fix: 429 の間は Spotify を呼ばない`）にしてください。
+`main` へは Pull Request で変更を入れ、squash merge します。タイトルがそのまま `main` のコミットメッセージになるので、[Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形（例: `fix: do not call Spotify during a 429`）にしてください。
+
+タイトルとコミットメッセージは、なるべく英語で書いてください。検査はしていないので、英語が難しければ日本語でもかまいません。本文はどちらの言語でも書けます。
 
 CI のジョブの名前や Node.js の版を変えるときは、`main` のルールセットの必須のチェックも確かめてください。名前が食い違うと、Pull Request をマージできなくなります。
 
