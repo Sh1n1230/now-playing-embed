@@ -107,6 +107,11 @@ describe('ci.yml', () => {
     expect(JSON.stringify(deploy)).not.toContain('SPOTIFY');
   });
 
+  it('builds what it deploys with the time zone in the repository variable', () => {
+    const build = deploy?.steps.find((step) => step.run === 'npm run build');
+    expect(build?.env).toEqual({ TIME_ZONE: '${{ vars.TIME_ZONE }}' });
+  });
+
   it('checks the bundle without uploading it', () => {
     const runs = load('ci.yml').jobs['worker-bundle']?.steps.map((step) => step.run ?? '') ?? [];
     expect(runs).toContain('npm run build');
