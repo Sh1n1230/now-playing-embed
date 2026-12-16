@@ -45,12 +45,16 @@ describe.each(WORKFLOWS)('%s', (name) => {
     const { permissions, jobs } = load(name);
     const exception = JOB_PERMISSIONS[name];
     expect(permissions).toEqual(exception ? {} : { contents: 'read' });
-    const granted = Object.entries(jobs).flatMap(([id, job]) => (job.permissions === undefined ? [] : [[id, job.permissions]]));
+    const granted = Object.entries(jobs).flatMap(([id, job]) =>
+      job.permissions === undefined ? [] : [[id, job.permissions]],
+    );
     expect(Object.fromEntries(granted)).toEqual(exception ?? {});
   });
 
   it('pin external actions to a commit SHA, with the version in a comment', () => {
-    const uses = read(name).split('\n').filter((line) => /^\s*(?:- )?uses:/.test(line));
+    const uses = read(name)
+      .split('\n')
+      .filter((line) => /^\s*(?:- )?uses:/.test(line));
     expect(uses.length).toBeGreaterThan(0);
     for (const line of uses) expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
   });
@@ -94,7 +98,7 @@ describe('ci.yml', () => {
 
   it('deploys only what was pushed to main, after every check, and only where it was turned on', () => {
     expect(deploy?.if).toBe(
-      "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TO_CLOUDFLARE == 'true'"
+      "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TO_CLOUDFLARE == 'true'",
     );
     expect([...(deploy?.needs ?? [])].sort()).toEqual(Object.keys(checks).sort());
   });

@@ -39,7 +39,10 @@ export async function setup(): Promise<void> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     console.log('\nnow-playing-embed setup\n');
-    const { clientId, clientSecret } = await askSpotifyApp((query, secret) => ask(rl, query, secret), readVarsFile(path));
+    const { clientId, clientSecret } = await askSpotifyApp(
+      (query, secret) => ask(rl, query, secret),
+      readVarsFile(path),
+    );
 
     console.log('\nOpening the Spotify authorization page in your browser...');
     const refreshToken = await runOAuthFlow({ clientId, clientSecret, redirectUri: REDIRECT_URI });
@@ -50,7 +53,9 @@ export async function setup(): Promise<void> {
       SPOTIFY_REFRESH_TOKEN: refreshToken,
     });
     console.log(`✓ Saved to ${VARS_FILE} (Git ignores this file)`);
-    console.log(`  The refresh_token expires in ${REFRESH_TOKEN_LIFETIME_MONTHS} months. Run npm run setup again by ${renewalDate(new Date())}.`);
+    console.log(
+      `  The refresh_token expires in ${REFRESH_TOKEN_LIFETIME_MONTHS} months. Run npm run setup again by ${renewalDate(new Date())}.`,
+    );
     console.log('\nNext steps:');
     console.log('  npm run dev       Run it locally');
     console.log('  npm run deploy    Register the credentials and deploy (also needed after renewing them)\n');
@@ -196,7 +201,7 @@ export async function runOAuthFlow(app: OAuthApp, open: (url: string) => void = 
         (err: unknown) => {
           const failure = err instanceof Error ? err : new Error(String(err));
           finish(500, failure.message, failure);
-        }
+        },
       );
     });
 
@@ -208,7 +213,9 @@ export async function runOAuthFlow(app: OAuthApp, open: (url: string) => void = 
     server.on('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       const inUse = err.code === 'EADDRINUSE';
-      fail(inUse ? new Error(`Port ${callback.port} is in use. Stop the program that uses it and run setup again.`) : err);
+      fail(
+        inUse ? new Error(`Port ${callback.port} is in use. Stop the program that uses it and run setup again.`) : err,
+      );
     });
 
     server.listen(Number(callback.port), callback.hostname, () => {
@@ -255,7 +262,8 @@ export function upsertVarsFile(path: string, values: Record<RequiredEnv, string>
   const lines = existsSync(path) ? readFileSync(path, 'utf8').trimEnd().split('\n') : [];
   for (const name of REQUIRED_ENV) {
     // Check the refresh_token received from Spotify right before writing, too
-    if (!isToken(values[name])) throw new Error(`${name} contains characters that are not allowed, so nothing was written.`);
+    if (!isToken(values[name]))
+      throw new Error(`${name} contains characters that are not allowed, so nothing was written.`);
     const entry = `${name}=${values[name]}`;
     const index = lines.findIndex((line) => /^\s*(?:export\s+)?([^\s=]+)\s*=/.exec(line)?.[1] === name);
     if (index >= 0) lines[index] = entry;

@@ -50,7 +50,7 @@ function cachedArt(url: string): Promise<string | null> {
       if (dataUri) artCache.set(url, dataUri);
       else artFailureCache.set(url, true);
       return dataUri;
-    }
+    },
   );
 }
 
@@ -82,6 +82,6 @@ export async function badgeRoute(c: Context): Promise<Response> {
       artDataUri,
       theme: resolveThemeOption(c.req.query('theme')),
       timeZone: config.timeZone,
-    })
+    }),
   );
 }

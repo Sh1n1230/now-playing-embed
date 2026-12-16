@@ -1,10 +1,7 @@
 /** The part of the Authorization Code flow that setup (src/cli/setup.ts) uses. */
 import { fetchWithTimeout, SPOTIFY_TIMEOUT_MS } from './timeout.js';
 
-export const SCOPES = [
-  'user-read-currently-playing',
-  'user-read-recently-played',
-] as const;
+export const SCOPES = ['user-read-currently-playing', 'user-read-recently-played'] as const;
 
 export interface OAuthApp {
   clientId: string;
@@ -51,7 +48,8 @@ const TOKEN_ERROR_HELP: Record<string, string> = {
     'The authorization code has expired or was already used, or the Redirect URI does not match the one registered in the Spotify Dashboard. ' +
     'Check the Redirect URI and authorize again.',
   invalid_request: 'The request parameters were not accepted (this may be a bug in this app).',
-  unauthorized_client: 'This Spotify app is not allowed to use the Authorization Code flow. Check the app settings in the Dashboard.',
+  unauthorized_client:
+    'This Spotify app is not allowed to use the Authorization Code flow. Check the app settings in the Dashboard.',
   unsupported_grant_type: 'The grant_type was not accepted (this may be a bug in this app).',
 };
 
@@ -66,10 +64,7 @@ async function tokenErrorCode(res: Response): Promise<string | null> {
 }
 
 /** Exchanges an authorization code for a refresh_token. Throws with the reason on failure. */
-export async function exchangeCodeForTokens(
-  app: OAuthApp,
-  code: string
-): Promise<TokenResponse> {
+export async function exchangeCodeForTokens(app: OAuthApp, code: string): Promise<TokenResponse> {
   const credentials = Buffer.from(`${app.clientId}:${app.clientSecret}`).toString('base64');
 
   // Without a timeout here, setup would wait for its 5-minute timer and misreport the cause as an authorization timeout
@@ -88,7 +83,7 @@ export async function exchangeCodeForTokens(
       }),
     },
     SPOTIFY_TIMEOUT_MS,
-    TOKEN_URL
+    TOKEN_URL,
   );
 
   if (!res.ok) {
@@ -108,7 +103,7 @@ export async function exchangeCodeForTokens(
   // Without a refresh_token, saving would be useless, because tokens could not be refreshed later
   if (typeof data.refresh_token !== 'string' || data.refresh_token === '') {
     throw new Error(
-      'The token exchange response has no refresh_token. Check the settings of your Spotify app (Redirect URI) and try again.'
+      'The token exchange response has no refresh_token. Check the settings of your Spotify app (Redirect URI) and try again.',
     );
   }
   return data as TokenResponse;

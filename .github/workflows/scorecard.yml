@@ -35,8 +35,8 @@ jobs:
     # Scorecard only supports the default branch.
     if: ${{ github.event.repository.default_branch == github.ref_name }}
     permissions:
-      security-events: write  # Upload SARIF to GitHub code scanning.
-      id-token: write  # Sign results published to api.scorecard.dev.
+      security-events: write # Upload SARIF to GitHub code scanning.
+      id-token: write # Sign results published to api.scorecard.dev.
 
     steps:
       - name: 'Checkout code'

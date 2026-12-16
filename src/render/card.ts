@@ -57,7 +57,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     labelOffset + labelWidth(labelText),
     ...titleLines.map((line) => visualWidth(line) * TITLE_SIZE),
     ...artistLines.map((line) => visualWidth(line) * ARTIST_SIZE),
-    LOGO_WIDTH
+    LOGO_WIDTH,
   );
   return renderFrame(
     content.speech,
@@ -66,7 +66,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     `${renderArt(artDataUri, colors, idSuffix)}
     ${playing ? equalizer(TEXT_X, LABEL_Y, colors) : ''}
     ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artistLines, colors)}`
+    ${renderTrack(titleLines, artistLines, colors)}`,
   );
 }
 
@@ -84,7 +84,7 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
     colors,
     `${renderLabel(label, PADDING, colors.fill('muted'))}
     <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`,
-    'en'
+    'en',
   );
 }
 
@@ -94,7 +94,13 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
  *
  * @param lang Language of speech. Empty means unknown, as with the name of a track in it
  */
-function renderFrame(speech: string, size: { width: number; height: number }, colors: Colors, body: string, lang = ''): string {
+function renderFrame(
+  speech: string,
+  size: { width: number; height: number },
+  colors: Colors,
+  body: string,
+  lang = '',
+): string {
   const width = Math.min(Math.ceil(size.width), MAX_WIDTH);
   const { height } = size;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" lang="${lang}" aria-label="${escapeXml(speech)}"${colors.rootClass}>
@@ -138,7 +144,7 @@ class Colors {
     if (!this.auto) return '';
     const light = THEMES.light;
     const rules = (Object.keys(light) as (keyof Theme)[]).map(
-      (role) => `.now-playing-auto .now-playing-${role} { fill: ${light[role]}; }`
+      (role) => `.now-playing-auto .now-playing-${role} { fill: ${light[role]}; }`,
     );
     return `
   <style>@media (prefers-color-scheme: light) {
@@ -177,12 +183,14 @@ function renderTrack(titleLines: string[], artistLines: string[], colors: Colors
   const firstY = LABEL_Y + 24;
   const parts = titleLines.map(
     (line, i) =>
-      `<text x="${TEXT_X}" y="${firstY + i * TITLE_LINE_HEIGHT}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`
+      `<text x="${TEXT_X}" y="${firstY + i * TITLE_LINE_HEIGHT}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`,
   );
   let lastY = firstY + (titleLines.length - 1) * TITLE_LINE_HEIGHT;
   artistLines.forEach((line, i) => {
     lastY += i === 0 ? 19 : ARTIST_LINE_HEIGHT;
-    parts.push(`<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(line)}</text>`);
+    parts.push(
+      `<text x="${TEXT_X}" y="${lastY}" font-size="${ARTIST_SIZE}" ${colors.fill('muted')}>${escapeXml(line)}</text>`,
+    );
   });
   parts.push(renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${TEXT_X}" y="${lastY + LOGO_GAP}"`));
   return parts.join('\n    ');
@@ -197,7 +205,7 @@ function equalizer(x: number, baselineY: number, colors: Colors): string {
   const bars = BARS.map(({ height, animation, keyframes }, i) => {
     css.push(
       `.now-playing-eq-${i} { animation: now-playing-eq-${i} ${animation}; }`,
-      `@keyframes now-playing-eq-${i} { ${keyframes} }`
+      `@keyframes now-playing-eq-${i} { ${keyframes} }`,
     );
     const barX = x + i * (BAR_WIDTH + BAR_GAP);
     return `<rect class="now-playing-eq-${i}" x="${barX}" y="${baselineY - height}" width="${BAR_WIDTH}" height="${height}" rx="${BAR_WIDTH / 2}"/>`;

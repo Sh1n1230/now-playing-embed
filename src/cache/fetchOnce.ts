@@ -30,7 +30,7 @@ export function resetFetchOnce(): void {
 export async function fetchOnce<T>(
   key: string,
   read: () => T | undefined,
-  fetchAndCache: () => Promise<T>
+  fetchAndCache: () => Promise<T>,
 ): Promise<T> {
   for (;;) {
     const cached = read();

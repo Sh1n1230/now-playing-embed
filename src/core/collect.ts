@@ -39,7 +39,8 @@ async function fetchAndRemember(): Promise<NowPlayingResponse> {
  */
 function failureToRemember(err: unknown): Error | null {
   // Still 401 with a new token. Mark the remembered one as repeated, so that the log does not repeat the same advice
-  if (err instanceof SpotifyAuthError) return err.reason === 'unauthorized' ? new SpotifyAuthError(err.reason, true) : null;
+  if (err instanceof SpotifyAuthError)
+    return err.reason === 'unauthorized' ? new SpotifyAuthError(err.reason, true) : null;
   const isOutage =
     err instanceof SpotifyApiError || err instanceof SpotifyNetworkError || err instanceof SpotifyTimeoutError;
   return isOutage ? err : null;

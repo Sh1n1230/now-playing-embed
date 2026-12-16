@@ -25,7 +25,9 @@
     "docs:check": "tsx tools/translations.ts check",
     "docs:stamp": "tsx tools/translations.ts stamp",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "hono": "^4.13.22"
@@ -43,6 +45,7 @@
     "globals": "^17.14.0",
     "js-yaml": "^4.3.3",
     "jsdom": "^30.1.3",
+    "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^5.4.0",
     "typescript-eslint": "^8.74.0",

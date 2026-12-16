@@ -8,21 +8,28 @@
 
 /** Titles and artist names come from outside, so always pass them through this before putting them in an SVG. */
 export function escapeXml(value: string): string {
-  return value
-    // First drop control characters that XML cannot represent (tabs and newlines count as one character)
-    // eslint-disable-next-line no-control-regex -- intended, to remove control characters that XML does not allow
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
-    // Also drop U+FFFE and U+FFFF, which are not valid in XML, and unpaired surrogates
-    .replace(/[\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
-    .replace(/[&<>"']/g, (c) => {
-      switch (c) {
-        case '&': return '&amp;';
-        case '<': return '&lt;';
-        case '>': return '&gt;';
-        case '"': return '&quot;';
-        default: return '&apos;';
-      }
-    });
+  return (
+    value
+      // First drop control characters that XML cannot represent (tabs and newlines count as one character)
+      // eslint-disable-next-line no-control-regex -- intended, to remove control characters that XML does not allow
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      // Also drop U+FFFE and U+FFFF, which are not valid in XML, and unpaired surrogates
+      .replace(/[\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+      .replace(/[&<>"']/g, (c) => {
+        switch (c) {
+          case '&':
+            return '&amp;';
+          case '<':
+            return '&lt;';
+          case '>':
+            return '&gt;';
+          case '"':
+            return '&quot;';
+          default:
+            return '&apos;';
+        }
+      })
+  );
 }
 
 /**

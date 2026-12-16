@@ -38,12 +38,7 @@ export const DEMO_PAGE_CSP = [...CARD_PAGE_CSP, "frame-ancestors 'none'"].join('
  * Paths that other sites embed. Sites with Cross-Origin-Embedder-Policy: require-corp do not load
  * images, iframes, or scripts from other origins without this header.
  */
-export const EMBEDDABLE_PATHS: readonly string[] = [
-  '/badge.svg',
-  '/embed',
-  '/api/now-playing',
-  '/spotify-logo.svg',
-];
+export const EMBEDDABLE_PATHS: readonly string[] = ['/badge.svg', '/embed', '/api/now-playing', '/spotify-logo.svg'];
 export const CROSS_ORIGIN_RESOURCE_POLICY = 'cross-origin';
 
 /** Other people's sites load embed.js and /embed, so limit how long a fix takes to arrive. */

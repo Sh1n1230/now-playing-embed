@@ -44,7 +44,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
       allowMethods: ['GET', 'HEAD', 'OPTIONS'],
       // embed.js on other origins cannot read headers that are not listed here
       exposeHeaders: ['Retry-After'],
-    })
+    }),
   );
 
   // Routes that never call Spotify are not rate limited

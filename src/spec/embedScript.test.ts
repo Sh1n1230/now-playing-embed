@@ -34,7 +34,9 @@ it('draws the card of the tag that loaded it, without leaving anything in the gl
   const before = Object.keys(window);
   window.eval(code);
   await vi.waitFor(() => {
-    expect(document.querySelector('.now-playing-embed')?.shadowRoot?.querySelector('.track')?.textContent).toBe('Midnight Drive');
+    expect(document.querySelector('.now-playing-embed')?.shadowRoot?.querySelector('.track')?.textContent).toBe(
+      'Midnight Drive',
+    );
   });
   expect(Object.keys(window)).toEqual(before);
   window.close();

@@ -24,14 +24,20 @@ function variables(theme: Theme, transparent: boolean): string {
 }
 
 const bars = BARS.map(
-  ({ height, animation, keyframes }, i) => `.eq i:nth-child(${i + 1}) { height: ${height}px; animation: eq${i} ${animation}; }
-@keyframes eq${i} { ${keyframes} }`
+  (
+    { height, animation, keyframes },
+    i,
+  ) => `.eq i:nth-child(${i + 1}) { height: ${height}px; animation: eq${i} ${animation}; }
+@keyframes eq${i} { ${keyframes} }`,
 ).join('\n');
 
 export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): string {
   // auto starts from dark and switches only when the viewer has chosen light
   const base = variables(THEMES[theme === 'auto' ? 'dark' : theme], transparent);
-  const light = theme === 'auto' ? `@media (prefers-color-scheme: light) { .root { ${variables(THEMES.light, transparent)} } }` : '';
+  const light =
+    theme === 'auto'
+      ? `@media (prefers-color-scheme: light) { .root { ${variables(THEMES.light, transparent)} } }`
+      : '';
   const full = maxWidth === 'full';
 
   // - The width fits the content, so that a short title leaves no empty space on the right

@@ -37,6 +37,7 @@ CI（`.github/workflows/ci.yml`）と同じ検査を、手元でも実行でき�
 npm ci --ignore-scripts
 npm run typecheck
 npm run lint
+npm run format:check
 npm run test:coverage
 npm run build
 npx cf deploy --prebuilt --dry-run
@@ -45,6 +46,8 @@ npm run lint:en
 ```
 
 `build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
+
+コードの整形には [Prettier](https://prettier.io/) を使います。`format:check` が失敗したら、`npm run format` で直せます。文書と HTML は対象外です（理由は `.prettierignore` にあります）。
 
 ### 静的ファイルのヘッダー
 
