@@ -22,9 +22,9 @@ function mountCard(script: HTMLScriptElement, options: EmbedOptions): void {
   style.textContent = cardStyles(options);
   const container = document.createElement('div');
   container.className = 'root';
-  // The fixed text of the card is in English. Declare it, so that screen readers read it as English even on pages in other languages.
-  // The language of the track and artist names is unknown
-  container.lang = 'en';
+  // The card does not take the language of the page. An empty lang means unknown, which is right for the names of tracks and artists.
+  // card.ts marks the fixed text as English
+  container.lang = '';
   host.attachShadow({ mode: 'open' }).append(style, container);
 
   // What was drawn last. If nothing changed, leave the DOM alone (rebuilding it would lose keyboard focus

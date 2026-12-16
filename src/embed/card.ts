@@ -1,5 +1,4 @@
 /** Draws the HTML card. What it says comes from src/render/content.ts, as for the SVG card. */
-import { CARD_ART_SIZE, albumArtAtSize } from '../render/albumArt.js';
 import { LABEL_SEPARATOR, describeCard, type CardContent } from '../render/content.js';
 import { BARS } from '../render/equalizer.js';
 import { STRINGS } from '../render/strings.js';
@@ -14,6 +13,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text) node.textContent = text;
+  return node;
+}
+
+/** For fixed text. Screen readers then read it as English, while the names of tracks and artists keep an unknown language (start.ts). */
+function inEnglish<T extends HTMLElement>(node: T): T {
+  node.lang = 'en';
   return node;
 }
 
@@ -34,7 +39,7 @@ export function renderCard(nowPlaying: NowPlayingResponse | null, appearance: Ap
     if (track.artist) body.append(el('p', 'artist', track.artist));
     body.append(renderLogo(appearance));
   } else {
-    body.append(el('p', 'idle', content.message));
+    body.append(inEnglish(el('p', 'idle', content.message)));
   }
   card.append(body);
   return card;
@@ -52,7 +57,7 @@ function renderLink(url: string, speech: string): HTMLAnchorElement {
 }
 
 function renderLabel({ playing, label, when }: CardContent, playedAt: string): HTMLElement {
-  const node = el('div', playing ? 'label live' : 'label');
+  const node = inEnglish(el('div', playing ? 'label live' : 'label'));
   if (playing) {
     const bars = el('span', 'eq');
     bars.append(...BARS.map(() => el('i')));
@@ -76,7 +81,9 @@ function renderArt(url: string): HTMLElement {
     return placeholder;
   }
   const img = el('img', 'art');
-  img.src = albumArtAtSize(url, CARD_ART_SIZE);
+  // On a page with embed.js, the policy of that page applies, and the browser could tell Spotify's CDN which site shows the card
+  img.setAttribute('referrerpolicy', 'no-referrer');
+  img.src = url;
   img.alt = '';
   img.decoding = 'async';
   return img;

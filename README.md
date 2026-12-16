@@ -21,6 +21,17 @@ Show a card with the track you are playing on Spotify. Put it on your site or in
 - :pushpin: Add it to a GitHub README as an image, or to a site with a script tag or an iframe.
 - :package: Track information is never saved to a database or a file, so you don't need any server besides the Worker.
 
+## :balance_scale: Respecting Spotify's terms
+
+This project aims to follow Spotify's [terms](https://developer.spotify.com/terms) and [design guidelines](https://developer.spotify.com/documentation/design). It isn't approved by or affiliated with Spotify.
+
+- **Logo**: Cards with a track carry the Spotify logo in its full form with the name, not only the icon.
+- **Artwork**: Apart from rounded corners, the artwork isn't altered. It's never blurred, covered with text, or used to pick colors.
+- **Colors and name**: To avoid being mistaken for a Spotify product, the card [doesn't use green](docs/display-rules.md#why-now-playing-is-blue), and the name of the project doesn't contain Spotify.
+- **Data**: Track information stays in memory for up to 30 seconds, and artwork for up to 10 minutes. The playback history is never collected, and nothing is passed to AI.
+
+For the reasons, see [Display rules](docs/display-rules.md) and [Privacy](docs/privacy.md).
+
 <a id="quick-start"></a>
 
 ## :rocket: Quick start
@@ -59,7 +70,7 @@ You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a 
    On a site, paste this iframe.
 
    ```html
-   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
+   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
    Instead of the iframe, you can also use a script tag. First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`), and run `npm run deploy` again.
@@ -104,4 +115,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: 4d72cf19c4f4c2ef). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: bf8f60524a3c7135). Run `npm run docs:stamp` after updating. -->

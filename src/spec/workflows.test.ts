@@ -4,12 +4,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
 
 interface Step {
+  env?: Record<string, string>;
   run?: string;
   uses?: string;
   with?: Record<string, unknown>;
 }
 
 interface Job {
+  if?: string;
+  needs?: string[];
+  env?: Record<string, string>;
   'timeout-minutes'?: number;
   permissions?: unknown;
   steps: Step[];
@@ -82,8 +86,25 @@ describe.each(WORKFLOWS)('%s', (name) => {
 });
 
 describe('ci.yml', () => {
-  it('uses no secrets (so that the same checks pass on PRs from forks)', () => {
-    expect(read('ci.yml')).not.toMatch(/\$\{\{\s*secrets\b/);
+  const { deploy, ...checks } = load('ci.yml').jobs;
+
+  it('uses no secrets in the checks (so that they also pass on PRs from forks)', () => {
+    expect(JSON.stringify(checks)).not.toMatch(/\bsecrets\b/);
+  });
+
+  it('deploys only what was pushed to main, after every check, and only where it was turned on', () => {
+    expect(deploy?.if).toBe(
+      "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_TO_CLOUDFLARE == 'true'"
+    );
+    expect([...(deploy?.needs ?? [])].sort()).toEqual(Object.keys(checks).sort());
+  });
+
+  it('gives the Cloudflare token only to the step that deploys, and no Spotify credentials at all', () => {
+    const { steps = [], ...job } = deploy ?? {};
+    const withSecrets = steps.filter((step) => JSON.stringify(step).includes('secrets.'));
+    expect(withSecrets.map((step) => step.run)).toEqual(['npx --no-install cf deploy --prebuilt']);
+    expect(JSON.stringify(job)).not.toContain('secrets.');
+    expect(JSON.stringify(deploy)).not.toContain('SPOTIFY');
   });
 
   it('checks the bundle without uploading it', () => {
