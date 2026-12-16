@@ -5,7 +5,7 @@ English | [日本語](docs/ja/README.md)
 Show a card with the track you are playing on Spotify. Put it on your site or in a GitHub README. When nothing is playing, the card shows the last track you played.
 
 <p align="center">
-  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg" alt="Card with the track that the author is playing on Spotify"></a>
+  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><picture><source media="(prefers-color-scheme: dark)" srcset="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=dark"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=light" alt="Card with the track that the author is playing on Spotify"></picture></a>
   <br><sub>The track the author is playing now, or the last one they played. This README shows it with this tool.</sub>
 </p>
 
@@ -115,4 +115,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: 00575291445ab308). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: fa5d33e9a168e250). Run `npm run docs:stamp` after updating. -->
