@@ -27,7 +27,7 @@ Show a card with the track you are playing on Spotify. Put it on your site or in
 This project aims to follow Spotify's [terms](https://developer.spotify.com/terms) and [design guidelines](https://developer.spotify.com/documentation/design). It isn't approved by or affiliated with Spotify.
 
 - **Logo**: Cards with a track carry the Spotify logo in its full form with the name, not only the icon.
-- **Artwork**: Apart from rounded corners, the artwork isn't altered. It's never blurred, covered with text, or used to pick colors.
+- **Artwork**: Apart from rounded corners, the artwork isn't altered. It's never blurred or covered with text.
 - **Colors and name**: To avoid being mistaken for a Spotify product, the card [doesn't use green](docs/display-rules.md#why-now-playing-is-blue), and the name of the project doesn't contain Spotify.
 - **Data**: Track information stays in memory for up to 30 seconds, and artwork for up to 10 minutes. The playback history is never collected, and nothing is passed to AI.
 
@@ -116,4 +116,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: b7ad9c2dacf2409c). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: c3b225c6210022b3). Run `npm run docs:stamp` after updating. -->
