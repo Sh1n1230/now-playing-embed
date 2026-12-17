@@ -19,7 +19,7 @@ export class MissingConfigError extends Error {
   constructor(names: readonly string[]) {
     super(
       `${names.join(', ')} not set. Run \`npm run setup\`, ` +
-        'then register the values with the deployment through `npm run deploy`.'
+        'then register the values with the deployment through `npm run deploy`.',
     );
     this.name = 'MissingConfigError';
   }

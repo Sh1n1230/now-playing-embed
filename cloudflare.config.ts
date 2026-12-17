@@ -16,8 +16,10 @@ export default defineConfig({
       // When empty, embed.js cannot read the API from other sites (/embed and /badge.svg still work)
       CORS_ORIGIN: bindings.text(''),
       // Time zone of the last played time on the SVG card, as an IANA name (for example 'Asia/Tokyo').
-      // The cards on sites (embed.js) use the time zone of the viewer's device instead
-      TIME_ZONE: bindings.text('UTC'),
+      // The cards on sites (embed.js) use the time zone of the viewer's device instead.
+      // The variable of the same name in the shell or CI that builds sets it for one deployment without changing the default
+      // here (docs/setup.md, "Settings"). GitHub Actions passes an unset variable as an empty string, hence || and not ??
+      TIME_ZONE: bindings.text(process.env['TIME_ZONE'] || 'UTC'),
       // Only the names are declared. Without the declaration, cf dev does not pass the values in .dev.vars to the Worker.
       // Same as REQUIRED_ENV in src/config.ts (a spec checks that they match)
       SPOTIFY_CLIENT_ID: bindings.secret(),

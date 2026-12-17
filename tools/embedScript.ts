@@ -37,7 +37,7 @@ export function embedScript(): Plugin {
         if (!/\/src\/(embed|render)\//.test(file)) return;
         write().then(
           () => server.ws.send({ type: 'full-reload' }),
-          (err: unknown) => server.config.logger.error(String(err))
+          (err: unknown) => server.config.logger.error(String(err)),
         );
       });
     },

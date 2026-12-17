@@ -62,6 +62,9 @@ function findTarget(selector: string): Element | null {
     // Treat it like a selector that matches nothing
     console.warn(`[now-playing-embed] data-target is not a valid CSS selector: ${selector}`);
   }
-  if (!found) console.warn(`[now-playing-embed] No element matches data-target, so the card is drawn next to the script: ${selector}`);
+  if (!found)
+    console.warn(
+      `[now-playing-embed] No element matches data-target, so the card is drawn next to the script: ${selector}`,
+    );
   return found;
 }

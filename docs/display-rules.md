@@ -12,9 +12,11 @@ This document explains what the card shows, how it shows it, and why. Before you
 
 ## Colors and size
 
-However you add the card, its colors follow the dark or light setting of the viewer's OS. The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
+However you add the card, its colors follow the dark or light setting of the viewer's OS. An image can't know the theme of the page that it's on, so following the GitHub theme takes [different markup](embedding.md#github-readme). The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
 
 The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
+
+When a card on a site is narrow, the artwork shrinks so that the text stays at least 120px wide. The whole artwork shrinks in proportion and is never cropped. If the text became narrower first, it would break in the middle of words and be hard to read.
 
 The artwork has a corner radius of 4px. The Design & Branding Guidelines ask for 4px on small and medium devices and 8px on large ones. An image in a README can't change its corners to suit the viewer's screen, and the artwork is only 112px wide, so every card uses 4px.
 
@@ -34,6 +36,19 @@ Both cards add a name such as "UTC" or "GMT+9" to tell which time zone they use.
 
 Months are written as English abbreviations such as Sep. In a date like 9/10, whether the month or the day comes first depends on the country.
 
+## How soon a new track appears
+
+The Worker reuses Spotify's response for up to 30 seconds. Calling Spotify for every view would make it easy to exceed the number of calls that it allows. This is roughly how long it takes until a new track appears on the card.
+
+| Where the card is | When it changes |
+|---|---|
+| GitHub README | When the page is reloaded. The card can show the track from up to about 30 seconds ago |
+| Card on a site | Within about 1 minute while the page stays open (30 seconds of reuse and 30 seconds between updates). A longer `data-refresh` adds to the delay |
+
+These are estimates from the settings in the code. They don't include the time that Spotify takes to report a change, or the time for the requests. If GitHub has stored the image, the card in a README is even later. The card is sent with headers that ask not to store it, but there's no guarantee that it isn't stored.
+
+A card in a hidden tab isn't updated until the tab is visible again. When Cloudflare runs the Worker in several places, each place reuses its own response, so the card and the redirect of `/open` can differ for a short time.
+
 ## Language
 
 The fixed text on the card is in English and marked with `lang="en"`. Spotify's responses don't tell the language of track and artist names, so they have `lang=""`, which means unknown. The description for screen readers (`aria-label`) contains both and can't have a single language, so it's unknown too.
@@ -44,4 +59,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 6d41bbb52c4ab465). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 9dadb17db5201385). Run `npm run docs:stamp` after updating. -->

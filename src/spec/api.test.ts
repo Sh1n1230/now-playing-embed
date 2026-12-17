@@ -16,6 +16,7 @@ import {
   REFERRER_POLICY,
 } from '../http/securityHeaders.js';
 import {
+  ART_300,
   NOW_ISO,
   aLocalFile,
   aSpotifyTrack,
@@ -93,10 +94,13 @@ describe('returns the last played track when nothing is playing', () => {
     expect(callsTo('/recently-played')).toHaveLength(0);
   });
 
-  it.each([undefined, 0, Date.parse(NOW_ISO) + 60_000])('uses the current time if the pause time is %s', async (timestamp) => {
-    givenPaused(aSpotifyTrack(), timestamp);
-    expect(await json()).toMatchObject({ played_at: NOW_ISO });
-  });
+  it.each([undefined, 0, Date.parse(NOW_ISO) + 60_000])(
+    'uses the current time if the pause time is %s',
+    async (timestamp) => {
+      givenPaused(aSpotifyTrack(), timestamp);
+      expect(await json()).toMatchObject({ played_at: NOW_ISO });
+    },
+  );
 
   it('falls back to the latest track in the playback history, skipping local files', async () => {
     givenNothingPlaying([
@@ -164,7 +168,7 @@ describe('/open', () => {
     async (spotify) => {
       givenPlaying(aSpotifyTrack({ external_urls: { spotify } }));
       expect(await open()).toBe(HOME);
-    }
+    },
   );
 
   it('goes to the Spotify home page without a track, after a failure, or over the rate limit', async () => {
@@ -183,7 +187,9 @@ describe('/badge.svg', () => {
     const res = await get('/badge.svg');
     expect(res.headers.get('Content-Type')).toContain('image/svg+xml');
     expect(res.headers.get('Cache-Control')).toContain('no-store');
-    expect(res.headers.get('Content-Security-Policy')).toBe("default-src 'none'; img-src data:; style-src 'unsafe-inline'");
+    expect(res.headers.get('Content-Security-Policy')).toBe(
+      "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+    );
     const svg = await res.text();
     expect(svg).toContain('Midnight Drive');
     expect(svg).toContain('href="data:image/jpeg;base64,AQID"');
@@ -192,7 +198,9 @@ describe('/badge.svg', () => {
   // camo (Fastly) keeps responses without max-age for minutes even with no-store (#63)
   it('sets private and max-age=0 so that GitHub camo does not keep old cards, failed ones included', async () => {
     givenPlaying(aSpotifyTrack());
-    expect((await get('/badge.svg')).headers.get('Cache-Control')).toBe('private, max-age=0, no-cache, no-store, must-revalidate');
+    expect((await get('/badge.svg')).headers.get('Cache-Control')).toBe(
+      'private, max-age=0, no-cache, no-store, must-revalidate',
+    );
     vi.setSystemTime(Date.now() + 30_000);
     respondTo('/currently-playing', () => new Response('', { status: 500 }));
     const failed = await get('/badge.svg');
@@ -235,6 +243,26 @@ describe('/badge.svg', () => {
   });
 });
 
+describe('requests to Spotify for one /badge.svg', () => {
+  const requests = () => callsTo('').map(({ url }) => new URL(url).pathname.split('/').at(-1));
+
+  it('are the token, the playing track, and the artwork at first, and none for the next view', async () => {
+    givenPlaying(aSpotifyTrack());
+    const svg = await (await get('/badge.svg')).text();
+    expect(requests()).toEqual(['token', 'currently-playing', ART_300.split('/').at(-1)]);
+    await get('/badge.svg');
+    expect(requests()).toHaveLength(3);
+    // The image itself loads nothing, because GitHub shows it without any requests from inside
+    expect(svg.match(/(?:href|src)="(?!data:)[^"]*"|url\((?!#)[^)]*\)/g)).toBeNull();
+  });
+
+  it('add only the history when nothing is playing', async () => {
+    givenNothingPlaying([{ track: aSpotifyTrack(), played_at: '2026-09-21T10:00:00Z' }]);
+    await get('/badge.svg');
+    expect(requests()).toEqual(['token', 'currently-playing', 'recently-played', ART_300.split('/').at(-1)]);
+  });
+});
+
 describe('/badge.svg when Spotify is slow', () => {
   const never = () => new Promise<Response>(() => {});
   const ctx = { waitUntil: vi.fn(), passThroughOnException: () => {}, props: {} };
@@ -256,7 +284,10 @@ describe('/badge.svg when Spotify is slow', () => {
   });
 
   it('shows the track without the artwork if only that is late, with one deadline for both', async () => {
-    const late = () => new Promise<Response>((resolve) => setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 5_000));
+    const late = () =>
+      new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 5_000),
+      );
     respondTo('/currently-playing', late);
     respondTo('i.scdn.co', never);
     const svg = await (await view(BADGE_DEADLINE_MS))?.text();
@@ -265,7 +296,10 @@ describe('/badge.svg when Spotify is slow', () => {
   });
 
   it('keeps fetching after the response, so that the next view gets the track from the cache', async () => {
-    const late = () => new Promise<Response>((resolve) => setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 9_000));
+    const late = () =>
+      new Promise<Response>((resolve) =>
+        setTimeout(() => resolve(jsonOk({ is_playing: true, item: aSpotifyTrack() })), 9_000),
+      );
     respondTo('/currently-playing', late);
     expect((await view(BADGE_DEADLINE_MS))?.headers.get('X-Now-Playing-Error')).toBe('spotify_unavailable');
     expect(ctx.waitUntil).toHaveBeenCalled();
@@ -280,7 +314,7 @@ describe('/embed', () => {
     const res = await get('/embed?theme=light&transparent=true&max_width=full&refresh=60');
     const html = await res.text();
     expect(html).toContain(
-      '<script src="/embed.js" data-theme="light" data-transparent="true" data-max-width="full" data-refresh="60"></script>'
+      '<script src="/embed.js" data-theme="light" data-transparent="true" data-max-width="full" data-refresh="60"></script>',
     );
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
@@ -487,10 +521,26 @@ describe('unexpected errors', () => {
   });
 });
 
+describe('TIME_ZONE in cloudflare.config.ts', () => {
+  // Forks get UTC, and a deployment can choose another zone without changing the file
+  it.each([
+    [undefined, 'UTC'],
+    ['', 'UTC'],
+    ['Asia/Tokyo', 'Asia/Tokyo'],
+  ])('is UTC unless the environment that builds sets it (%s)', async (value, expected) => {
+    vi.stubEnv('TIME_ZONE', value);
+    vi.resetModules();
+    const { default: config } = await import('../../cloudflare.config.js');
+    expect(config).toMatchObject({ worker: { env: { TIME_ZONE: { value: expected } } } });
+  });
+});
+
 describe('declared credentials', () => {
   // Without the declaration, cf dev does not pass the values in .dev.vars to the Worker
   it('declares every required environment variable as a secret in cloudflare.config.ts', () => {
-    const declared = [...readFileSync('cloudflare.config.ts', 'utf8').matchAll(/^\s*(\w+): bindings\.secret\(\)/gm)].map((m) => m[1]);
+    const declared = [
+      ...readFileSync('cloudflare.config.ts', 'utf8').matchAll(/^\s*(\w+): bindings\.secret\(\)/gm),
+    ].map((m) => m[1]);
     expect(declared).toEqual([...REQUIRED_ENV]);
   });
 });

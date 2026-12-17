@@ -36,7 +36,8 @@ export function readOptions(script: HTMLScriptElement): EmbedOptions {
     transparent: script.getAttribute('data-transparent') === 'true',
     maxWidth: maxWidth === 'full' ? 'full' : clamp(maxWidth, 240, 1920, MAX_WIDTH),
     // setInterval and setTimeout treat anything above about 24.8 days as 0, so there is an upper limit
-    refreshMs: clamp(script.getAttribute('data-refresh'), NOW_PLAYING_TTL_SECONDS, 3600, NOW_PLAYING_TTL_SECONDS) * 1000,
+    refreshMs:
+      clamp(script.getAttribute('data-refresh'), NOW_PLAYING_TTL_SECONDS, 3600, NOW_PLAYING_TTL_SECONDS) * 1000,
   };
 }
 

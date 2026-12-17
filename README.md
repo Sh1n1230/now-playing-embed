@@ -5,12 +5,13 @@ English | [日本語](docs/ja/README.md)
 Show a card with the track you are playing on Spotify. Put it on your site or in a GitHub README. When nothing is playing, the card shows the last track you played.
 
 <p align="center">
-  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg" alt="Card with the track that the author is playing on Spotify"></a>
+  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><picture><source media="(prefers-color-scheme: dark)" srcset="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=dark"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=light" alt="Card with the track that the author is playing on Spotify"></picture></a>
   <br><sub>The track the author is playing now, or the last one they played. This README shows it with this tool.</sub>
 </p>
 
 [![CI](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml/badge.svg)](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/Sh1n1230/now-playing-embed)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Sh1n1230/now-playing-embed/badge)](https://scorecard.dev/viewer/?uri=github.com/Sh1n1230/now-playing-embed)
 [![justforfunnoreally.dev badge](https://img.shields.io/badge/justforfunnoreally-dev-9ff)](https://justforfunnoreally.dev)
 
 [Releases](https://github.com/Sh1n1230/now-playing-embed/releases) · [Changelog](CHANGELOG.md)
@@ -20,6 +21,17 @@ Show a card with the track you are playing on Spotify. Put it on your site or in
 - :arrows_counterclockwise: Cloudflare Workers draws the card each time it's displayed. You don't have to edit your site or README when the track changes.
 - :pushpin: Add it to a GitHub README as an image, or to a site with a script tag or an iframe.
 - :package: Track information is never saved to a database or a file, so you don't need any server besides the Worker.
+
+## :balance_scale: Respecting Spotify's terms
+
+This project aims to follow Spotify's [terms](https://developer.spotify.com/terms) and [design guidelines](https://developer.spotify.com/documentation/design). It isn't approved by or affiliated with Spotify.
+
+- **Logo**: Cards with a track carry the Spotify logo in its full form with the name, not only the icon.
+- **Artwork**: Apart from rounded corners, the artwork isn't altered. It's never blurred, covered with text, or used to pick colors.
+- **Colors and name**: To avoid being mistaken for a Spotify product, the card [doesn't use green](docs/display-rules.md#why-now-playing-is-blue), and the name of the project doesn't contain Spotify.
+- **Data**: Track information stays in memory for up to 30 seconds, and artwork for up to 10 minutes. The playback history is never collected, and nothing is passed to AI.
+
+For the reasons, see [Display rules](docs/display-rules.md) and [Privacy](docs/privacy.md).
 
 <a id="quick-start"></a>
 
@@ -59,7 +71,7 @@ You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a 
    On a site, paste this iframe.
 
    ```html
-   <iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+   <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
    Instead of the iframe, you can also use a script tag. First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`), and run `npm run deploy` again.
@@ -104,4 +116,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: 679f2422a07e8160). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: b7ad9c2dacf2409c). Run `npm run docs:stamp` after updating. -->

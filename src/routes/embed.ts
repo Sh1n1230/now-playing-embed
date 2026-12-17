@@ -18,6 +18,6 @@ export function embedRoute(c: Context) {
       transparent: c.req.query('transparent') === 'true',
       maxWidth: c.req.query('max_width'),
       refresh: c.req.query('refresh'),
-    })
+    }),
   );
 }

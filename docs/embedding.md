@@ -14,7 +14,18 @@ This document explains the three ways to add the card, and what you can change i
 
 The colors follow the dark or light setting of the viewer's OS. To fix them, use `badge.svg?theme=dark` or `badge.svg?theme=light`.
 
-The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy.
+People whose GitHub theme differs from the setting of their OS see a card in the opposite colors of the page. To follow the GitHub theme, add this HTML instead.
+
+```html
+<a href="https://your-worker.example/open">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://your-worker.example/badge.svg?theme=dark">
+    <img alt="Now playing on Spotify" src="https://your-worker.example/badge.svg?theme=light">
+  </picture>
+</a>
+```
+
+The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy. To set it without changing the file, see [Settings](setup.md#settings).
 
 ## Site (script tag)
 
@@ -37,9 +48,9 @@ You can add `async` or `defer` to the tag. `type="module"` isn't supported.
 ## Site (iframe)
 
 ```html
-<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+<iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
 You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
 
-<!-- Translated from docs/ja/embedding.md (sha256: 97d6d6fa344d73c7). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 237ce820fd7fc721). Run `npm run docs:stamp` after updating. -->

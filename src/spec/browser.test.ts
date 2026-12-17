@@ -24,10 +24,12 @@ beforeEach(() => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
   document.body.innerHTML = '';
   const add = document.addEventListener.bind(document);
-  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => {
-    listeners.push([type, listener]);
-    add(type, listener);
-  });
+  vi.spyOn(document, 'addEventListener').mockImplementation(
+    (type: string, listener: EventListenerOrEventListenerObject) => {
+      listeners.push([type, listener]);
+      add(type, listener);
+    },
+  );
 });
 
 afterEach(() => {
@@ -83,7 +85,11 @@ describe('content of the card', () => {
   });
 
   it('does not parse strings from the API as HTML, and ignores URLs that are not https', async () => {
-    const track = aTrack({ name: '<img src=x>', spotify_url: 'javascript:alert(1)', album_art_url: 'http://a.example/' });
+    const track = aTrack({
+      name: '<img src=x>',
+      spotify_url: 'javascript:alert(1)',
+      album_art_url: 'http://a.example/',
+    });
     givenResponses(aNowPlaying({ track }));
     await embed();
     expect(shadow().querySelector('.track')?.textContent).toBe('<img src=x>');
@@ -131,13 +137,16 @@ describe('content of the card', () => {
     ['dark', 'dark', null],
     ['light', 'light', null],
     ['auto', 'dark', 'light'],
-  ])('adds the Spotify logo in a color that fits the background of the theme (%s)', async (theme, color, lightColor) => {
-    const url = (name: string) => `https://card.example/spotify-logo.svg?theme=${name}`;
-    givenResponses(aNowPlaying());
-    await embed({ theme });
-    expect(shadow().querySelector<HTMLImageElement>('.logo')).toMatchObject({ src: url(color), alt: 'Spotify' });
-    expect(shadow().querySelector('source')?.srcset ?? null).toBe(lightColor && url(lightColor));
-  });
+  ])(
+    'adds the Spotify logo in a color that fits the background of the theme (%s)',
+    async (theme, color, lightColor) => {
+      const url = (name: string) => `https://card.example/spotify-logo.svg?theme=${name}`;
+      givenResponses(aNowPlaying());
+      await embed({ theme });
+      expect(shadow().querySelector<HTMLImageElement>('.logo')).toMatchObject({ src: url(color), alt: 'Spotify' });
+      expect(shadow().querySelector('source')?.srcset ?? null).toBe(lightColor && url(lightColor));
+    },
+  );
 
   it('says that nothing is playing when there is no track', async () => {
     givenResponses(aNowPlaying({ is_playing: false, track: null }));
@@ -157,6 +166,30 @@ describe('content of the card', () => {
   });
 });
 
+describe('requests of one card', () => {
+  /** Everything that the elements of the card make the browser load. */
+  const loaded = () =>
+    [...shadow().querySelectorAll('[src], [srcset], link[href]')].map(
+      (node) => node.getAttribute('src') ?? node.getAttribute('srcset') ?? node.getAttribute('href'),
+    );
+
+  it('loads only the track, the artwork, and the logo, and only the track again while it stays the same', async () => {
+    givenResponses(aNowPlaying());
+    await embed({ theme: 'dark' });
+    const images = loaded();
+    expect(images).toEqual([ART_300, 'https://card.example/spotify-logo.svg?theme=dark']);
+    expect(css()).not.toMatch(/url\(|@import/);
+    expect(callsTo('')).toHaveLength(1);
+
+    const elements = [...shadow().querySelectorAll('img')];
+    await advance(30 * SECOND);
+    expect(callsTo('')).toHaveLength(2);
+    expect(fetches()).toBe(2);
+    expect([...shadow().querySelectorAll('img')]).toEqual(elements);
+    expect(loaded()).toEqual(images);
+  });
+});
+
 describe('the SVG card and the HTML card', () => {
   it.each([
     ['a playing track', aNowPlaying()],
@@ -170,7 +203,7 @@ describe('the SVG card and the HTML card', () => {
       nowPlaying
         ? renderNowPlayingCard({ nowPlaying, artDataUri: null, theme: 'auto', timeZone: 'Asia/Tokyo' })
         : renderUnavailableCard('auto'),
-      'image/svg+xml'
+      'image/svg+xml',
     );
     const texts = [...svg.querySelectorAll('text:not([aria-hidden])')].map((node) => node.textContent);
     const html = [...shadow().querySelectorAll('.label, .track, .artist, .idle')].map((node) => node.textContent);
@@ -191,6 +224,11 @@ describe('placement and appearance', () => {
     await embed();
     expect(card().getAttribute('target')).toBe('_blank');
     top.mockRestore();
+  });
+
+  it('keeps the artwork in the vertical middle of a card with long text', async () => {
+    await embed();
+    expect(css()).toMatch(/\.art, \.art-ph \{[^}]*align-self: center/);
   });
 
   it('wraps artist names instead of truncating them', async () => {
@@ -247,9 +285,9 @@ describe('placement and appearance', () => {
 
   it.each([
     ['full', '100%'],
-    ['100', '240px'],
-    ['9999', '1920px'],
-    ['10abc', '460px'],
+    ['100', 'min(240px, 100%)'],
+    ['9999', 'min(1920px, 100%)'],
+    ['10abc', 'min(460px, 100%)'],
   ])('turns data-max-width="%s" into %s', async (value, width) => {
     await embed({ 'max-width': value });
     expect(css()).toContain(`max-width: ${width};`);
@@ -272,16 +310,20 @@ describe('placement and appearance', () => {
 it.each([
   ['README.md', 'docs/embedding.md'],
   ['docs/ja/README.md', 'docs/ja/embedding.md'],
-])('the snippets in %s are the same as in %s', (readme, details) => {
+])('the snippets in %s are also in %s, which can have more variants', (readme, details) => {
   const snippets = (file: string) =>
-    [...readFileSync(file, 'utf8').matchAll(/^ *(\S.*https:\/\/your-worker\.example\/(?:badge\.svg|embed).*)$/gm)].map(([, line]) => line).filter((line) => /^[[<]/.test(line ?? ''));
+    [...readFileSync(file, 'utf8').matchAll(/^ *(\S.*https:\/\/your-worker\.example\/(?:badge\.svg|embed).*)$/gm)]
+      .map(([, line]) => line)
+      .filter((line) => /^[[<]/.test(line ?? ''));
   expect(snippets(readme)).toHaveLength(3);
-  expect(snippets(readme).sort()).toEqual(snippets(details).sort());
+  expect(snippets(details)).toEqual(expect.arrayContaining(snippets(readme)));
 });
 
 describe.each(['docs/embedding.md', 'docs/ja/embedding.md'])('the options in %s', (file) => {
   const text = readFileSync(file, 'utf8');
-  const rows = [...text.matchAll(/^\| `data-([a-z-]+)` \| (.+) \| (.+) \|$/gm)].map(([, name = '', values = '', initial = '']) => ({ name, values, initial }));
+  const rows = [...text.matchAll(/^\| `data-([a-z-]+)` \| (.+) \| (.+) \|$/gm)].map(
+    ([, name = '', values = '', initial = '']) => ({ name, values, initial }),
+  );
   const row = (name: string) => rows.find((r) => r.name === name) ?? { values: '', initial: '' };
   const range = (name: string) => (/(\d+)\D+(\d+)/.exec(row(name).values) ?? []).slice(1);
   const initial = (name: string) => row(name).initial.replaceAll('`', '');
@@ -294,14 +336,22 @@ describe.each(['docs/embedding.md', 'docs/ja/embedding.md'])('the options in %s'
 
   it('have the range and default of data-max-width', async () => {
     const [min, max] = range('max-width');
-    for (const [value, width] of [['0', min], ['99999', max], ['', initial('max-width')]] as const) {
+    for (const [value, width] of [
+      ['0', min],
+      ['99999', max],
+      ['', initial('max-width')],
+    ] as const) {
       document.body.innerHTML = '';
       await embed({ 'max-width': value });
-      expect(css()).toContain(`max-width: ${width}px;`);
+      expect(css()).toContain(`max-width: min(${width}px, 100%);`);
     }
   });
 
-  it.each([['0', 0], ['99999', 1], ['', null]] as const)('have the interval for data-refresh="%s"', async (value, index) => {
+  it.each([
+    ['0', 0],
+    ['99999', 1],
+    ['', null],
+  ] as const)('have the interval for data-refresh="%s"', async (value, index) => {
     const seconds = Number(index === null ? initial('refresh') : range('refresh')[index]);
     givenResponses(aNowPlaying());
     await embed({ refresh: value });

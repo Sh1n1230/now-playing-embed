@@ -1,0 +1,10 @@
+# Files in .gitignore are skipped, too
+
+# Documents. The English versions record which Japanese text they were translated from (npm run docs:stamp)
+*.md
+
+# Breaks the tags inside <noscript> in the middle to keep whitespace, which makes them hard to read
+*.html
+
+# Installed from another repository, and not edited here
+.claude/skills/yomiyasu/
