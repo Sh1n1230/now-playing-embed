@@ -8,6 +8,8 @@ now-playing-embed exists to publish the tracks that the person who deployed it (
 
 **Received from Spotify**: the track being played and recently played tracks (`user-read-currently-playing` and `user-read-recently-played`). Passwords and email addresses aren't received.
 
+Recently played tracks are received to show the last played track when nothing is playing. Showing a track even when nothing is playing is part of the purpose of this tool. The tracks are the operator's own, and the operator chooses to publish them. The playback history isn't saved or aggregated, and only the latest track and its time are used. Up to 10 entries of the history are received, newest first. With only one, the card would have no track to show when the latest entry is a local music file (a track that isn't on Spotify).
+
 **Published**: the title, artist, artwork, and Spotify link of the track being played or the last played track, and the time the last track was played. Anyone who knows the URL of the Worker can see them, on the card and in the JSON at `/api/now-playing`. `CORS_ORIGIN` only restricts reads from browsers on other sites.
 
 **Stored** are the following two things.
@@ -40,4 +42,4 @@ GitHub might temporarily store the cards added to a GitHub README as images.
 
 When you stop using the card, delete all of these immediately. Spotify's terms require this.
 
-<!-- Translated from docs/ja/privacy.md (sha256: 0b7006f3955ba115). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/privacy.md (sha256: 8fa5b53bb18b32fa). Run `npm run docs:stamp` after updating. -->
