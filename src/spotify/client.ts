@@ -28,6 +28,9 @@ export async function readSpotifyJson<T>(res: Response, path: string): Promise<T
  * After a 429 from Spotify, do not call its API until Retry-After has passed (calling on could extend the limit).
  * https://developer.spotify.com/documentation/web-api/concepts/rate-limits
  * Refreshing the token (accounts.spotify.com) uses another host, so auth.ts keeps its own time. The state is per isolate.
+ *
+ * An exceeded quota must not be retried automatically "until the time specified in the Retry-After header has passed"
+ * (Quotas & Rate Limits). That time is when calls resume, as for the short-term limit (#107; docs/troubleshooting.md).
  */
 let rateLimitedUntil = 0;
 
