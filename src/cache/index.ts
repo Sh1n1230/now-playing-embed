@@ -6,7 +6,8 @@
  * https://developers.cloudflare.com/workers/best-practices/workers-best-practices/#do-not-store-request-scoped-state-in-global-scope
  * fetchOnce.ts keeps simultaneous requests from all fetching the same value.
  *
- * Workers do not allow timers in the global scope, so expiry is checked on read.
+ * Workers do not allow timers in the global scope, so nothing can delete an entry at the moment it expires. Expired entries are
+ * never returned, and evictAllExpired() deletes them at the start of the next request (src/app.ts).
  */
 import type { NowPlayingResponse } from '../types/index.js';
 
@@ -50,7 +51,12 @@ export class TtlCache<V = unknown> {
     this.entries.clear();
   }
 
-  private evictExpired(): void {
+  /** Entries in memory, including expired ones that have not been deleted yet */
+  get size(): number {
+    return this.entries.size;
+  }
+
+  evictExpired(): void {
     const now = Date.now();
     for (const [key, entry] of this.entries) {
       if (entry.expiresAt <= now) this.entries.delete(key);
@@ -69,3 +75,8 @@ export const failureCache = new TtlCache<Error>(FAILURE_TTL_SECONDS, 1);
 // 10 minutes, because reuse only matters while one track plays. Spotify's terms allow temporary storage for as long as it is needed
 export const artCache = new TtlCache<string>(600, 20);
 export const artFailureCache = new TtlCache<true>(FAILURE_TTL_SECONDS, 20);
+
+/** Deletes everything that has expired, not only what a request reads, so that Spotify's data does not stay longer than needed. */
+export function evictAllExpired(): void {
+  for (const cache of [nowPlayingCache, failureCache, artCache, artFailureCache]) cache.evictExpired();
+}

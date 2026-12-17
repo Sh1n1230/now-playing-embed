@@ -1,6 +1,7 @@
 /** Routing and shared middleware. The entry point (src/worker.ts) passes in the bindings. */
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
+import { evictAllExpired } from './cache/index.js';
 import { config } from './config.js';
 import { collectNowPlaying } from './core/collect.js';
 import { handleError, sendError, sendLiveJson } from './http/respond.js';
@@ -19,6 +20,11 @@ import { openRoute, redirectToSpotify } from './routes/open.js';
 
 export function createApp(rateLimiter?: RateLimiter): Hono {
   const app = new Hono();
+
+  app.use((_c, next) => {
+    evictAllExpired();
+    return next();
+  });
 
   app.use(async (c, next) => {
     await next();
