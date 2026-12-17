@@ -2,7 +2,7 @@
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { config } from './config.js';
-import { collectNowPlaying } from './core/collect.js';
+import { cachedNowPlaying, collectNowPlaying } from './core/collect.js';
 import { handleError, sendError, sendLiveJson } from './http/respond.js';
 import type { RateLimiter } from './http/rateLimit.js';
 import {
@@ -77,6 +77,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
 
 function rateLimited(c: Context, retryAfterSeconds: number): Response {
   c.header('Retry-After', String(retryAfterSeconds));
-  if (c.req.path === '/open') return redirectToSpotify(c);
+  // The link on the card must lead to its track. The cache can tell which one without a call to Spotify
+  if (c.req.path === '/open') return redirectToSpotify(c, cachedNowPlaying()?.track?.spotify_url);
   return sendError(c, 429, 'rate_limited', 'Too many requests, please try again later.');
 }

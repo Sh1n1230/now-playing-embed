@@ -171,6 +171,16 @@ describe('/open', () => {
     },
   );
 
+  it('still goes to the track over the rate limit while it is cached, without calling Spotify', async () => {
+    givenPlaying(aSpotifyTrack());
+    await get('/badge.svg');
+    const before = callsTo('').length;
+    expect(await open(rateLimitedApp())).toBe('https://open.spotify.com/track/track-1');
+    vi.setSystemTime(Date.now() + 30_000);
+    expect(await open(rateLimitedApp())).toBe(HOME);
+    expect(callsTo('')).toHaveLength(before);
+  });
+
   it('goes to the Spotify home page without a track, after a failure, or over the rate limit', async () => {
     givenNothingPlaying();
     expect(await open()).toBe(HOME);

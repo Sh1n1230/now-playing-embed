@@ -13,8 +13,13 @@ export function collectNowPlaying(): Promise<NowPlayingResponse> {
   return fetchOnce(CACHE_KEY, readRemembered, fetchAndRemember);
 }
 
+/** The value that cards were drawn with in the last 30 seconds, if any. Never calls Spotify. */
+export function cachedNowPlaying(): NowPlayingResponse | undefined {
+  return nowPlayingCache.get(CACHE_KEY);
+}
+
 function readRemembered(): NowPlayingResponse | undefined {
-  const cached = nowPlayingCache.get(CACHE_KEY);
+  const cached = cachedNowPlaying();
   if (cached) return cached;
   const failure = failureCache.get(CACHE_KEY);
   if (failure) throw failure;
