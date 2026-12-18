@@ -8,7 +8,7 @@ now-playing-embed は、デプロイした人（運用者）が Spotify で聴�
 
 **Spotify から受け取るもの**: 再生中の曲と、最近再生した曲（`user-read-currently-playing` と `user-read-recently-played`）。パスワードやメールアドレスは受け取りません。
 
-**公開するもの**: 再生中の曲、または最後に聴いた曲の、曲名、アーティスト、ジャケット、Spotify へのリンクと、最後に聴いた時刻。Worker の URL を知っている人は誰でも、カードと `/api/now-playing` の JSON で見られます。`CORS_ORIGIN` が制限するのは、ほかのサイトのブラウザからの読み取りだけです。
+**公開するもの**: 再生中の曲、または最後に聴いた曲の、曲名、アーティスト、ジャケット、Spotify へのリンクと、最後に聴いた時刻（分まで）。Worker の URL を知っている人は誰でも、カードで見られます。曲の情報は、Spotify のロゴと曲へのリンクのあるカードとしてだけ出し、JSON などのデータとしては出しません。
 
 **保存するもの**は、次の2つです。
 
@@ -22,7 +22,7 @@ GitHub の README に貼ったカードは、GitHub が画像を一時的に保�
 - Cookie や解析ツールは使いません。
 - 回数の制限のために、接続元の IP アドレスを Cloudflare の機能に渡します。このプロジェクトは IP アドレスを保存しません。
 - Cloudflare は、Worker へのリクエストの記録（Workers Logs）を残します。止めるには、`cloudflare.config.ts` の `observability` の `enabled` を `false` にします。
-- サイトに貼ったカード（`embed.js` と `/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。どのサイトに貼ったカードかは伝えません。
+- サイトに貼ったカード（`/embed`）は、ジャケットを Spotify の CDN から読み込みます。このとき、見る人の IP アドレスが Spotify に伝わります。どのサイトに貼ったカードかは伝えません。
 
 ## 公開する前に知っておくこと
 

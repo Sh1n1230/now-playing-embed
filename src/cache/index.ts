@@ -10,6 +10,7 @@
  * never returned, and evictAllExpired() deletes them at the start of the next request (src/app.ts).
  */
 import type { NowPlayingResponse } from '../types/index.js';
+import { NOW_PLAYING_TTL_SECONDS } from './ttl.js';
 
 export class TtlCache<V = unknown> {
   private readonly entries = new Map<string, { value: V; expiresAt: number }>();
@@ -64,8 +65,7 @@ export class TtlCache<V = unknown> {
   }
 }
 
-// 30 seconds. Shorter gets close to Spotify's limits, and longer makes "now playing" stale
-export const nowPlayingCache = new TtlCache<NowPlayingResponse>(30, 1);
+export const nowPlayingCache = new TtlCache<NowPlayingResponse>(NOW_PLAYING_TTL_SECONDS, 1);
 // Failures last 15 seconds. This avoids calling and waiting on every request during an outage (/badge.svg is not rate limited, so it is contained here).
 // Kept short, so that the card recovers soon after the problem is fixed
 const FAILURE_TTL_SECONDS = 15;

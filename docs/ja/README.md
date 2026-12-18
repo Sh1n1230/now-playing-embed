@@ -19,7 +19,7 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 ## :sparkles: 特長
 
 - :arrows_counterclockwise: カードは表示のたびに Cloudflare Workers が作ります。曲が変わっても、サイトや README を書き換える必要はありません。
-- :pushpin: GitHub の README には画像で、サイトには script タグか iframe で貼れます。
+- :pushpin: GitHub の README には画像で、サイトには iframe で貼れます。
 - :package: 曲の情報はデータベースにもファイルにも保存しないので、Worker のほかに用意するサーバーはありません。
 
 ## :balance_scale: Spotify の規約への配慮
@@ -29,7 +29,7 @@ Spotify の[規約](https://developer.spotify.com/terms)と[デザインのガ�
 - **ロゴ**: 曲を出すカードには、Spotify のロゴをアイコンだけにせず、文字まで入った形で添えます。
 - **ジャケット**: 角を丸めるほかは加工しません。ぼかしたり、上に文字を重ねたり、色を取り出したりしません。
 - **色と名前**: Spotify の製品と間違われないように、[緑を使わず](display-rules.md#now-playingが青い理由)、名前にも Spotify を入れていません。
-- **データ**: 曲の情報は最大30秒、ジャケットは最大10分使い回すために、メモリに置くだけです。[期限を過ぎたものは使わず、次のリクエストで消します](privacy.md#運用者の情報)。再生の履歴はためず、AI にも渡しません。
+- **データ**: 曲の情報は最大30秒、ジャケットは最大10分使い回すために、メモリに置くだけです。[期限を過ぎたものは使わず、次のリクエストで消します](privacy.md#運用者の情報)。再生の履歴はためず、AI にも渡しません。曲の情報は、ロゴとリンクのあるカードとしてだけ出し、データとしては出しません。
 
 理由は[表示の決まり](display-rules.md)と[プライバシー](privacy.md)にあります。
 
@@ -74,12 +74,6 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
    <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
-   iframe の代わりに script タグでも貼れます。先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書き、もう一度 `npm run deploy` を実行してください。
-
-   ```html
-   <script src="https://your-worker.example/embed.js"></script>
-   ```
-
 色や大きさの変え方など、細かい説明は[貼り方](embedding.md)にあります。
 
 手順1の代わりに、次のボタンからも始められます。最初のデプロイは認証情報が無いので失敗します。先に[続きの手順](setup.md#cloudflare-のボタンから始める)を読んでください。
@@ -94,7 +88,7 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
 
 | 文書 | 内容 |
 |---|---|
-| [貼り方](embedding.md) | README、script タグ、iframe での貼り方と、変えられるところ |
+| [貼り方](embedding.md) | README と iframe での貼り方と、変えられるところ |
 | [セットアップの詳細](setup.md) | Cloudflare のボタンから始める手順、設定 |
 | [困ったとき](troubleshooting.md) | カードが出ないときに確かめること |
 | [認証情報の扱い](credentials.md) | 保存される場所、漏れたときの対応、6か月ごとの更新 |

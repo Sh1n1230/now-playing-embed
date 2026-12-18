@@ -4,7 +4,6 @@
  * Values are read when used, not on import. Workers resolve environment variables per request, and
  * setup (src/cli/setup.ts) runs before any configuration exists.
  */
-import { parseCorsOrigins } from './corsOrigins.js';
 import { analyzeTimeZone } from './timeZone.js';
 
 /** Environment variables without which nothing can be fetched. These three are also all that setup writes to .dev.vars. */
@@ -67,11 +66,7 @@ export const config = {
       return requireEnv('SPOTIFY_REFRESH_TOKEN');
     },
   },
-  /** Origins whose JavaScript may read the API. Empty (nobody) when not set. */
-  get corsOrigins(): string[] {
-    return parseCorsOrigins(process.env['CORS_ORIGIN']);
-  },
-  /** Time zone of the time on the SVG card. UTC when not set. */
+  /** Time zone of the time that the Worker writes on the cards. UTC when not set. */
   get timeZone(): string {
     return analyzeTimeZone(process.env['TIME_ZONE']).timeZone;
   },

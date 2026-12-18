@@ -1,10 +1,7 @@
 /** Routing and shared middleware. The entry point (src/worker.ts) passes in the bindings. */
 import { Hono, type Context } from 'hono';
-import { cors } from 'hono/cors';
 import { evictAllExpired } from './cache/index.js';
-import { config } from './config.js';
-import { collectNowPlaying } from './core/collect.js';
-import { handleError, sendError, sendLiveJson } from './http/respond.js';
+import { handleError, sendError } from './http/respond.js';
 import type { RateLimiter } from './http/rateLimit.js';
 import {
   CROSS_ORIGIN_RESOURCE_POLICY,
@@ -14,7 +11,7 @@ import {
   REFERRER_POLICY,
 } from './http/securityHeaders.js';
 import { badgeRoute } from './routes/badge.js';
-import { embedRoute } from './routes/embed.js';
+import { embedRoute, sendEmbedPage } from './routes/embed.js';
 import { logoRoute } from './routes/logo.js';
 import { openRoute, redirectToSpotify } from './routes/open.js';
 
@@ -39,27 +36,12 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
     if (new URL(c.req.url).protocol === 'https:') c.header('Strict-Transport-Security', HSTS);
   });
 
-  app.use(
-    cors({
-      // Workers resolve environment variables per request, so read them every time
-      origin: (origin) => {
-        const allowed = config.corsOrigins;
-        if (allowed.includes('*')) return '*';
-        return allowed.includes(origin) ? origin : null;
-      },
-      allowMethods: ['GET', 'HEAD', 'OPTIONS'],
-      // embed.js on other origins cannot read headers that are not listed here
-      exposeHeaders: ['Retry-After'],
-    }),
-  );
-
   // Routes that never call Spotify are not rate limited
   app.get('/health', (c) => {
     // Monitoring must not get an old answer from a cache along the way
     c.header('Cache-Control', 'no-store');
     return c.json({ status: 'ok' });
   });
-  app.get('/embed', embedRoute);
   app.get('/spotify-logo.svg', logoRoute);
   // camo fetches the images in GitHub READMEs on behalf of viewers. Counting by client IP would put every reader of a README
   // in one bucket and make the card disappear, so this is exempt too. collectNowPlaying() limits the calls to Spotify
@@ -73,7 +55,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
     });
   }
 
-  app.get('/api/now-playing', async (c) => sendLiveJson(c, await collectNowPlaying()));
+  app.get('/embed', embedRoute);
   app.get('/open', openRoute);
 
   app.onError(handleError);
@@ -84,5 +66,7 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
 function rateLimited(c: Context, retryAfterSeconds: number): Response {
   c.header('Retry-After', String(retryAfterSeconds));
   if (c.req.path === '/open') return redirectToSpotify(c);
+  // The iframe shows the body, so show a card that says why instead of an error in JSON
+  if (c.req.path === '/embed') return sendEmbedPage(c, null, 429);
   return sendError(c, 429, 'rate_limited', 'Too many requests, please try again later.');
 }
