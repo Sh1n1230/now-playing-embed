@@ -112,7 +112,7 @@ function renderTooSmall({ width }: CardSize, colors: Colors): string {
   return STRINGS.tooSmall
     .map(
       (line, i) =>
-        `<text lang="en" x="${PADDING}" y="${62 + i * 44}" font-size="${size.toFixed(1)}" font-weight="700" ${colors.fill('muted')}>${line}</text>`,
+        `<text lang="en" x="${PADDING}" y="${62 + i * 44}" font-size="${size.toFixed(1)}" font-weight="700" ${colors.fill('muted')}>${escapeXml(line)}</text>`,
     )
     .join('\n    ');
 }

@@ -97,7 +97,13 @@ test(
       }, screenshot);
     };
 
-    const widths = Array.from({ length: 46 }, (_, i) => 20 + i * 10);
+    // Every 10px, and on both sides of each width at which the layout changes, where the logo is at its smallest
+    const limits = [...svg.matchAll(/max-width: (\d+)px/g)].map((match) => Number(match[1]));
+    expect(limits).toHaveLength(3);
+    const widths = [
+      ...Array.from({ length: 46 }, (_, i) => 20 + i * 10),
+      ...limits.flatMap((limit) => [limit, limit + 1]),
+    ];
     const drawn = [];
     for (const width of widths) drawn.push({ width, logo: await logoWidth(`width: ${width}px`) });
     expect(drawn.filter(({ logo }) => logo > 0 && logo < 70)).toEqual([]);
