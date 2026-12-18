@@ -55,29 +55,29 @@ The code is formatted with [Prettier](https://prettier.io/). If `format:check` f
 
 `npm run test:e2e` runs the built Worker on your machine and opens the card in Chromium (`e2e/`). Spotify's responses are replaced with a fictional track, and `.dev.vars` isn't read. The first time, install Chromium with `npx playwright install --only-shell chromium`.
 
-Write tests for detailed behavior in `src/spec/`. Add to `e2e/` only what needs a real browser to check, such as CSP, CORS, and iframes.
+Write tests for detailed behavior in `src/spec/`. Add to `e2e/` only what needs a real browser to check, such as CSP and iframes.
 
 ### Headers of static files
 
-`public/_headers` has no effect in `npm run dev`. The CSP of the demo page (`/`) and the `Cache-Control` of `embed.js` are missing there, so if you change them, deploy first and then check them.
+`public/_headers` has no effect in `npm run dev`. The CSP of the demo page (`/`) and the `Cache-Control` of `embed-refresh.js` are missing there, so if you change them, deploy first and then check them.
 
 ```sh
 curl -I https://your-worker.example/
-curl -I https://your-worker.example/embed.js
+curl -I https://your-worker.example/embed-refresh.js
 ```
 
 | Path | Headers to check |
 |---|---|
 | `/` | `Content-Security-Policy`, `X-Frame-Options`, and `X-Content-Type-Options` |
-| `/embed.js` | `Cache-Control` and `Cross-Origin-Resource-Policy` |
+| `/embed-refresh.js` | `Cache-Control` |
 
 The values must be the same as in `public/_headers`. If you change the CSP, also open the demo page in a browser and check that the console shows no CSP errors. Paths that go through the Worker, such as `/embed`, have their headers in `npm run dev` too.
 
 ### Parts of the card
 
-The image for READMEs (`src/render/card.ts`) and the card for sites (`src/embed/`) differ only in how they're drawn. They use the same parts in `src/render/` for the text, time, colors, sizes, and playing indicator, so change those parts rather than one of the cards. `src/spec/browser.test.ts` checks that both have the same text and time.
+The image for READMEs (`src/render/card.ts`) and the card for sites (`src/render/htmlCard.ts`) differ only in how they're drawn. They use the same parts in `src/render/` for the text, time, colors, sizes, and playing indicator, so change those parts rather than one of the cards. `src/spec/browser.test.ts` checks that both have the same text and time.
 
-`npm run dev`, `npm run build`, and `npm run deploy` make `public/embed.js`, the file served to sites, from `src/embed/`. Git ignores it. Don't edit it by hand.
+`npm run dev`, `npm run build`, and `npm run deploy` make `public/embed-refresh.js`, the script that updates the card for sites, from `src/embed/`. Git ignores it. Don't edit it by hand.
 
 ### Coverage
 
@@ -152,4 +152,4 @@ Once a week, Dependabot proposes minor and patch updates from npm and updates of
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` and the Node.js version in `.nvmrc` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: be815a40cd44b22e). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: efb91ee26b195a31). Run `npm run docs:stamp` after updating. -->

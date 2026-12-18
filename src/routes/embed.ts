@@ -1,23 +1,35 @@
 /**
- * GET /embed — page for iframes.
+ * GET /embed — the card as a page for iframes.
  *
- * embed.js (src/embed) draws the card. This only returns HTML with the query copied to the data-* attributes of embed.js
- * and never calls Spotify. Validation (such as clamping ranges) is also left to embed.js.
+ * The server draws the card, and the script of the page (src/embed) loads this page again to keep it up to date.
+ * Track information never leaves the Worker without the logo and the link (no JSON; #98).
  */
 import type { Context } from 'hono';
-import { EMBED_CACHE_CONTROL, EMBED_PAGE_CSP } from '../http/securityHeaders.js';
+import { config } from '../config.js';
+import { collectNowPlaying, logCollectFailure } from '../core/collect.js';
+import { EMBED_PAGE_CSP } from '../http/securityHeaders.js';
+import { readEmbedOptions } from '../render/embedOptions.js';
 import { renderEmbedPage } from '../render/page.js';
-import { resolveThemeOption } from '../render/theme.js';
+import { SpotifyRateLimitError } from '../spotify/client.js';
+import type { NowPlayingResponse } from '../types/index.js';
 
-export function embedRoute(c: Context) {
+export async function embedRoute(c: Context): Promise<Response> {
+  try {
+    return sendEmbedPage(c, await collectNowPlaying(), 200);
+  } catch (err) {
+    logCollectFailure(err);
+    // The script waits for Retry-After before it asks again (src/embed/polling.ts)
+    if (err instanceof SpotifyRateLimitError) c.header('Retry-After', String(err.retryAfter));
+    // Not 2xx, so that the script can tell a failure from a card. The iframe still shows the page
+    return sendEmbedPage(c, null, 503);
+  }
+}
+
+/** Also for a request over the rate limit (src/app.ts), which shows the "could not load" card. */
+export function sendEmbedPage(c: Context, nowPlaying: NowPlayingResponse | null, status: 200 | 429 | 503): Response {
   c.header('Content-Security-Policy', EMBED_PAGE_CSP);
-  c.header('Cache-Control', EMBED_CACHE_CONTROL);
-  return c.html(
-    renderEmbedPage({
-      theme: resolveThemeOption(c.req.query('theme')),
-      transparent: c.req.query('transparent') === 'true',
-      maxWidth: c.req.query('max_width'),
-      refresh: c.req.query('refresh'),
-    }),
-  );
+  // The page holds track information. Keep it out of CDNs and browsers along the way (only the nowPlayingCache of the Worker holds it)
+  c.header('Cache-Control', 'no-store');
+  const options = readEmbedOptions((name) => c.req.query(name));
+  return c.html(renderEmbedPage({ options, nowPlaying, timeZone: config.timeZone }), status);
 }
