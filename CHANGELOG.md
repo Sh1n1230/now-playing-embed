@@ -22,7 +22,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - The time zone of the time on the image card can now also be set without changing `cloudflare.config.ts`, with the environment variable `TIME_ZONE` when you deploy or the GitHub Actions variable of the same name. The default is still UTC
 - The iframe example is now 200 high instead of 180. When both the title and the artist name were long, the bottom of the card was cut off and the frame scrolled. If you already added the iframe, change its `height` to 200
 - On narrow cards for sites (less than about 280px), the artwork now shrinks so that the text no longer breaks into many short lines
-- Expired track information and artwork no longer stay in memory until they're read. The next request deletes them
+- Expired track information and artwork no longer stay in memory until they're read. The next request to the same place deletes them
 - **Breaking**: The minimum of `refresh` on `/embed` is now 30 seconds instead of 10. The Worker reuses each result for 30 seconds, so shorter intervals mostly brought the same one. Values below 30 count as 30, so you don't have to change your tags
 - The time when a track was last played is now cut down to the minute before it's used. The card looks the same
 - **Breaking**: Removed the script tag (`embed.js`), the JSON at `/api/now-playing`, and the `CORS_ORIGIN` setting, so that track information is only shown as a card with the Spotify logo and a link to the track (Spotify's Developer Policy). Add the card to sites with the iframe (`/embed`) instead. The attributes of `embed.js` are available as query parameters of the same names (`max_width` for `data-max-width`). There is nothing like `data-target`. The Worker now draws the card of `/embed`, and calls Spotify when the card is opened. The iframe doesn't grow to fit the card, so choose its `height` yourself. The track opens in a new tab. If you have built or deployed from your own computer, delete the `public/embed.js` that is left there
@@ -40,4 +40,4 @@ The first version.
 
 <!-- Translated from docs/ja/CHANGELOG.md (sha256: 510b25104368356e). Run `npm run docs:stamp` after updating. -->
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 4d87d013319fc4d1). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 84e583ad0ede94f0). Run `npm run docs:stamp` after updating. -->
