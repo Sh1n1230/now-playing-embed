@@ -8,7 +8,7 @@ now-playing-embed exists to publish the tracks that the person who deployed it (
 
 **Received from Spotify**: the track being played and recently played tracks (`user-read-currently-playing` and `user-read-recently-played`). Passwords and email addresses aren't received.
 
-**Published**: the title, artist, artwork, and Spotify link of the track being played or the last played track, and the time the last track was played. Anyone who knows the URL of the Worker can see them, on the card and in the JSON at `/api/now-playing`. `CORS_ORIGIN` only restricts reads from browsers on other sites.
+**Published**: the title, artist, artwork, and Spotify link of the track being played or the last played track, and the time the last track was played. Anyone who knows the URL of the Worker can see them on the card. Track information is only shown as a card with the Spotify logo and a link to the track, never as data such as JSON.
 
 **Stored** are the following two things.
 
@@ -22,7 +22,7 @@ GitHub might temporarily store the cards added to a GitHub README as images.
 - The card doesn't use cookies or analytics tools.
 - To limit the number of requests, the IP address of the client is passed to a Cloudflare feature. This project doesn't store IP addresses.
 - Cloudflare keeps records of requests to the Worker (Workers Logs). To stop this, set `enabled` under `observability` to `false` in `cloudflare.config.ts`.
-- Cards added to a site (`embed.js` and `/embed`) load the artwork from Spotify's CDN. This reveals the viewer's IP address to Spotify, but not which site the card is on.
+- Cards added to a site (`/embed`) load the artwork from Spotify's CDN. This reveals the viewer's IP address to Spotify, but not which site the card is on.
 
 ## Before you publish
 
@@ -40,4 +40,4 @@ GitHub might temporarily store the cards added to a GitHub README as images.
 
 When you stop using the card, delete all of these immediately. Spotify's terms require this.
 
-<!-- Translated from docs/ja/privacy.md (sha256: 0b7006f3955ba115). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/privacy.md (sha256: 05ba3f5ee0b96d3c). Run `npm run docs:stamp` after updating. -->

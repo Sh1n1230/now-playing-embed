@@ -1,4 +1,4 @@
-/** What the public endpoints promise (response format, how failures appear, headers, CORS, rate limiting). */
+/** What the public endpoints promise (what the cards show, how failures appear, headers, rate limiting). */
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -6,11 +6,11 @@ import { createApp } from '../app.js';
 import { MARK_TTL_MS } from '../cache/fetchOnce.js';
 import { REQUIRED_ENV } from '../config.js';
 import { BADGE_DEADLINE_MS } from '../routes/badge.js';
-import { renderNoscriptCard } from '../render/page.js';
+import { collectNowPlaying } from '../core/collect.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
 import {
   DEMO_PAGE_CSP,
-  EMBED_CACHE_CONTROL,
+  EMBED_SCRIPT_CACHE_CONTROL,
   HSTS,
   PERMISSIONS_POLICY,
   REFERRER_POLICY,
@@ -33,13 +33,15 @@ import {
 const get = (path: string, headers: Record<string, string> = {}) => createApp().request(path, { headers });
 const rateLimitedApp = () => createApp(() => Promise.resolve({ allowed: false, retryAfterSeconds: 60 }));
 
-describe('/api/now-playing', () => {
-  it('returns the playing track with only the fields that the card uses', async () => {
+describe('the playback state', () => {
+  it('has the playing track with only the fields that the card uses', async () => {
     givenPlaying(aSpotifyTrack());
-    const res = await get('/api/now-playing');
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Cache-Control')).toBe('no-store');
-    expect(await res.json()).toEqual({ is_playing: true, track: aTrack(), played_at: null, fetched_at: NOW_ISO });
+    expect(await collectNowPlaying()).toEqual({
+      is_playing: true,
+      track: aTrack(),
+      played_at: null,
+      fetched_at: NOW_ISO,
+    });
   });
 
   it.each([
@@ -50,43 +52,50 @@ describe('/api/now-playing', () => {
   ])('treats %s as no track', async (_name, respond) => {
     givenNothingPlaying();
     respondTo('/me/player/currently-playing', respond);
-    expect(await (await get('/api/now-playing')).json()).toMatchObject({ is_playing: false, track: null });
+    expect(await collectNowPlaying()).toMatchObject({ is_playing: false, track: null });
   });
 
   it('does not call Spotify for 30 seconds, then fetches again', async () => {
     givenPlaying(aSpotifyTrack());
-    await get('/api/now-playing');
+    await get('/embed');
     vi.setSystemTime(Date.now() + 29_999);
-    await get('/api/now-playing');
+    await get('/badge.svg');
     expect(callsTo('/currently-playing')).toHaveLength(1);
     vi.setSystemTime(Date.now() + 1);
-    await get('/api/now-playing');
+    await get('/embed');
     expect(callsTo('/currently-playing')).toHaveLength(2);
   });
 
-  it('returns 503 when the configuration is missing, without naming the variables', async () => {
+  it('makes /embed say that the track could not be loaded when the configuration is missing, without naming the variables', async () => {
     vi.stubEnv('SPOTIFY_CLIENT_ID', '');
-    const res = await get('/api/now-playing');
+    const res = await get('/embed');
     expect(res.status).toBe(503);
     const body = await res.text();
-    expect(JSON.parse(body)).toMatchObject({ code: 'not_configured' });
+    expect(body).toContain('<main class="root" lang="" data-refresh="30"><div class="card">');
+    expect(body).toContain('Could not load the track');
     expect(body).not.toContain('SPOTIFY_CLIENT_ID');
   });
 
-  it('passes on only the status of a Spotify error, not its body, and does not let failures be stored', async () => {
+  it('keeps the body of a Spotify error out of /embed, and does not let failures be stored', async () => {
     respondTo('/currently-playing', () => new Response('internal detail', { status: 500 }));
-    const res = await get('/api/now-playing');
-    expect(res.status).toBe(502);
+    const res = await get('/embed');
+    expect(res.status).toBe(503);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const body = await res.text();
-    expect(JSON.parse(body)).toMatchObject({ code: 'spotify_error', spotify_status: 500 });
+    expect(body).toContain('Could not load the track');
     expect(body).not.toContain('internal detail');
+  });
+
+  it('has no JSON endpoint (track information leaves only in cards with the logo and a link)', async () => {
+    givenPlaying(aSpotifyTrack());
+    expect((await get('/api/now-playing')).status).toBe(404);
+    expect(callsTo('spotify.com')).toHaveLength(0);
   });
 });
 
 describe('returns the last played track when nothing is playing', () => {
   const PLAYED_AT = '2026-09-21T10:00:00.000Z';
-  const json = async (): Promise<unknown> => (await get('/api/now-playing')).json();
+  const json = () => collectNowPlaying();
 
   it('returns the paused track and when it was paused, without calling the playback history', async () => {
     givenPaused(aSpotifyTrack(), Date.parse(PLAYED_AT));
@@ -310,64 +319,72 @@ describe('/badge.svg when Spotify is slow', () => {
 });
 
 describe('/embed', () => {
-  it('only loads embed.js and does not call Spotify', async () => {
-    const res = await get('/embed?theme=light&transparent=true&max_width=full&refresh=60');
+  it('draws the card on the server, with a link to the track and the logo', async () => {
+    givenPlaying(aSpotifyTrack());
+    const res = await get('/embed');
+    expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(
-      '<script src="/embed.js" data-theme="light" data-transparent="true" data-max-width="full" data-refresh="60"></script>',
+      '<a class="card" href="https://open.spotify.com/track/track-1" target="_blank" rel="noopener noreferrer"',
     );
-    expect(callsTo('spotify.com')).toHaveLength(0);
+    expect(html).toContain('<p class="track">Midnight Drive</p>');
+    expect(html).toContain('<img class="logo" src="/spotify-logo.svg?theme=dark" alt="Spotify">');
+    expect(html).toContain('<script src="/embed-refresh.js"></script>');
   });
 
-  it('shows /badge.svg as a link to /open when JavaScript does not run', async () => {
-    const light = await (await get('/embed?theme=light')).text();
-    expect(light).toContain(renderNoscriptCard('light'));
-    expect(renderNoscriptCard('light')).toContain('<a href="/open" target="_blank" rel="noopener noreferrer">');
-    expect(renderNoscriptCard('light')).toContain('src="/badge.svg?theme=light"');
-    expect(readFileSync('public/index.html', 'utf8')).toContain(renderNoscriptCard('auto'));
-  });
-
-  it('does not let the query inject attributes or tags', async () => {
+  it('does not let the query or strings from Spotify inject attributes or tags', async () => {
+    givenPlaying(aSpotifyTrack({ name: '<img src=x>', external_urls: { spotify: 'javascript:alert(1)' } }));
     const html = await (await get(`/embed?max_width=${encodeURIComponent('"><script>alert(1)</script>')}`)).text();
     expect(html).not.toContain('<script>alert');
     expect(html.match(/<script/g)).toHaveLength(1);
+    expect(html).toContain('<p class="track">&lt;img src=x&gt;</p>');
+    expect(html).not.toContain('javascript:');
   });
 
   it.each([
-    ['', 'auto'],
-    ['?theme=nope', 'auto'],
-    ['?theme=light', 'light'],
-    ['?theme=dark', 'dark'],
-  ])('uses the theme for %s: %s, without painting outside the card', async (query, theme) => {
-    const html = await (await get(`/embed${query}`)).text();
-    expect(html).toContain(`data-theme="${theme}"`);
-    expect(html).not.toContain('background');
-    // With the name of a theme, the background would turn opaque in iframes on sites with another color scheme
-    expect(html).toContain('<meta name="color-scheme" content="light dark">');
-  });
+    ['', 'dark', true],
+    ['?theme=nope', 'dark', true],
+    ['?theme=light', 'light', false],
+    ['?theme=dark', 'dark', false],
+  ])(
+    'uses the theme for %s (logo: %s, follows the viewer: %s), without painting outside the card',
+    async (query, logo, auto) => {
+      givenPlaying(aSpotifyTrack());
+      const html = await (await get(`/embed${query}`)).text();
+      expect(html).toContain(`src="/spotify-logo.svg?theme=${logo}"`);
+      expect(html.includes('prefers-color-scheme: light')).toBe(auto);
+      expect(html).toContain('body { margin: 0; padding: 4px; }');
+      // With the name of a theme, the background would turn opaque in iframes on sites with another color scheme
+      expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    },
+  );
 
-  it('allows only same-origin scripts and can be put in an iframe', async () => {
+  it('allows only same-origin scripts, can be put in an iframe, and lets nothing along the way store it', async () => {
+    givenPlaying(aSpotifyTrack());
     const res = await get('/embed');
     expect(res.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
     expect(res.headers.get('Content-Security-Policy')).not.toContain('frame-ancestors');
     expect(res.headers.get('X-Frame-Options')).toBeNull();
-    expect(res.headers.get('Cache-Control')).toBe(EMBED_CACHE_CONTROL);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+  });
+
+  it('is shown by the demo page in an iframe, as on other sites', () => {
+    expect(readFileSync('public/index.html', 'utf8')).toContain('<iframe src="/embed"');
   });
 });
 
 describe('/spotify-logo.svg', () => {
-  it('can be loaded as an image by embed.js on other sites, and is not rate limited', async () => {
+  it('can be loaded as an image by /embed, and is not rate limited', async () => {
     const res = await rateLimitedApp().request('/spotify-logo.svg?theme=light');
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toContain('image/svg+xml');
-    expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
     expect(await res.text()).toContain('fill="#000"');
   });
 });
 
 describe('shared headers', () => {
-  it.each(['/api/now-playing', '/badge.svg', '/health', '/unknown'])('%s cannot be put in an iframe', async (path) => {
+  it.each(['/open', '/badge.svg', '/health', '/unknown'])('%s cannot be put in an iframe', async (path) => {
     givenNothingPlaying();
     const res = await get(path);
     expect(res.headers.get('X-Frame-Options')).toBe('DENY');
@@ -380,7 +397,7 @@ describe('shared headers', () => {
     expect(headers).toContain(`Permissions-Policy: ${PERMISSIONS_POLICY}`);
     expect(headers).toContain(`Strict-Transport-Security: ${HSTS}`);
     expect(headers.split(`Content-Security-Policy: ${DEMO_PAGE_CSP}`)).toHaveLength(3); // / and /index.html
-    expect(headers).toContain(`Cache-Control: ${EMBED_CACHE_CONTROL}`);
+    expect(headers).toContain(`/embed-refresh.js\n  Cache-Control: ${EMBED_SCRIPT_CACHE_CONTROL}`);
   });
 
   it('returns a JSON 404 for unknown paths', async () => {
@@ -397,43 +414,12 @@ describe('shared headers', () => {
   });
 });
 
-describe('CORS', () => {
-  const allowed = async (configured: string, origin: string) => {
-    vi.stubEnv('CORS_ORIGIN', configured);
-    givenNothingPlaying();
-    return (await get('/api/now-playing', { Origin: origin })).headers.get('Access-Control-Allow-Origin');
-  };
-
-  it('allows no origin by default', async () => {
-    expect(await allowed('', 'https://a.example')).toBeNull();
-  });
-
-  it('allows only the configured origins (separated by commas, ignoring a trailing /)', async () => {
-    const configured = 'https://a.example/, https://b.example';
-    expect(await allowed(configured, 'https://a.example')).toBe('https://a.example');
-    expect(await allowed(configured, 'https://b.example')).toBe('https://b.example');
-    expect(await allowed(configured, 'https://evil.example')).toBeNull();
-  });
-
-  it('allows every origin with *, but ignores a * mixed with other origins', async () => {
-    expect(await allowed('*', 'https://a.example')).toBe('*');
-    expect(await allowed('*,https://a.example', 'https://evil.example')).toBeNull();
-  });
-
-  it('lets embed.js on other origins read Retry-After', async () => {
-    vi.stubEnv('CORS_ORIGIN', 'https://a.example');
-    givenNothingPlaying();
-    const res = await get('/api/now-playing', { Origin: 'https://a.example' });
-    expect(res.headers.get('Access-Control-Expose-Headers')).toContain('Retry-After');
-  });
-});
-
 describe('rate limiting', () => {
-  it('returns 429 with Retry-After over the limit, without calling Spotify', async () => {
-    const res = await rateLimitedApp().request('/api/now-playing');
+  it('returns 429 with Retry-After over the limit, and a card that says so in the iframe, without calling Spotify', async () => {
+    const res = await rateLimitedApp().request('/embed');
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBe('60');
-    expect(await res.json()).toMatchObject({ code: 'rate_limited' });
+    expect(await res.text()).toContain('Could not load the track');
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
 
@@ -443,14 +429,14 @@ describe('rate limiting', () => {
     expect(await res.text()).toContain('NOW PLAYING');
   });
 
-  it.each(['/health', '/embed'])('does not count %s, which never calls Spotify', async (path) => {
+  it.each(['/health', '/spotify-logo.svg'])('does not count %s, which never calls Spotify', async (path) => {
     expect((await rateLimitedApp().request(path)).status).toBe(200);
   });
 
   it('counts per client IP', async () => {
     const limit = vi.fn(() => Promise.resolve({ success: true }));
     givenNothingPlaying();
-    await createApp(bindingRateLimiter({ limit })).request('/api/now-playing', {
+    await createApp(bindingRateLimiter({ limit })).request('/embed', {
       headers: { 'cf-connecting-ip': '192.0.2.1' },
     });
     expect(limit).toHaveBeenCalledWith({ key: '192.0.2.1' });
@@ -487,7 +473,7 @@ describe('simultaneous requests', () => {
 
   it('call Spotify once during an outage too, and all get the failure', async () => {
     respondTo('/currently-playing', () => new Response('', { status: 500 }));
-    expect((await tenTimes('/api/now-playing')).map((res) => res.status)).toEqual(Array(10).fill(502));
+    expect((await tenTimes('/embed')).map((res) => res.status)).toEqual(Array(10).fill(503));
     expect(callCounts()).toEqual([1, 1, 0]);
   });
 
@@ -498,8 +484,8 @@ describe('simultaneous requests', () => {
       first = false;
       return new Promise(() => {});
     });
-    void get('/api/now-playing');
-    const waiting = get('/api/now-playing');
+    void get('/embed');
+    const waiting = get('/embed');
     await vi.waitFor(() => expect(callsTo('/currently-playing')).toHaveLength(1));
     vi.setSystemTime(Date.now() + MARK_TTL_MS);
     expect((await waiting).status).toBe(200);
@@ -510,7 +496,7 @@ describe('simultaneous requests', () => {
 describe('unexpected errors', () => {
   it('return 500 and go to the log only, not to the response', async () => {
     const app = createApp(() => Promise.reject(new Error('internal detail')));
-    const res = await app.request('/api/now-playing');
+    const res = await app.request('/embed');
     const body = await res.text();
     expect(res.status).toBe(500);
     expect(res.headers.get('Cache-Control')).toBe('no-store');

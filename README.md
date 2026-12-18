@@ -19,7 +19,7 @@ Show a card with the track you are playing on Spotify. Put it on your site or in
 ## :sparkles: Features
 
 - :arrows_counterclockwise: Cloudflare Workers draws the card each time it's displayed. You don't have to edit your site or README when the track changes.
-- :pushpin: Add it to a GitHub README as an image, or to a site with a script tag or an iframe.
+- :pushpin: Add it to a GitHub README as an image, or to a site with an iframe.
 - :package: Track information is never saved to a database or a file, so you don't need any server besides the Worker.
 
 ## :balance_scale: Respecting Spotify's terms
@@ -74,12 +74,6 @@ You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a 
    <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
-   Instead of the iframe, you can also use a script tag. First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`), and run `npm run deploy` again.
-
-   ```html
-   <script src="https://your-worker.example/embed.js"></script>
-   ```
-
 For details, such as how to change the colors and size, see [Add the card](docs/embedding.md).
 
 Instead of step 1, you can also start from this button. The first deployment fails, because there are no credentials yet. Read the [steps that follow](docs/setup.md#start-from-the-cloudflare-button) first.
@@ -94,7 +88,7 @@ See [Troubleshooting](docs/troubleshooting.md) first. For other problems and que
 
 | Document | Contents |
 |---|---|
-| [Add the card](docs/embedding.md) | Using a README, a script tag, or an iframe, and what you can change |
+| [Add the card](docs/embedding.md) | Using a README or an iframe, and what you can change |
 | [Setup details](docs/setup.md) | Starting from the Cloudflare button, and the settings |
 | [Troubleshooting](docs/troubleshooting.md) | What to check when the card doesn't load |
 | [Handling credentials](docs/credentials.md) | Where they're stored, what to do if they leak, and renewing them every 6 months |
@@ -116,4 +110,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: b7ad9c2dacf2409c). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: f5fbf13ab25da621). Run `npm run docs:stamp` after updating. -->

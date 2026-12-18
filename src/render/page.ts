@@ -1,28 +1,25 @@
-/** Page for iframes (/embed). embed.js (src/embed) draws the card. Without JavaScript, shows /badge.svg. */
-import { escapeXml } from './text.js';
-import type { ThemeOption } from './theme.js';
+/** Page for iframes (/embed). The card is drawn here, and /embed-refresh.js (src/embed) keeps it up to date. */
+import { cardStyles } from './cardStyles.js';
+import type { EmbedOptions } from './embedOptions.js';
+import { renderHtmlCard } from './htmlCard.js';
+import type { NowPlayingResponse } from '../types/index.js';
 
 export interface EmbedPageInput {
-  theme: ThemeOption;
-  transparent: boolean;
-  /** data-max-width and data-refresh of embed.js, which validates them */
-  maxWidth?: string | undefined;
-  refresh?: string | undefined;
+  options: EmbedOptions;
+  /** null if it could not be loaded */
+  nowPlaying: NowPlayingResponse | null;
+  timeZone: string;
 }
 
 /**
  * The page has no background (it would color the whole iframe, beyond the card).
  * color-scheme is always light dark. With the name of a theme, the canvas of the iframe becomes opaque when the host page
  * uses another color scheme, and the background no longer shows through. The 4px padding keeps the focus ring of the card from being cut off.
+ *
+ * The card does not take the language of the page. An empty lang means unknown, which is right for the names of tracks and artists.
+ * htmlCard.ts marks the fixed text as English. The template is the card that the script shows after repeated failures.
  */
-export function renderEmbedPage({ theme, transparent, maxWidth, refresh }: EmbedPageInput): string {
-  const attributes = [
-    `data-theme="${theme}"`,
-    transparent ? 'data-transparent="true"' : '',
-    maxWidth === undefined ? '' : `data-max-width="${escapeXml(maxWidth)}"`,
-    refresh === undefined ? '' : `data-refresh="${escapeXml(refresh)}"`,
-  ].filter(Boolean);
-
+export function renderEmbedPage({ options, nowPlaying, timeZone }: EmbedPageInput): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,22 +27,14 @@ export function renderEmbedPage({ theme, transparent, maxWidth, refresh }: Embed
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Now Playing</title>
-<style>body { margin: 0; padding: 4px; }</style>
+<style>body { margin: 0; padding: 4px; }
+${cardStyles(options)}</style>
 </head>
 <body>
-<main>
-<script src="/embed.js" ${attributes.join(' ')}></script>
-${renderNoscriptCard(theme)}
-</main>
+<main class="root" lang="" data-refresh="${options.refreshSeconds}">${renderHtmlCard(nowPlaying, options.theme, timeZone)}</main>
+<template id="unavailable">${renderHtmlCard(null, options.theme)}</template>
+<script src="/embed-refresh.js"></script>
 </body>
 </html>
 `;
-}
-
-/**
- * Card for when JavaScript does not run: /badge.svg from the server, linked to /open as in a README.
- * The image shrinks on narrow screens. public/index.html contains the same markup (a spec checks that they match).
- */
-export function renderNoscriptCard(theme: ThemeOption): string {
-  return `<noscript><a href="/open" target="_blank" rel="noopener noreferrer"><img src="/badge.svg?theme=${theme}" alt="Now playing on Spotify (opens in Spotify)" style="max-width: 100%; height: auto"></a></noscript>`;
 }

@@ -70,16 +70,20 @@ async function lastPlayedOrNull(): Promise<RecentlyPlayedData | null> {
   }
 }
 
-/** For routes that cannot return a JSON error (/badge.svg and /open). Logs the failure and returns null. */
+/** For /badge.svg and /open, which only need to know whether there is a track. Logs the failure and returns null. */
 export async function collectNowPlayingOrNull(): Promise<NowPlayingResponse | null> {
   try {
     return await collectNowPlaying();
   } catch (err) {
-    // Do not log the same advice on every view: src/worker.ts has already logged missing settings, and a remembered
-    // authentication failure (Spotify was not called) was logged the first time
-    if (!(err instanceof MissingConfigError || (err instanceof SpotifyAuthError && err.repeated))) {
-      console.error('[spotify] Could not fetch the playback state:', err instanceof Error ? err.message : err);
-    }
+    logCollectFailure(err);
     return null;
   }
+}
+
+/** Logs why collectNowPlaying() failed. The cards show only that the track could not be loaded. */
+export function logCollectFailure(err: unknown): void {
+  // Do not log the same advice on every view: src/worker.ts has already logged missing settings, and a remembered
+  // authentication failure (Spotify was not called) was logged the first time
+  if (err instanceof MissingConfigError || (err instanceof SpotifyAuthError && err.repeated)) return;
+  console.error('[spotify] Could not fetch the playback state:', err instanceof Error ? err.message : err);
 }

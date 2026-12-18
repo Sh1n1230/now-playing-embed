@@ -1,6 +1,6 @@
 /**
- * Parses TIME_ZONE, the time zone of the time on the SVG card. The image cannot know the viewer's time zone, so the
- * operator picks one (embed.js uses the time zone of the viewer's device instead).
+ * Parses TIME_ZONE, the time zone of the time that the Worker writes on the cards. The image cannot know the viewer's time zone,
+ * so the operator picks one (the script of /embed rewrites it in the time zone of the viewer's device).
  */
 export const DEFAULT_TIME_ZONE = 'UTC';
 

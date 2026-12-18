@@ -17,8 +17,11 @@ export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), pay
 /** One year. No includeSubDomains (it would bind the other subdomains of people who use their own domain). */
 export const HSTS = 'max-age=31536000';
 
-/** CSP shared by the pages that load embed.js. style-src is for the <style> that embed.js puts in its Shadow DOM. */
-const CARD_PAGE_CSP = [
+/**
+ * /embed. The script loads the page again to update the card (connect-src). No frame-ancestors (the page exists to be put
+ * in iframes on other sites).
+ */
+export const EMBED_PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'unsafe-inline'",
@@ -26,20 +29,24 @@ const CARD_PAGE_CSP = [
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
-];
+].join('; ');
 
-/** /embed. No frame-ancestors (the page exists to be put in iframes on other sites). */
-export const EMBED_PAGE_CSP = CARD_PAGE_CSP.join('; ');
-
-/** Demo page (public/index.html). */
-export const DEMO_PAGE_CSP = [...CARD_PAGE_CSP, "frame-ancestors 'none'"].join('; ');
+/** Demo page (public/index.html), which shows /embed in an iframe as other sites do. */
+export const DEMO_PAGE_CSP = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "frame-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 /**
  * Paths that other sites embed. Sites with Cross-Origin-Embedder-Policy: require-corp do not load
  * images, iframes, or scripts from other origins without this header.
  */
-export const EMBEDDABLE_PATHS: readonly string[] = ['/badge.svg', '/embed', '/api/now-playing', '/spotify-logo.svg'];
+export const EMBEDDABLE_PATHS: readonly string[] = ['/badge.svg', '/embed'];
 export const CROSS_ORIGIN_RESOURCE_POLICY = 'cross-origin';
 
-/** Other people's sites load embed.js and /embed, so limit how long a fix takes to arrive. */
-export const EMBED_CACHE_CONTROL = 'public, max-age=300, must-revalidate';
+/** The script of /embed (public/embed-refresh.js). Limits how long a fix takes to arrive. */
+export const EMBED_SCRIPT_CACHE_CONTROL = 'public, max-age=300, must-revalidate';

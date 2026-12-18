@@ -23,7 +23,7 @@ __pycache__/
 !.vale/styles/config/
 
 # Bundled from src/embed (tools/embedScript.ts)
-public/embed.js
+public/embed-refresh.js
 
 # Output of npm run test:coverage
 coverage/

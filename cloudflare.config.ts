@@ -12,11 +12,8 @@ export default defineConfig({
     compatibilityFlags: ['nodejs_compat'],
     observability: { enabled: true },
     env: {
-      // Origins of the sites that use embed.js, separated by commas (for example 'https://a.example,https://b.example').
-      // When empty, embed.js cannot read the API from other sites (/embed and /badge.svg still work)
-      CORS_ORIGIN: bindings.text(''),
       // Time zone of the last played time on the SVG card, as an IANA name (for example 'Asia/Tokyo').
-      // The cards on sites (embed.js) use the time zone of the viewer's device instead.
+      // On the cards of /embed, a script rewrites it in the time zone of the viewer's device.
       // The variable of the same name in the shell or CI that builds sets it for one deployment without changing the default
       // here (docs/setup.md, "Settings"). GitHub Actions passes an unset variable as an empty string, hence || and not ??
       TIME_ZONE: bindings.text(process.env['TIME_ZONE'] || 'UTC'),

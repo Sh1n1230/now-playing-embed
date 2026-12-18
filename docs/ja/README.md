@@ -19,7 +19,7 @@ Spotify で聴いている曲のカードを、自分のサイトや GitHub の 
 ## :sparkles: 特長
 
 - :arrows_counterclockwise: カードは表示のたびに Cloudflare Workers が作ります。曲が変わっても、サイトや README を書き換える必要はありません。
-- :pushpin: GitHub の README には画像で、サイトには script タグか iframe で貼れます。
+- :pushpin: GitHub の README には画像で、サイトには iframe で貼れます。
 - :package: 曲の情報はデータベースにもファイルにも保存しないので、Worker のほかに用意するサーバーはありません。
 
 ## :balance_scale: Spotify の規約への配慮
@@ -74,12 +74,6 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
    <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
-   iframe の代わりに script タグでも貼れます。先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書き、もう一度 `npm run deploy` を実行してください。
-
-   ```html
-   <script src="https://your-worker.example/embed.js"></script>
-   ```
-
 色や大きさの変え方など、細かい説明は[貼り方](embedding.md)にあります。
 
 手順1の代わりに、次のボタンからも始められます。最初のデプロイは認証情報が無いので失敗します。先に[続きの手順](setup.md#cloudflare-のボタンから始める)を読んでください。
@@ -94,7 +88,7 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
 
 | 文書 | 内容 |
 |---|---|
-| [貼り方](embedding.md) | README、script タグ、iframe での貼り方と、変えられるところ |
+| [貼り方](embedding.md) | README と iframe での貼り方と、変えられるところ |
 | [セットアップの詳細](setup.md) | Cloudflare のボタンから始める手順、設定 |
 | [困ったとき](troubleshooting.md) | カードが出ないときに確かめること |
 | [認証情報の扱い](credentials.md) | 保存される場所、漏れたときの対応、6か月ごとの更新 |
