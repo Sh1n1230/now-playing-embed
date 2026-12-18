@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import type { ExecutionContext } from '@cloudflare/workers-types';
 
 import { ask, askSpotifyApp, browserCommand, renewalDate, runOAuthFlow, upsertVarsFile } from '../cli/setup.js';
-import { corsNotice } from '../corsOrigins.js';
 import { analyzeTimeZone } from '../timeZone.js';
 import { givenNothingPlaying, jsonOk, logged, respondTo } from './support.js';
 
@@ -43,7 +42,7 @@ describe('Worker entry point', () => {
     return (await import('../worker.js')).default;
   };
   const request = async (env: object = {}) =>
-    (await loadWorker()).fetch(new Request('https://card.example/api/now-playing'), env, {} as ExecutionContext);
+    (await loadWorker()).fetch(new Request('https://card.example/embed'), env, {} as ExecutionContext);
 
   it('logs missing settings and answers requests with 503', async () => {
     vi.stubEnv('SPOTIFY_REFRESH_TOKEN', '');
@@ -55,7 +54,7 @@ describe('Worker entry point', () => {
   it('logs missing settings once, not on every view (/badge.svg is not rate limited)', async () => {
     vi.stubEnv('SPOTIFY_REFRESH_TOKEN', '');
     const worker = await loadWorker();
-    for (const path of ['/badge.svg', '/badge.svg', '/open', '/api/now-playing']) {
+    for (const path of ['/badge.svg', '/badge.svg', '/open', '/embed']) {
       await worker.fetch(new Request(`https://card.example${path}`), {}, {} as ExecutionContext);
     }
     expect(vi.mocked(console.error).mock.calls).toHaveLength(1);
@@ -70,16 +69,6 @@ describe('Worker entry point', () => {
   it('uses the binding if there is one', async () => {
     const res = await request({ RATE_LIMITER: { limit: () => Promise.resolve({ success: false }) } });
     expect(res.status).toBe(429);
-  });
-
-  it('reports unreadable values of CORS_ORIGIN and what an empty one means', async () => {
-    vi.stubEnv('CORS_ORIGIN', 'a.example');
-    givenNothingPlaying();
-    await request();
-    expect(logged('warn')).toContain('a.example');
-    expect(logged('info')).toContain('embed.js on other sites cannot read the API');
-    expect(corsNotice(['*'])).toContain('any site can call the API');
-    expect(corsNotice(['https://a.example'])).toBeNull();
   });
 
   it('reports an unreadable TIME_ZONE and uses UTC instead', async () => {

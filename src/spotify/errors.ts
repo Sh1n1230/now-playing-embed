@@ -62,7 +62,7 @@ export class SpotifyRateLimitError extends Error {
 
 /**
  * Upper limit for Retry-After (24 days). Waits for an exceeded quota can be very long, so respect them instead of cutting them short.
- * The limit exists because embed.js passes this value to setTimeout (beyond about 24.8 days, it fires immediately instead of waiting).
+ * The limit exists because the script of /embed passes this value to setTimeout (beyond about 24.8 days, it fires immediately instead of waiting).
  * https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal
  */
 export const MAX_RETRY_AFTER_SECONDS = 24 * 86_400;

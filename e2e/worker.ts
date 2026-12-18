@@ -28,8 +28,7 @@ export interface RunningWorker {
   stop: () => Promise<void>;
 }
 
-/** @param corsOrigin CORS_ORIGIN, the sites that may read the API */
-export async function startWorker(corsOrigin: string): Promise<RunningWorker> {
+export async function startWorker(): Promise<RunningWorker> {
   const config = JSON.parse(await readFile(`${OUTPUT}worker.config.json`, 'utf8')) as BuiltWorker;
   const miniflare = new Miniflare(
     convertV4MiniflareOptions({
@@ -44,7 +43,6 @@ export async function startWorker(corsOrigin: string): Promise<RunningWorker> {
         SPOTIFY_CLIENT_ID: 'e2e-client-id',
         SPOTIFY_CLIENT_SECRET: 'e2e-client-secret',
         SPOTIFY_REFRESH_TOKEN: 'e2e-refresh-token',
-        CORS_ORIGIN: corsOrigin,
         TIME_ZONE: 'UTC',
       },
       ratelimits: { RATE_LIMITER: { namespace_id: '1', simple: { limit: 100, period: 60 } } },

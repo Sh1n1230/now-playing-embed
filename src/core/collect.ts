@@ -13,8 +13,13 @@ export function collectNowPlaying(): Promise<NowPlayingResponse> {
   return fetchOnce(CACHE_KEY, readRemembered, fetchAndRemember);
 }
 
+/** The value that cards were drawn with in the last 30 seconds, if any. Never calls Spotify. */
+export function cachedNowPlaying(): NowPlayingResponse | undefined {
+  return nowPlayingCache.get(CACHE_KEY);
+}
+
 function readRemembered(): NowPlayingResponse | undefined {
-  const cached = nowPlayingCache.get(CACHE_KEY);
+  const cached = cachedNowPlaying();
   if (cached) return cached;
   const failure = failureCache.get(CACHE_KEY);
   if (failure) throw failure;
@@ -54,10 +59,18 @@ async function fetchCurrentOrLast(): Promise<Omit<NowPlayingResponse, 'fetched_a
   const current = await fetchNowPlaying();
   if (current) {
     const { isPlaying, track, changedAt } = current;
-    return { is_playing: isPlaying, track, played_at: isPlaying ? null : changedAt.toISOString() };
+    return { is_playing: isPlaying, track, played_at: isPlaying ? null : toMinute(changedAt.toISOString()) };
   }
   const last = await lastPlayedOrNull();
-  return { is_playing: false, track: last?.track ?? null, played_at: last?.playedAt ?? null };
+  return { is_playing: false, track: last?.track ?? null, played_at: last?.playedAt ? toMinute(last.playedAt) : null };
+}
+
+/**
+ * Cuts a time down to the minute. The cards show only minutes, and seconds in the datetime attribute would only help
+ * someone guess the owner's daily routine (docs/display-rules.md, "Times").
+ */
+function toMinute(iso: string): string {
+  return new Date(Math.floor(Date.parse(iso) / 60_000) * 60_000).toISOString();
 }
 
 /** We already know that nothing is playing, so a missing history is not a failure. It becomes a card without a track. */
@@ -70,16 +83,20 @@ async function lastPlayedOrNull(): Promise<RecentlyPlayedData | null> {
   }
 }
 
-/** For routes that cannot return a JSON error (/badge.svg and /open). Logs the failure and returns null. */
+/** For /badge.svg and /open, which only need to know whether there is a track. Logs the failure and returns null. */
 export async function collectNowPlayingOrNull(): Promise<NowPlayingResponse | null> {
   try {
     return await collectNowPlaying();
   } catch (err) {
-    // Do not log the same advice on every view: src/worker.ts has already logged missing settings, and a remembered
-    // authentication failure (Spotify was not called) was logged the first time
-    if (!(err instanceof MissingConfigError || (err instanceof SpotifyAuthError && err.repeated))) {
-      console.error('[spotify] Could not fetch the playback state:', err instanceof Error ? err.message : err);
-    }
+    logCollectFailure(err);
     return null;
   }
+}
+
+/** Logs why collectNowPlaying() failed. The cards show only that the track could not be loaded. */
+export function logCollectFailure(err: unknown): void {
+  // Do not log the same advice on every view: src/worker.ts has already logged missing settings, and a remembered
+  // authentication failure (Spotify was not called) was logged the first time
+  if (err instanceof MissingConfigError || (err instanceof SpotifyAuthError && err.repeated)) return;
+  console.error('[spotify] Could not fetch the playback state:', err instanceof Error ? err.message : err);
 }
