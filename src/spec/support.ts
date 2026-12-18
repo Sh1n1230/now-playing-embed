@@ -98,7 +98,6 @@ beforeEach(() => {
   vi.stubEnv('SPOTIFY_CLIENT_ID', 'spec-client-id');
   vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret');
   vi.stubEnv('SPOTIFY_REFRESH_TOKEN', 'spec-refresh-token');
-  vi.stubEnv('CORS_ORIGIN', '');
   vi.stubEnv('TIME_ZONE', '');
 
   // State shared within the isolate. If it stayed, results would depend on the order of the tests

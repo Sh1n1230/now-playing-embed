@@ -3,7 +3,7 @@ declare module 'jsdom' {
   export class JSDOM {
     constructor(
       html: string,
-      options?: { contentType?: string; runScripts?: 'outside-only'; pretendToBeVisual?: boolean },
+      options?: { contentType?: string; url?: string; runScripts?: 'outside-only'; pretendToBeVisual?: boolean },
     );
     readonly window: Window & typeof globalThis;
   }
