@@ -12,7 +12,7 @@ now-playing-embed exists to publish the tracks that the person who deployed it (
 
 **Stored** are the following two things.
 
-- Track information stays in the memory of the Worker for up to 30 seconds, and artwork images for up to 10 minutes. They aren't saved to a database or a file, and they aren't written to logs.
+- Track information and artwork images are kept in the memory of the Worker, which reuses track information for up to 30 seconds and artwork for up to 10 minutes. After that, they're never used, and the next request to the Worker in the same place deletes them. When Cloudflare runs the Worker in several places, each place has its own memory, so while no request arrives there, they can remain until Cloudflare discards that memory. They aren't saved to a database or a file, and they aren't written to logs.
 - The Spotify credentials are stored in the secrets of the operator's Cloudflare account and in `.dev.vars` on the operator's machine.
 
 GitHub might temporarily store the cards added to a GitHub README as images.
@@ -40,4 +40,4 @@ GitHub might temporarily store the cards added to a GitHub README as images.
 
 When you stop using the card, delete all of these immediately. Spotify's terms require this.
 
-<!-- Translated from docs/ja/privacy.md (sha256: 27a01cc49ab9d3fb). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/privacy.md (sha256: a8faf9ce7cfc9430). Run `npm run docs:stamp` after updating. -->

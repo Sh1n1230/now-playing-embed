@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { createApp } from '../app.js';
 import { MARK_TTL_MS } from '../cache/fetchOnce.js';
+import { artCache, nowPlayingCache } from '../cache/index.js';
 import { REQUIRED_ENV } from '../config.js';
 import { BADGE_DEADLINE_MS } from '../routes/badge.js';
 import { collectNowPlaying } from '../core/collect.js';
@@ -498,6 +499,20 @@ describe('simultaneous requests', () => {
     vi.setSystemTime(Date.now() + MARK_TTL_MS);
     expect((await waiting).status).toBe(200);
     expect(callsTo('/currently-playing')).toHaveLength(2);
+  });
+});
+
+describe('expired data from Spotify', () => {
+  it('is deleted by the next request, even if that request does not read it', async () => {
+    givenPlaying(aSpotifyTrack());
+    await get('/badge.svg');
+    expect([nowPlayingCache.size, artCache.size]).toEqual([1, 1]);
+    vi.setSystemTime(Date.now() + 30_000);
+    await get('/health');
+    expect([nowPlayingCache.size, artCache.size]).toEqual([0, 1]);
+    vi.setSystemTime(Date.now() + 570_000);
+    await get('/health');
+    expect([nowPlayingCache.size, artCache.size]).toEqual([0, 0]);
   });
 });
 

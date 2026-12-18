@@ -1,5 +1,6 @@
 /** Routing and shared middleware. The entry point (src/worker.ts) passes in the bindings. */
 import { Hono, type Context } from 'hono';
+import { evictAllExpired } from './cache/index.js';
 import { handleError, sendError } from './http/respond.js';
 import type { RateLimiter } from './http/rateLimit.js';
 import {
@@ -16,6 +17,11 @@ import { openRoute, redirectToSpotify } from './routes/open.js';
 
 export function createApp(rateLimiter?: RateLimiter): Hono {
   const app = new Hono();
+
+  app.use((_c, next) => {
+    evictAllExpired();
+    return next();
+  });
 
   app.use(async (c, next) => {
     await next();
