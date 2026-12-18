@@ -53,7 +53,7 @@ The code is formatted with [Prettier](https://prettier.io/). If `format:check` f
 
 ### Tests in a browser
 
-`npm run test:e2e` runs the built Worker on your machine and opens the card in Chromium (`e2e/`). Spotify's responses are replaced with a fictional track, and `.dev.vars` isn't read. The first time, install Chromium with `npx playwright install --only-shell chromium`.
+`npm run test:e2e` runs the built Worker on your machine and opens the card in Chromium (`e2e/`). Spotify's responses are replaced with a fictional track, and `.dev.vars` isn't read. The first time, install Chromium with `npx playwright install --only-shell chromium`. CI also runs the test that measures the logo in Firefox and WebKit.
 
 Write tests for detailed behavior in `src/spec/`. Add to `e2e/` only what needs a real browser to check, such as CSP and iframes.
 
@@ -152,4 +152,4 @@ Once a week, Dependabot proposes minor and patch updates from npm and updates of
 
 Major updates from npm aren't proposed, because breaking changes have to be checked one by one. Once a quarter (January, April, July, and October), list them with `npm outdated` and update them by hand. Review `compatibilityDate` in `cloudflare.config.ts` and the Node.js version in `.nvmrc` at the same time.
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: efb91ee26b195a31). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: 9d39adc10421cefb). Run `npm run docs:stamp` after updating. -->

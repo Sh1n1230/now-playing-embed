@@ -19,5 +19,9 @@ export const TITLE_SIZE = 17;
 export const TITLE_LINE_HEIGHT = 21;
 export const ARTIST_SIZE = 12;
 
-/** Width of the Spotify logo. The guidelines require at least 70px. */
+/**
+ * The Spotify logo is never shown smaller than this. The guidelines require 70px, and the official file has an empty margin of
+ * about 1.5% on both sides, so this keeps the part that is drawn at 70px too.
+ */
+export const LOGO_MIN_WIDTH = 73;
 export const LOGO_WIDTH = 80;

@@ -60,6 +60,64 @@ test('track information is not served without the card', async ({ page, card }) 
   }
 });
 
+test(
+  'the logo on the SVG card is never drawn narrower than 70px, however small the page shows it',
+  { tag: '@every-browser' },
+  async ({ page, card, site }) => {
+    // Draw only the logo, in a color that nothing else has, and measure it on the screen
+    const svg = await (await page.request.get(`${card}/badge.svg?theme=light`)).text();
+    const onlyLogo = svg.replace(
+      /<\/svg>\s*$/,
+      '<style>rect, text, image { visibility: hidden; } .now-playing-logo { fill: #f0f; }</style></svg>',
+    );
+    site.serve(`<img id="card" src="data:image/svg+xml;base64,${Buffer.from(onlyLogo).toString('base64')}">`);
+    await page.goto(site.origin);
+
+    const logoWidth = async (style: string): Promise<number> => {
+      await page.locator('#card').evaluate((image, value) => image.setAttribute('style', value), style);
+      const screenshot = (await page.locator('#card').screenshot()).toString('base64');
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('No canvas');
+        context.drawImage(image, 0, 0);
+        const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+        let [left, right] = [Infinity, -1];
+        for (let i = 0; i < pixels.length; i += 4) {
+          // Magenta on white. Green falls as the logo covers more of the pixel
+          if ((pixels[i + 1] ?? 255) > 200) continue;
+          const x = (i / 4) % image.width;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+        return right < 0 ? 0 : right - left + 1;
+      }, screenshot);
+    };
+
+    // Every 10px, and on both sides of each width at which the layout changes, where the logo is at its smallest
+    const limits = [...svg.matchAll(/max-width: (\d+)px/g)].map((match) => Number(match[1]));
+    expect(limits).toHaveLength(3);
+    const widths = [
+      ...Array.from({ length: 46 }, (_, i) => 20 + i * 10),
+      ...limits.flatMap((limit) => [limit, limit + 1]),
+    ];
+    const drawn = [];
+    for (const width of widths) drawn.push({ width, logo: await logoWidth(`width: ${width}px`) });
+    expect(drawn.filter(({ logo }) => logo > 0 && logo < 70)).toEqual([]);
+    // It disappears only on images that are really small
+    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => width < 220)).toBe(true);
+    expect(drawn.some(({ logo }) => logo === 0)).toBe(true);
+
+    // A low box shrinks the card as well
+    for (const height of [120, 90, 70]) {
+      expect(await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`)).toBeGreaterThanOrEqual(70);
+    }
+  },
+);
+
 test('the SVG card is drawn as an image, with the artwork embedded', async ({ page, card, site, browserErrors }) => {
   site.serve(`<img src="${card}/badge.svg" alt="Now playing">`);
   const badge = page.waitForResponse(`${card}/badge.svg`);
