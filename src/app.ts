@@ -1,6 +1,7 @@
 /** Routing and shared middleware. The entry point (src/worker.ts) passes in the bindings. */
 import { Hono, type Context } from 'hono';
 import { evictAllExpired } from './cache/index.js';
+import { cachedNowPlaying } from './core/collect.js';
 import { handleError, sendError } from './http/respond.js';
 import type { RateLimiter } from './http/rateLimit.js';
 import {
@@ -65,7 +66,8 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
 
 function rateLimited(c: Context, retryAfterSeconds: number): Response {
   c.header('Retry-After', String(retryAfterSeconds));
-  if (c.req.path === '/open') return redirectToSpotify(c);
+  // The link on the card must lead to its track. The cache can tell which one without a call to Spotify
+  if (c.req.path === '/open') return redirectToSpotify(c, cachedNowPlaying()?.track?.spotify_url);
   // The iframe shows the body, so show a card that says why instead of an error in JSON
   if (c.req.path === '/embed') return sendEmbedPage(c, null, 429);
   return sendError(c, 429, 'rate_limited', 'Too many requests, please try again later.');

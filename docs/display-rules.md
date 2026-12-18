@@ -52,6 +52,11 @@ These are estimates from the settings in the code. They don't include the time t
 
 A card in a hidden tab isn't updated until the tab is visible again. When Cloudflare runs the Worker in several places, each place reuses its own response, so the card and the redirect of `/open` can differ for a short time.
 
+The link in a README can't change with the track, so `/open` redirects to the track at the time of the click. In these cases, it opens a different page from the track on the card.
+
+- If the track changes between the display of the card and the click, the page of the new track opens. This is more likely while an old image that GitHub has stored is shown
+- If the track can't be loaded from Spotify, or if the rate limit of this Worker (per IP address) is exceeded and there's no response to reuse, the Spotify home page opens. Then the card from the same place doesn't show a track either. They differ only while an old image that GitHub has stored is shown
+
 ## Language
 
 The fixed text on the card is in English and marked with `lang="en"`. Spotify's responses don't tell the language of track and artist names, so they have `lang=""`, which means unknown. The description for screen readers (`aria-label`) contains both and can't have a single language, so it's unknown too.
@@ -62,4 +67,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: cea45c4e7772a38d). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 3764480299cf893a). Run `npm run docs:stamp` after updating. -->
