@@ -15,8 +15,7 @@ body:
       label: どこで起きますか / Where does it happen?
       options:
         - README のカード / README card (/badge.svg)
-        - サイトに貼ったカード / Card on a site (embed.js)
-        - iframe (/embed)
+        - サイトに貼ったカード / Card on a site (iframe, /embed)
         - セットアップ・デプロイ / Setup or deployment
         - そのほか / Other
     validations:

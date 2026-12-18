@@ -33,7 +33,6 @@
 
 | 名前 | 値 | 既定 |
 |---|---|---|
-| `CORS_ORIGIN` | [script タグ](embedding.md#サイトscript-タグ)で貼るサイトのオリジン。複数あるときはカンマで区切る（例: `https://a.example,https://b.example`） | 空（どのサイトからも読めない） |
 | `TIME_ZONE` | 画像のカードに出す時刻のタイムゾーン（例: `Asia/Tokyo`） | `UTC` |
 
 `TIME_ZONE` は、デプロイするときの環境変数でも指定できます（例: `TIME_ZONE=Asia/Tokyo npm run deploy`）。環境変数があれば、ファイルの値より優先します。次に環境変数なしでデプロイすると、ファイルの値に戻ります。
