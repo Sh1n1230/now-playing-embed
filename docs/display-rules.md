@@ -55,7 +55,7 @@ A card in a hidden tab isn't updated until the tab is visible again. When Cloudf
 The link in a README can't change with the track, so `/open` redirects to the track at the time of the click. In these cases, it opens a different page from the track on the card.
 
 - If the track changes between the display of the card and the click, the page of the new track opens. This is more likely while an old image that GitHub has stored is shown
-- If the track can't be loaded from Spotify, or if the rate limit is exceeded and there's no response to reuse, the Spotify home page opens
+- If the track can't be loaded from Spotify, or if the rate limit of this Worker (per IP address) is exceeded and there's no response to reuse, the Spotify home page opens. Then the card from the same place doesn't show a track either. They differ only while an old image that GitHub has stored is shown
 
 ## Language
 
@@ -67,4 +67,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: bb5c1468d5f726b6). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 3764480299cf893a). Run `npm run docs:stamp` after updating. -->
