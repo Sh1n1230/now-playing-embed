@@ -43,7 +43,7 @@ You can add `async` or `defer` to the tag. `type="module"` isn't supported.
 | `data-theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
 | `data-max-width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the parent) | `460` |
 | `data-transparent` | `true` for a transparent background | None |
-| `data-refresh` | Seconds between updates. 10 to 3600 | `30` |
+| `data-refresh` | Seconds between updates. 30 to 3600. Values below 30 count as 30, because the Worker reuses each result for 30 seconds | `30` |
 
 ## Site (iframe)
 
@@ -53,4 +53,4 @@ You can add `async` or `defer` to the tag. `type="module"` isn't supported.
 
 You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
 
-<!-- Translated from docs/ja/embedding.md (sha256: 2b23368130c2f9a9). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 0600c653e50abbe0). Run `npm run docs:stamp` after updating. -->

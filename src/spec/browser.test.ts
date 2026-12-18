@@ -294,7 +294,8 @@ describe('placement and appearance', () => {
   });
 
   it.each([
-    ['1', 10],
+    ['1', 30],
+    ['29', 30],
     ['60', 60],
     ['10abc', 30],
   ])('treats data-refresh="%s" as every %d seconds', async (value, seconds) => {
