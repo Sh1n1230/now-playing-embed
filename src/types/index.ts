@@ -16,6 +16,8 @@ export interface SpotifyTrack {
   artists: { name: string }[];
   album: { images: SpotifyImage[] };
   external_urls?: { spotify?: string };
+  /** True if the track has explicit lyrics. False also when it is unknown */
+  explicit?: boolean;
 }
 
 export interface SpotifyPlaybackState {
@@ -35,6 +37,8 @@ export interface TrackSummary {
   /** URL of the artwork, in the size that suits the cards (usually 300px). Empty string if there is none */
   album_art_url: string;
   spotify_url: string;
+  /** Spotify marks the track as explicit. The cards then show a badge, which Spotify's guidelines require (docs/display-rules.md) */
+  explicit: boolean;
 }
 
 /** The playback state that the cards show. It never leaves the Worker as data (#98). */

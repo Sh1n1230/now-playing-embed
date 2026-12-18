@@ -67,6 +67,7 @@ export function aTrack(overrides: Partial<TrackSummary> = {}): TrackSummary {
     artist: 'Neon District',
     album_art_url: ART_300,
     spotify_url: 'https://open.spotify.com/track/track-1',
+    explicit: false,
     ...overrides,
   };
 }

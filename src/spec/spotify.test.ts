@@ -34,6 +34,14 @@ describe('track conversion', () => {
     expect(track.artist).toBe('A, B');
   });
 
+  it('keeps the explicit flag of Spotify as it is, and treats a missing one as not explicit', () => {
+    const convert = (overrides: Parameters<typeof aSpotifyTrack>[0]) =>
+      toTrackSummary({ ...aSpotifyTrack(overrides), id: 'x' }).explicit;
+    expect(convert({ explicit: true })).toBe(true);
+    expect(convert({ explicit: false })).toBe(false);
+    expect(convert({})).toBe(false);
+  });
+
   it('picks the smallest artwork that is sharp on 2x screens, else the first, or an empty string without images', () => {
     const image = (width: number | null) => ({ url: String(width), width, height: width });
     expect(pickAlbumArt([image(640), image(300), image(64)])).toBe('300');

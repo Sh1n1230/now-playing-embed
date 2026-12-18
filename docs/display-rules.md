@@ -38,6 +38,14 @@ The title is never underlined. The border changes color while the pointer is ove
 
 While a track is playing, three bars next to "NOW PLAYING" move. The text alone conveys the meaning, but the bars stay because they let viewers tell at a glance whether the track is playing or was the last one played. For viewers whose OS is set to reduce motion, the bars are shown without moving.
 
+## Explicit tracks
+
+Tracks that Spotify marks as explicit get a badge right after the title: "19" in a red circle. The Design & Branding Guidelines require a badge next to the title of explicit tracks when they're shown to users in South Korea, and they show this mark (the age mark of South Korea) as the sample. Its shape and colors follow the samples of the guidelines for a white background and for a dark one. Anyone can see a card, and it can't be shown differently by the viewer's country, so the badge appears whatever the country.
+
+Which tracks get it follows `explicit` in Spotify's response. The card never hides it or adds it by its own judgment. Without the value, there's no badge.
+
+When the title wraps, the badge follows its last line. In every layout, the badge has the same size as next to the title of the normal layout. Screen readers hear "explicit" at the end of the description of the track.
+
 ## Times
 
 The time on the README card is in the time zone set by `TIME_ZONE` in `cloudflare.config.ts`, which is UTC by default. This is because an image can't know the viewer's local time.
@@ -86,4 +94,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 0ff93524031970f3). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 0d63baecf3bae81c). Run `npm run docs:stamp` after updating. -->
