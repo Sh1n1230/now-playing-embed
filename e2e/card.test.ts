@@ -111,9 +111,14 @@ test(
     expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => width < 220)).toBe(true);
     expect(drawn.some(({ logo }) => logo === 0)).toBe(true);
 
-    // A low box shrinks the card as well
-    for (const height of [120, 90, 70]) {
-      expect(await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`)).toBeGreaterThanOrEqual(70);
+    // A low box shrinks the card as well. One height for each layout with a logo, in proportion to the card
+    const cardHeight = Number(/height="(\d+)"/.exec(svg)?.[1]);
+    for (const ratio of [0.86, 0.64, 0.5]) {
+      const height = Math.round(cardHeight * ratio);
+      expect(
+        await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`),
+        `${height}px`,
+      ).toBeGreaterThanOrEqual(70);
     }
   },
 );

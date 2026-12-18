@@ -8,6 +8,8 @@ export const STRINGS = {
   unavailable: 'Could not load the track',
   speechPlaying: 'Now playing',
   speechLastPlayed: 'Last played',
+  /** In the band at the bottom of a card with a track. One of the texts that Spotify's guidelines allow for a link to Spotify */
+  listenOnSpotify: 'LISTEN ON SPOTIFY',
   /** Added for screen readers where the card is a link */
   openInSpotify: ' (opens in Spotify)',
   noArt: 'no art',

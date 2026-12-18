@@ -14,6 +14,7 @@ import {
   TITLE_SIZE,
 } from './layout.js';
 import type { EmbedOptions } from './embedOptions.js';
+import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, LINK_LETTER_SPACING } from './linkBack.js';
 import { FONT_STACK, THEMES, type Theme } from './theme.js';
 
 /** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
@@ -59,13 +60,14 @@ export function cardStyles({
 .root { ${base} }
 ${light}
 .card {
-  display: flex; gap: ${ART_GAP}px; align-items: flex-start;
+  display: flex; flex-direction: column;
   max-width: ${full ? '100%' : `min(${maxWidth}px, 100%)`}; width: ${full ? '100%' : 'fit-content'};
   padding: ${PADDING}px; border: 1px solid var(--np-border); border-radius: ${CORNER_RADIUS}px;
   background: var(--np-bg); color: var(--np-fg); text-decoration: none;
   font-family: ${FONT_STACK};
   transition: border-color .18s ease;
 }
+.main { display: flex; gap: ${ART_GAP}px; align-items: flex-start; }
 a.card:hover { border-color: var(--np-accent); }
 a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px; }
 .art, .art-ph { align-self: center; width: ${ART_SIZE}px; flex: 0 1 auto; min-width: ${ART_MIN_SIZE}px; aspect-ratio: 1; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
@@ -81,5 +83,7 @@ ${bars}
 .idle { color: var(--np-muted); }
 .artist { font-size: ${ARTIST_SIZE}px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }
 .logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; }
+.listen { display: flex; justify-content: flex-end; align-items: center; gap: 6px; height: ${LINK_BAND_HEIGHT}px; margin: ${PADDING}px 0 -${PADDING}px; border-top: 1px solid var(--np-border); font-size: ${LINK_FONT_SIZE}px; font-weight: 700; letter-spacing: ${LINK_LETTER_SPACING}px; color: var(--np-muted); white-space: nowrap; }
+.listen svg { width: 7px; height: 7px; fill: none; stroke: currentColor; stroke-width: 0.23; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;
 }

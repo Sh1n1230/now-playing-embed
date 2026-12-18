@@ -12,6 +12,8 @@
 
 `/open` は、カードに出ている曲の Spotify のページへ転送します。画像を表示した後に曲が変わると、転送先は新しい曲になります。
 
+画像は、必ず `/open` へのリンクを付けて貼ってください。Spotify の曲の情報には、Spotify へ戻るリンクを付ける決まりがあるためです（Design & Branding Guidelines）。画像だけを貼ると、リンクのないカードになります。
+
 色は見る人の OS のダーク・ライトの設定に合わせます。固定するときは `badge.svg?theme=dark` か `badge.svg?theme=light` にしてください。
 
 GitHub のテーマを OS と違う設定にしている人には、周りと逆の色のカードが出ます。GitHub のテーマに合わせるときは、代わりに次の HTML を貼ってください。
@@ -30,7 +32,7 @@ GitHub のテーマを OS と違う設定にしている人には、周りと逆
 ## サイト（iframe）
 
 ```html
-<iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+<iframe src="https://your-worker.example/embed" width="468" height="240" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
 クエリで次のことを変えられます（例: `https://your-worker.example/embed?theme=dark&max_width=400`）。

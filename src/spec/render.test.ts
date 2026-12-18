@@ -33,6 +33,10 @@ function render(input: Partial<CardInput> = {}) {
   return { svg, root, layer };
 }
 
+/** Text of the track in a layer, without the band with the link to Spotify at the bottom */
+const trackTexts = (layer: Element) =>
+  [...layer.querySelectorAll('text')].filter((text) => !text.closest('.now-playing-link'));
+
 describe('SVG card', () => {
   it('draws the title and artist, and includes them for screen readers', () => {
     const { root } = render();
@@ -44,7 +48,7 @@ describe('SVG card', () => {
     const { root, layer } = render();
     expect(root.getAttribute('lang')).toBe('');
     const english = [...layer('full').querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
-    expect(english).toEqual(['NOW PLAYING']);
+    expect(english).toEqual(['NOW PLAYING', 'LISTEN ON SPOTIFY']);
     expect(renderUnavailableCard('dark')).toMatch(/^<svg [^>]*lang="en"/);
   });
 
@@ -58,7 +62,7 @@ describe('SVG card', () => {
   it('wraps a long title to 2 lines, truncates it, and puts the artist below', () => {
     const y = (name: string) => {
       const { layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
-      const texts = [...layer('full').querySelectorAll('text')];
+      const texts = trackTexts(layer('full'));
       return {
         lines: texts.filter((text) => text.getAttribute('font-size') === '17').length,
         artist: Number(texts.at(-1)?.getAttribute('y')),
@@ -91,7 +95,7 @@ describe('SVG card', () => {
   it('draws the logo at 70px or more, with clear space above of at least half the icon height, even for 2-line titles', () => {
     expect(LOGO_WIDTH).toBeGreaterThanOrEqual(70);
     const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
-    const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
+    const artistY = Number(trackTexts(layer('full')).at(-1)?.getAttribute('y'));
     const descent = ARTIST_SIZE * 0.3;
     expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(
       LOGO_HEIGHT / 2,
@@ -119,7 +123,7 @@ describe('SVG card', () => {
     const layout = (name: string) => {
       const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
       const logoY = Number(root.querySelector('svg')?.getAttribute('y'));
-      const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
+      const artistY = Number(trackTexts(layer('full')).at(-1)?.getAttribute('y'));
       return { gap: logoY - artistY, bottom: Number(root.getAttribute('height')) - (logoY + LOGO_HEIGHT) };
     };
     const short = layout(SHORT_TITLE);
@@ -140,7 +144,7 @@ describe('SVG card', () => {
         const [x = 0, y = 0, width = 0, height = 0] = ['x', 'y', 'width', 'height'].map((key) =>
           Number(logo?.getAttribute(key)),
         );
-        const texts = [...layer(size).querySelectorAll('text')];
+        const texts = trackTexts(layer(size));
         const lowest = Math.max(
           ...texts.map((text) => Number(text.getAttribute('y')) + Number(text.getAttribute('font-size')) * 0.3),
         );
@@ -156,6 +160,53 @@ describe('SVG card', () => {
         }
       }
     }
+  });
+
+  describe('band with the link to Spotify', () => {
+    const bandOf = (layer: Element) => layer.querySelector('.now-playing-link');
+
+    it('says "LISTEN ON SPOTIFY" at the bottom of every layout with a track, below the clear space of the logo', () => {
+      for (const name of [SHORT_TITLE, LONG_TITLE]) {
+        const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+        const width = Number(root.getAttribute('width'));
+        for (const size of ['full', 'narrow', 'small']) {
+          const band = bandOf(layer(size));
+          expect(band?.querySelector('text')?.textContent, size).toBe('LISTEN ON SPOTIFY');
+          const logo = layer(size).querySelector('svg');
+          const logoBottom = Number(logo?.getAttribute('y')) + Number(logo?.getAttribute('height'));
+          const dividerY = Number(band?.querySelector('rect')?.getAttribute('y'));
+          expect(dividerY - logoBottom, size).toBeGreaterThanOrEqual(Number(logo?.getAttribute('height')) / 2 - 0.01);
+          // Right aligned (text-anchor="end"): it starts its width before x
+          const text = band?.querySelector('text');
+          const fontSize = Number(text?.getAttribute('font-size'));
+          const start =
+            Number(text?.getAttribute('x')) -
+            visualWidth('LISTEN ON SPOTIFY') * fontSize -
+            17 * Number(text?.getAttribute('letter-spacing'));
+          expect(start, size).toBeGreaterThanOrEqual(PADDING);
+          const arrow = band?.querySelector('path')?.getAttribute('transform') ?? '';
+          const [, arrowX = '0'] = /translate\(([\d.]+)/.exec(arrow) ?? [];
+          expect(Number(arrowX), size).toBeLessThanOrEqual(width - PADDING);
+        }
+        expect(bandOf(layer('tiny'))).toBeNull();
+      }
+    });
+
+    it('has no band without a track, because there is nothing from Spotify to link back', () => {
+      const { root } = render({ nowPlaying: aNowPlaying({ is_playing: false, track: null }) });
+      expect(bandOf(root)).toBeNull();
+      expect(renderUnavailableCard('dark')).not.toContain('LISTEN ON SPOTIFY');
+    });
+
+    it('draws the band in the color of the artist, and switches the arrow too with auto when the viewer uses light', () => {
+      const band = bandOf(render({ theme: 'light' }).layer('full'));
+      expect(band?.querySelector('text')?.getAttribute('fill')).toBe(THEMES.light.muted);
+      expect(band?.querySelector('path')?.getAttribute('stroke')).toBe(THEMES.light.muted);
+      expect(band?.querySelector('rect')?.getAttribute('fill')).toBe(THEMES.light.border);
+      expect(render({ theme: 'auto' }).svg).toContain(
+        `.now-playing-auto .now-playing-arrow { stroke: ${THEMES.light.muted}; }`,
+      );
+    });
   });
 
   it('shows no track information in the layout that is too small for the logo', () => {
