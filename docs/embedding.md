@@ -40,10 +40,10 @@ You can change the following with the query (for example, `https://your-worker.e
 | `theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
 | `max_width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the iframe) | `460` |
 | `transparent` | `true` for a transparent background | None |
-| `refresh` | Seconds between updates. 30 to 3600. It can't be shorter, because the Worker reuses each result for 30 seconds | `30` |
+| `refresh` | Seconds between updates. 30 to 3600. Values below 30 count as 30, because the Worker reuses each result for 30 seconds | `30` |
 
 The Worker draws the card, and a script inside the iframe updates it. Where JavaScript doesn't run, the card stays as it was when the page opened.
 
 The script tag (`embed.js`) of earlier versions has been removed, so that track information is never passed on as data without the logo and a link to the track ([Changelog](../CHANGELOG.md)).
 
-<!-- Translated from docs/ja/embedding.md (sha256: c2e5be6721fcd9fd). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 295062ce9b6aa834). Run `npm run docs:stamp` after updating. -->
