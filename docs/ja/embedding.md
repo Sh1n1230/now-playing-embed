@@ -27,28 +27,21 @@ GitHub のテーマを OS と違う設定にしている人には、周りと逆
 
 最後に聴いた時刻は UTC で出ます。変えるときは、`cloudflare.config.ts` の `TIME_ZONE` に `Asia/Tokyo` のようなタイムゾーンの名前を書いてデプロイしてください。ファイルを変えずに指定する方法は、[設定](setup.md#設定)にあります。
 
-## サイト（script タグ）
-
-```html
-<script src="https://your-worker.example/embed.js"></script>
-```
-
-先に `cloudflare.config.ts` の `CORS_ORIGIN` に、貼るサイトのオリジン（例: `https://yoursite.example`）を書いてデプロイしてください。書かないと「Could not load the track」と表示されます。
-
-`async` や `defer` を付けても動きます。`type="module"` では動きません。
-
-| 属性 | 値 | 既定 |
-|---|---|---|
-| `data-target` | カードを入れる要素の CSS セレクタ | スクリプトの直後 |
-| `data-theme` | `auto`（閲覧者の OS の設定に合わせる）/ `dark` / `light` | `auto` |
-| `data-max-width` | カードの最大幅。240〜1920（px）/ `full`（親の幅まで広げる） | `460` |
-| `data-transparent` | `true` で背景を透過 | なし |
-| `data-refresh` | 更新の間隔（秒）。30〜3600。30未満は30として扱います。Worker が結果を30秒使い回すためです | `30` |
-
 ## サイト（iframe）
 
 ```html
 <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
-`theme`、`max_width`、`transparent`、`refresh` を指定できます（値は上の表と同じ）。`CORS_ORIGIN` の設定は要りません。JavaScript が動かないときは、README と同じ画像のカードを出します。この画像は自動では更新されません。
+クエリで次のことを変えられます（例: `https://your-worker.example/embed?theme=dark&max_width=400`）。
+
+| クエリ | 値 | 既定 |
+|---|---|---|
+| `theme` | `auto`（閲覧者の OS の設定に合わせる）/ `dark` / `light` | `auto` |
+| `max_width` | カードの最大幅。240〜1920（px）/ `full`（iframe の幅まで広げる） | `460` |
+| `transparent` | `true` で背景を透過 | なし |
+| `refresh` | 更新の間隔（秒）。30〜3600。30未満は30として扱います。Worker が結果を30秒使い回すためです | `30` |
+
+カードは Worker が描き、iframe の中のスクリプトが更新します。JavaScript が動かないときは、開いたときのカードのまま更新されません。
+
+以前の版にあった script タグの貼り方（`embed.js`）は、なくしました。曲の情報を、ロゴと曲へのリンクのないデータとして渡さないためです（[変更履歴](CHANGELOG.md)）。

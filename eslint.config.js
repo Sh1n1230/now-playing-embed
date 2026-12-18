@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['.cloudflare/', '.wrangler/', 'coverage/', 'playwright-report/', 'test-results/', 'public/embed.js'],
+    ignores: [
+      '.cloudflare/',
+      '.wrangler/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      'public/embed-refresh.js',
+    ],
   },
   {
     files: [

@@ -6,7 +6,6 @@
 import type { ExecutionContext, RateLimit } from '@cloudflare/workers-types';
 import { createApp } from './app.js';
 import { MissingConfigError, missingEnv } from './config.js';
-import { analyzeCorsOrigins, corsNotice } from './corsOrigins.js';
 import { bindingRateLimiter } from './http/rateLimit.js';
 import { analyzeTimeZone } from './timeZone.js';
 
@@ -36,9 +35,4 @@ function reportConfig(env: Env): void {
   }
   const { problem: timeZoneProblem } = analyzeTimeZone(process.env['TIME_ZONE']);
   if (timeZoneProblem) console.warn('[config]', timeZoneProblem);
-  const { origins, problems } = analyzeCorsOrigins(process.env['CORS_ORIGIN']);
-  for (const problem of problems) console.warn('[cors]', problem);
-  // Isolates are recreated often, so this repeats even for intended settings. Not a warning
-  const notice = corsNotice(origins);
-  if (notice) console.info('[cors]', notice);
 }

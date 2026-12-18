@@ -14,17 +14,17 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - When Spotify refuses a call with 403, the log now first tells you to check that the app owner has Premium and to check User Management in the Dashboard
 - If the credentials aren't registered, the log no longer repeats the same error every time the card is shown
 - Track and artist names are no longer marked as English for screen readers. Only the fixed text is
-- When an `embed.js` card loads the artwork, it no longer tells Spotify's CDN which site the card is on
-- If `embed.js` is loaded with `type="module"`, it now shows a warning in the console instead of silently doing nothing
 - When Spotify is slow, the README card is now returned after about 8 seconds at most. If that isn't enough time, it shows the track without artwork, or "Could not load the track"
 - The corner radius of the artwork is now 4px instead of 8px, to follow Spotify's guidelines
-- The artwork is now chosen from the images that Spotify returns, instead of by changing the URL. `album_art_url` in `/api/now-playing` is now the 300px image instead of the 640px one
+- The artwork is now chosen from the images that Spotify returns, instead of by changing the URL
 - On macOS and Windows, English titles with many wide letters, such as W and m, or digits could come too close to the right edge of the README card or run past it
 - The README card now shows a long artist name on up to two lines when the title takes one. On sites, when long text makes the card taller, the artwork is now in the vertical middle instead of at the top
 - The time zone of the time on the image card can now also be set without changing `cloudflare.config.ts`, with the environment variable `TIME_ZONE` when you deploy or the GitHub Actions variable of the same name. The default is still UTC
 - The iframe example is now 200 high instead of 180. When both the title and the artist name were long, the bottom of the card was cut off and the frame scrolled. If you already added the iframe, change its `height` to 200
 - On narrow cards for sites (less than about 280px), the artwork now shrinks so that the text no longer breaks into many short lines
-- **Breaking**: The minimum of `data-refresh` and of `refresh` on `/embed` is now 30 seconds instead of 10. The Worker reuses each result for 30 seconds, so shorter intervals mostly brought the same one. Values below 30 count as 30, so you don't have to change your tags
+- **Breaking**: The minimum of `refresh` on `/embed` is now 30 seconds instead of 10. The Worker reuses each result for 30 seconds, so shorter intervals mostly brought the same one. Values below 30 count as 30, so you don't have to change your tags
+- The time when a track was last played is now cut down to the minute before it's used. The card looks the same
+- **Breaking**: Removed the script tag (`embed.js`), the JSON at `/api/now-playing`, and the `CORS_ORIGIN` setting, so that track information is only shown as a card with the Spotify logo and a link to the track (Spotify's Developer Policy). Add the card to sites with the iframe (`/embed`) instead. The attributes of `embed.js` are available as query parameters of the same names (`max_width` for `data-max-width`). There is nothing like `data-target`. The Worker now draws the card of `/embed`, and calls Spotify when the card is opened. The iframe doesn't grow to fit the card, so choose its `height` yourself. The track opens in a new tab. If you have built or deployed from your own computer, delete the `public/embed.js` that is left there
 
 ## [0.1.0] - 2026-12-14
 
@@ -37,4 +37,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 35a1e7696199296d). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 4217e7682bb496a4). Run `npm run docs:stamp` after updating. -->

@@ -37,7 +37,7 @@ export interface TrackSummary {
   spotify_url: string;
 }
 
-/** Response of /api/now-playing. */
+/** The playback state that the cards show. It never leaves the Worker as data (#98). */
 export interface NowPlayingResponse {
   is_playing: boolean;
   /** The playing track, or the last played one. Null if neither is known */

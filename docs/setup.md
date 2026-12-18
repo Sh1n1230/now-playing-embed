@@ -33,7 +33,6 @@ Write them in `env` in `cloudflare.config.ts`, and deploy with `npm run deploy` 
 
 | Name | Value | Default |
 |---|---|---|
-| `CORS_ORIGIN` | Origin of the site where you add the card with a [script tag](embedding.md#site-script-tag). Separate several origins with commas (for example, `https://a.example,https://b.example`) | Empty (no site can read it) |
 | `TIME_ZONE` | Time zone of the time on the image card (for example, `Asia/Tokyo`) | `UTC` |
 
 You can also set `TIME_ZONE` as an environment variable when you deploy (for example, `TIME_ZONE=Asia/Tokyo npm run deploy`). The environment variable takes precedence over the value in the file. If you deploy without it the next time, the value in the file applies again.
@@ -42,4 +41,4 @@ You can also set `TIME_ZONE` as an environment variable when you deploy (for exa
 
 The README of your fork or copy still shows the author's card at the top. Replace it with [your own card](embedding.md#github-readme), or remove it.
 
-<!-- Translated from docs/ja/setup.md (sha256: 9e02aafc4207c152). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/setup.md (sha256: e0028ef2948f484f). Run `npm run docs:stamp` after updating. -->

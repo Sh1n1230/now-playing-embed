@@ -9,6 +9,7 @@ This document explains what the card shows, how it shows it, and why. Before you
 - It's only for Spotify. Features that combine it with tracks or lyrics from other music services aren't accepted.
 - It doesn't use AI. Spotify's terms forbid passing track information to AI.
 - It doesn't show podcasts. While one is playing, the card shows the last played track with its time.
+- Track information is only shown as a card with the Spotify logo and a link to the track, never as data such as JSON. Spotify's Developer Policy forbids offering track information or artwork as a service of its own (II.4) and making data transferable to other services (III.9).
 
 ## Colors and size
 
@@ -30,7 +31,9 @@ While a track is playing, three bars next to "NOW PLAYING" move. The text alone 
 
 The time on the README card is in the time zone set by `TIME_ZONE` in `cloudflare.config.ts`, which is UTC by default. This is because an image can't know the viewer's local time.
 
-The time on cards added to a site is in the time zone of the viewer's device. The image that appears where JavaScript doesn't run is the same as the README card, so it uses `TIME_ZONE`.
+The time on cards added to a site is in the time zone of the viewer's device. The Worker draws the card with the time in `TIME_ZONE`, and a script inside the iframe rewrites it in the viewer's time zone. Where JavaScript doesn't run, it stays in `TIME_ZONE`.
+
+The time when a track was last played is cut down to the minute before it's used. The card only shows minutes, and a more exact time would only help someone guess the owner's daily routine. The `datetime` attribute in the HTML also has the time only to the minute.
 
 Both cards add a name such as "UTC" or "GMT+9" to tell which time zone they use. These are the names that browsers and Cloudflare have for English. In English, abbreviations such as "JST" exist only for some regions. The cards use the available names as they are, so that nobody has to maintain a table of regions by hand.
 
@@ -43,7 +46,7 @@ The Worker reuses Spotify's response for up to 30 seconds. Calling Spotify for e
 | Where the card is | When it changes |
 |---|---|
 | GitHub README | When the page is reloaded. The card can show the track from up to about 30 seconds ago |
-| Card on a site | Within about 1 minute while the page stays open (30 seconds of reuse and 30 seconds between updates). A longer `data-refresh` adds to the delay |
+| Card on a site | Within about 1 minute while the page stays open (30 seconds of reuse and 30 seconds between updates). A longer `refresh` adds to the delay |
 
 These are estimates from the settings in the code. They don't include the time that Spotify takes to report a change, or the time for the requests. If GitHub has stored the image, the card in a README is even later. The card is sent with headers that ask not to store it, but there's no guarantee that it isn't stored.
 
@@ -59,4 +62,4 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 9dadb17db5201385). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: cea45c4e7772a38d). Run `npm run docs:stamp` after updating. -->
