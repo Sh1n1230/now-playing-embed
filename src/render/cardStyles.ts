@@ -18,7 +18,7 @@ import { FONT_STACK, THEMES, type Theme } from './theme.js';
 
 /** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
 const TEXT_MIN_WIDTH = 120;
-/** The artwork never gets smaller than this (px). At the minimum data-max-width it is still larger. */
+/** The artwork never gets smaller than this (px). At the minimum max_width it is still larger. */
 const ART_MIN_SIZE = 64;
 
 /** Colors as CSS variables */

@@ -119,6 +119,14 @@ describe('returns the last played track when nothing is playing', () => {
     expect(await json()).toEqual({ is_playing: false, track: aTrack(), played_at: PLAYED_AT, fetched_at: NOW_ISO });
   });
 
+  it('cuts the time when the track was paused or last played down to the minute', async () => {
+    givenPaused(aSpotifyTrack(), Date.parse('2026-09-21T10:00:42.123Z'));
+    expect(await json()).toMatchObject({ played_at: PLAYED_AT });
+    vi.advanceTimersByTime(60_000);
+    givenNothingPlaying([{ track: aSpotifyTrack(), played_at: '2026-09-21T10:00:59.999Z' }]);
+    expect(await json()).toMatchObject({ played_at: PLAYED_AT });
+  });
+
   it('does not fetch the playback history again for 30 seconds, and never while playing', async () => {
     givenNothingPlaying();
     await json();

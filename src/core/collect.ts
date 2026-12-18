@@ -54,10 +54,18 @@ async function fetchCurrentOrLast(): Promise<Omit<NowPlayingResponse, 'fetched_a
   const current = await fetchNowPlaying();
   if (current) {
     const { isPlaying, track, changedAt } = current;
-    return { is_playing: isPlaying, track, played_at: isPlaying ? null : changedAt.toISOString() };
+    return { is_playing: isPlaying, track, played_at: isPlaying ? null : toMinute(changedAt.toISOString()) };
   }
   const last = await lastPlayedOrNull();
-  return { is_playing: false, track: last?.track ?? null, played_at: last?.playedAt ?? null };
+  return { is_playing: false, track: last?.track ?? null, played_at: last?.playedAt ? toMinute(last.playedAt) : null };
+}
+
+/**
+ * Cuts a time down to the minute. The cards show only minutes, and seconds in the datetime attribute would only help
+ * someone guess the owner's daily routine (docs/display-rules.md, "Times").
+ */
+function toMinute(iso: string): string {
+  return new Date(Math.floor(Date.parse(iso) / 60_000) * 60_000).toISOString();
 }
 
 /** We already know that nothing is playing, so a missing history is not a failure. It becomes a card without a track. */

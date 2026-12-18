@@ -2,7 +2,7 @@
  * Bundles src/embed into public/embed-refresh.js, the script of the /embed page. `npm run dev`, `npm run build`, and `npm run deploy`
  * all read vite.config.ts, so the file is always made from the current source. Git ignores it.
  */
-import { writeFile } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'vite';
 
@@ -27,7 +27,11 @@ export async function bundleEmbedScript(): Promise<string> {
 }
 
 export function embedScript(): Plugin {
-  const write = async () => writeFile(path('public/embed-refresh.js'), await bundleEmbedScript());
+  const write = async () => {
+    // Vite copies everything in public/, so a public/embed.js left by an older version would be deployed again
+    await rm(path('public/embed.js'), { force: true });
+    await writeFile(path('public/embed-refresh.js'), await bundleEmbedScript());
+  };
   return {
     name: 'now-playing-embed-script',
     // Before Vite lists the files in public/
