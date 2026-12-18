@@ -27,6 +27,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - The time when a track was last played is now cut down to the minute before it's used. The card looks the same
 - **Breaking**: Removed the script tag (`embed.js`), the JSON at `/api/now-playing`, and the `CORS_ORIGIN` setting, so that track information is only shown as a card with the Spotify logo and a link to the track (Spotify's Developer Policy). Add the card to sites with the iframe (`/embed`) instead. The attributes of `embed.js` are available as query parameters of the same names (`max_width` for `data-max-width`). There is nothing like `data-target`. The Worker now draws the card of `/embed`, and calls Spotify when the card is opened. The iframe doesn't grow to fit the card, so choose its `height` yourself. The track opens in a new tab. If you have built or deployed from your own computer, delete the `public/embed.js` that is left there
 - Over the rate limit of this Worker (per IP address), `/open` now redirects to the track instead of the Spotify home page if the track was loaded within 30 seconds
+- On cards for sites, when the Worker asks to wait longer than the update interval (for example, after Spotify's quota is exceeded), the card now says "Could not load the track" at once instead of keeping the previous track
 
 ## [0.1.0] - 2026-12-14
 
@@ -39,4 +40,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: cc8e2db0ae4ba23f). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 5976d481755f9798). Run `npm run docs:stamp` after updating. -->

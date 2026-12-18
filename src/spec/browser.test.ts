@@ -343,6 +343,20 @@ describe('updates', () => {
     expect(card().textContent).toContain('Midnight Drive');
   });
 
+  it('say at once that the track could not be loaded when Retry-After is longer than the interval', async () => {
+    respondTo('/embed', () => new Response('', { status: 503, headers: { 'Retry-After': '31' } }));
+    await open(aNowPlaying());
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Could not load the track');
+  });
+
+  it('keep a drawn track when Retry-After is not longer than the interval', async () => {
+    respondTo('/embed', () => new Response('', { status: 429, headers: { 'Retry-After': '30' } }));
+    await open(aNowPlaying());
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Midnight Drive');
+  });
+
   it('wait for Retry-After even when the tab becomes visible again', async () => {
     respondTo('/embed', () => new Response('', { status: 503, headers: { 'Retry-After': '600' } }));
     await open(aNowPlaying());

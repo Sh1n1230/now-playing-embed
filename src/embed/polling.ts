@@ -59,8 +59,10 @@ export function startPolling<T>({ url, refreshMs, isActive, read, show }: Pollin
 
     failures = value === null ? Math.min(failures + 1, 10) : 0;
     // A single failure keeps the card and leaves it to the next update. After repeated failures, though, say that the track
-    // could not be loaded, so that one that ended long ago does not stay "NOW PLAYING" (a success restores it)
-    if (value !== null || failures >= STALE_AFTER_FAILURES) show(value);
+    // could not be loaded, so that one that ended long ago does not stay "NOW PLAYING" (a success restores it).
+    // A Retry-After longer than the interval (such as Spotify's quota) means no more failures for a long time, so say it at once
+    const waitsLong = notBeforeMs - Date.now() > refreshMs;
+    if (value !== null || failures >= STALE_AFTER_FAILURES || waitsLong) show(value);
     schedule();
   }
 
