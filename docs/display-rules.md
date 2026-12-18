@@ -8,7 +8,7 @@ This document explains what the card shows, how it shows it, and why. Before you
 
 - It's only for Spotify. Features that combine it with tracks or lyrics from other music services aren't accepted.
 - It doesn't use AI. Spotify's terms forbid passing track information to AI.
-- It doesn't show podcasts. While one is playing, the card shows the last played track with its time.
+- It doesn't show podcasts or audiobooks. While one is playing, the card shows the last played track as "LAST PLAYED" with its time, so it can't be taken for what is playing now.
 - Track information is only shown as a card with the Spotify logo and a link to the track, never as data such as JSON. Spotify's Developer Policy forbids offering track information or artwork as a service of its own (II.4) and making data transferable to other services (III.9).
 
 ## Colors and size
@@ -37,6 +37,14 @@ The title is never underlined. The border changes color while the pointer is ove
 ## Playing indicator
 
 While a track is playing, three bars next to "NOW PLAYING" move. The text alone conveys the meaning, but the bars stay because they let viewers tell at a glance whether the track is playing or was the last one played. For viewers whose OS is set to reduce motion, the bars are shown without moving.
+
+## Link to Spotify
+
+A card with a track is a link to Spotify as a whole. The card on a site goes to the page of the track, and the image in a README goes there through `/open`, which you add to it. The Design & Branding Guidelines ask that a link to Spotify uses OPEN SPOTIFY, PLAY ON SPOTIFY, or LISTEN ON SPOTIFY as its text. So the card has a divider at the bottom, and below it "LISTEN ON SPOTIFY" with an arrow, aligned right.
+
+It's in the color of the artist, so that it stands out less than the track. In the image for READMEs, the smaller a layout is shown, the larger this text is. A card without a track doesn't have it, because it shows no data from Spotify. Screen readers skip this band, because the description of the link ("opens in Spotify") says the same thing.
+
+The guidelines also ask that people can see the whole text of metadata that is truncated. The image for READMEs truncates the title and the artist with "…" when they don't fit. The way to see the whole text is the Spotify page of the track, which opens when you click the card. The card on a site never truncates them, and wraps them instead.
 
 ## Times
 
@@ -86,4 +94,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 0ff93524031970f3). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 37969c18da4cf23a). Run `npm run docs:stamp` after updating. -->
