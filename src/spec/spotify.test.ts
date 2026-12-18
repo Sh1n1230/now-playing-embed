@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../app.js';
+import { collectNowPlaying } from '../core/collect.js';
 import { getAccessToken } from '../spotify/auth.js';
 import { parseRetryAfter } from '../spotify/errors.js';
 import { SCOPES, exchangeCodeForTokens } from '../spotify/oauth.js';
@@ -19,7 +20,8 @@ import {
 
 const TOKEN = 'accounts.spotify.com/api/token';
 const PLAYING = '/me/player/currently-playing';
-const api = () => createApp().request('/api/now-playing');
+/** Loads the card as an iframe does. Failures are 503, and the log or collectNowPlaying() tells what kind they are */
+const api = () => createApp().request('/embed');
 const tokenError =
   (error: string, status = 400) =>
   () =>
@@ -75,9 +77,9 @@ describe('access token', () => {
   it('reports an authentication failure if a new token still gets a 401', async () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     const res = await api();
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(503);
     // What the operator has to do goes to the log only
-    expect(await res.json()).toEqual({ code: 'spotify_auth_failed', error: 'Spotify authentication failed' });
+    expect(await res.text()).not.toContain('npm run setup');
     expect(logged('error')).toContain('npm run setup');
     expect(callsTo(PLAYING)).toHaveLength(2);
   });
@@ -87,7 +89,7 @@ describe('access token', () => {
     async (error) => {
       respondTo(TOKEN, tokenError(error));
       await api();
-      expect((await api()).status).toBe(502);
+      expect((await api()).status).toBe(503);
       expect(callsTo(TOKEN)).toHaveLength(1);
       expect(console.error).toHaveBeenCalledTimes(1);
       expect(logged('error')).toContain(error);
@@ -100,7 +102,7 @@ describe('access token', () => {
 
   it('does not treat a 5xx as an authentication failure, and tries again after 15 seconds', async () => {
     respondTo(TOKEN, () => new Response('', { status: 503 }));
-    expect(await (await api()).json()).toMatchObject({ code: 'spotify_error', spotify_status: 503 });
+    await expect(collectNowPlaying()).rejects.toMatchObject({ name: 'SpotifyApiError', status: 503 });
     vi.setSystemTime(NOW.getTime() + 15_000);
     await api();
     expect(callsTo(TOKEN)).toHaveLength(2);
@@ -211,22 +213,21 @@ describe('429', () => {
 
 describe('missing and unreadable responses', () => {
   it.each([
-    ['timeout', () => Promise.reject(new DOMException('timeout', 'TimeoutError')), 504, 'spotify_timeout'],
-    ['failed connection', () => Promise.reject(new TypeError('fetch failed')), 502, 'spotify_unreachable'],
-    ['body that is not JSON', () => new Response('<html>'), 502, 'spotify_error'],
-  ])('%s', async (_name, respond, status, code) => {
+    ['timeout', () => Promise.reject(new DOMException('timeout', 'TimeoutError')), 'SpotifyTimeoutError'],
+    ['failed connection', () => Promise.reject(new TypeError('fetch failed')), 'SpotifyNetworkError'],
+    ['body that is not JSON', () => new Response('<html>'), 'SpotifyApiError'],
+  ])('%s', async (_name, respond, name) => {
     respondTo(PLAYING, respond);
-    const res = await api();
-    expect(res.status).toBe(status);
-    expect(await res.json()).toMatchObject({ code });
+    await expect(collectNowPlaying()).rejects.toMatchObject({ name });
+    expect((await api()).status).toBe(503);
   });
 
   it('remembers an outage for 15 seconds without calling Spotify, then fetches again', async () => {
     respondTo(PLAYING, () => new Response('', { status: 500 }));
-    expect((await api()).status).toBe(502);
+    expect((await api()).status).toBe(503);
     givenPlaying(aSpotifyTrack());
     vi.setSystemTime(NOW.getTime() + 14_999);
-    expect((await api()).status).toBe(502);
+    expect((await api()).status).toBe(503);
     expect(callsTo(PLAYING)).toHaveLength(1);
     vi.setSystemTime(NOW.getTime() + 15_000);
     expect((await api()).status).toBe(200);
@@ -236,7 +237,7 @@ describe('missing and unreadable responses', () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     await api();
     const calls = callsTo('spotify.com').length;
-    expect((await api()).status).toBe(502);
+    expect((await api()).status).toBe(503);
     expect(callsTo('spotify.com')).toHaveLength(calls);
     expect(logged('error').split('unauthorized')).toHaveLength(2);
   });

@@ -1,5 +1,5 @@
-/** CSS of the HTML card. It is put in a Shadow DOM, so it neither affects the host page nor is affected by it. */
-import { BAR_GAP, BAR_WIDTH, BARS, BARS_HEIGHT, BARS_TO_LABEL, STILL } from '../render/equalizer.js';
+/** CSS of the HTML card on /embed. The page holds nothing else, so the rules can be short. */
+import { BAR_GAP, BAR_WIDTH, BARS, BARS_HEIGHT, BARS_TO_LABEL, STILL } from './equalizer.js';
 import {
   ARTIST_SIZE,
   ART_GAP,
@@ -12,13 +12,13 @@ import {
   PADDING,
   TITLE_LINE_HEIGHT,
   TITLE_SIZE,
-} from '../render/layout.js';
-import { FONT_STACK, THEMES, type Theme } from '../render/theme.js';
-import type { EmbedOptions } from './options.js';
+} from './layout.js';
+import type { EmbedOptions } from './embedOptions.js';
+import { FONT_STACK, THEMES, type Theme } from './theme.js';
 
 /** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
 const TEXT_MIN_WIDTH = 120;
-/** The artwork never gets smaller than this (px). At the minimum data-max-width it is still larger. */
+/** The artwork never gets smaller than this (px). At the minimum max_width it is still larger. */
 const ART_MIN_SIZE = 64;
 
 /** Colors as CSS variables */
@@ -36,7 +36,11 @@ const bars = BARS.map(
 @keyframes eq${i} { ${keyframes} }`,
 ).join('\n');
 
-export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): string {
+export function cardStyles({
+  theme,
+  transparent,
+  maxWidth,
+}: Pick<EmbedOptions, 'theme' | 'transparent' | 'maxWidth'>): string {
   // auto starts from dark and switches only when the viewer has chosen light
   const base = variables(THEMES[theme === 'auto' ? 'dark' : theme], transparent);
   const light =
@@ -51,7 +55,7 @@ export function cardStyles({ theme, transparent, maxWidth }: EmbedOptions): stri
   // - The artwork stays in the vertical middle when long text makes the card taller than it
   // - On a narrow card the artwork shrinks as a whole, never cropped. Without the 100% in max-width, the card would overflow instead
   // - Text wraps instead of being truncated (the full text in a title attribute cannot be read by touch or keyboard)
-  return `:host, * { box-sizing: border-box; }
+  return `* { box-sizing: border-box; }
 .root { ${base} }
 ${light}
 .card {

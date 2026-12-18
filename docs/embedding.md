@@ -27,30 +27,23 @@ People whose GitHub theme differs from the setting of their OS see a card in the
 
 The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy. To set it without changing the file, see [Settings](setup.md#settings).
 
-## Site (script tag)
-
-```html
-<script src="https://your-worker.example/embed.js"></script>
-```
-
-First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`) and deploy. Otherwise, the card shows "Could not load the track" instead of the track.
-
-You can add `async` or `defer` to the tag. `type="module"` isn't supported.
-
-| Attribute | Value | Default |
-|---|---|---|
-| `data-target` | CSS selector of the element to put the card in | Right after the script |
-| `data-theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
-| `data-max-width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the parent) | `460` |
-| `data-transparent` | `true` for a transparent background | None |
-| `data-refresh` | Seconds between updates. 10 to 3600 | `30` |
-
 ## Site (iframe)
 
 ```html
 <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
-You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
+You can change the following with the query (for example, `https://your-worker.example/embed?theme=dark&max_width=400`).
 
-<!-- Translated from docs/ja/embedding.md (sha256: 2b23368130c2f9a9). Run `npm run docs:stamp` after updating. -->
+| Query | Value | Default |
+|---|---|---|
+| `theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
+| `max_width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the iframe) | `460` |
+| `transparent` | `true` for a transparent background | None |
+| `refresh` | Seconds between updates. 30 to 3600. Values below 30 count as 30, because the Worker reuses each result for 30 seconds | `30` |
+
+The Worker draws the card, and a script inside the iframe updates it. Where JavaScript doesn't run, the card stays as it was when the page opened.
+
+The script tag (`embed.js`) of earlier versions has been removed, so that track information is never passed on as data without the logo and a link to the track ([Changelog](../CHANGELOG.md)).
+
+<!-- Translated from docs/ja/embedding.md (sha256: 295062ce9b6aa834). Run `npm run docs:stamp` after updating. -->

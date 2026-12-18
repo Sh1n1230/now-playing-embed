@@ -8,12 +8,11 @@
 
 | 出る場所 | 確かめること |
 |---|---|
-| サイトに script タグで貼ったカードだけ | `CORS_ORIGIN` に、貼ったサイトのオリジンがあるか |
 | どのカードにも | 認証情報の期限が切れていないか（[更新の手順](credentials.md#6か月ごとの更新)）、Spotify を呼べる回数を超えていないか。ログに「403」とあるときは、アプリの所有者が Spotify Premium か、つないだアカウントが Dashboard の User Management に登録されているか |
 
 ## Spotify を呼べる回数を超えたとき
 
-Spotify を呼べる回数は、同じ開発者アカウントのアプリ全体で共有されます。この Worker は取得した結果を 30 秒使い回し、上限を超えたら Spotify が指定した時間（`Retry-After`）まで呼びません。その間、カードには曲ではなく「Could not load the track」と出ます。
+Spotify を呼べる回数は、同じ開発者アカウントのアプリ全体で共有されます。この Worker は取得した結果を 30 秒使い回し、上限を超えたら Spotify が指定した時間（`Retry-After`）まで呼びません。その間、カードには曲ではなく「Could not load the track」と出ます。サイトに貼ったカードは、待ち時間が更新の間隔より短いときは、続けて3回失敗するまで前の曲を残します。
 
 ログには、短い時間の回数の制限なら「Short-term rate limit exceeded」、1日などの上限（クォータ）なら「Quota exceeded」と出ます。どちらも、指定の時間が過ぎたら、次にカードが表示されたときに自動で呼び出しを再開します。Spotify の [Quotas & Rate Limits](https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal) は、クォータを超えたら自動で再試行せず、指定の時間が過ぎるまで待つよう求めており、この Worker は指定の時間までを待つ期間と読んでいます。
 

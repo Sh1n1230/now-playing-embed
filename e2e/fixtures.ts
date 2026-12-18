@@ -6,10 +6,7 @@ import { test as base } from '@playwright/test';
 import { ARTWORK, startWorker } from './worker.js';
 
 export interface Site {
-  /** Listed in CORS_ORIGIN */
   origin: string;
-  /** The same site under another origin, which is not listed */
-  unlistedOrigin: string;
   /** Sets the body of its page */
   serve: (body: string) => void;
 }
@@ -18,7 +15,7 @@ interface Fixtures {
   site: Site;
   /** Origin of the Worker */
   card: string;
-  /** What the browser reported as errors, such as violations of the CSP and requests that CORS blocked */
+  /** What the browser reported as errors, such as violations of the CSP */
   browserErrors: string[];
 }
 
@@ -33,8 +30,7 @@ export const test = base.extend<Fixtures>({
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address() as AddressInfo;
     await use({
-      origin: `http://127.0.0.1:${port}`,
-      unlistedOrigin: `http://localhost:${port}`,
+      origin: `http://localhost:${port}`,
       serve: (body) => {
         html = `<!doctype html><link rel="icon" href="data:,"><title>A site</title>${body}`;
       },
@@ -43,8 +39,9 @@ export const test = base.extend<Fixtures>({
     await new Promise((resolve) => server.close(resolve));
   },
 
-  card: async ({ site }, use) => {
-    const worker = await startWorker(site.origin);
+  // eslint-disable-next-line no-empty-pattern
+  card: async ({}, use) => {
+    const worker = await startWorker();
     await use(worker.origin);
     await worker.stop();
   },
