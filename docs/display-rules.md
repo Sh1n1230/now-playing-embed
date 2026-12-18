@@ -78,4 +78,12 @@ Green is Spotify's brand color, and using it makes the card easier to mistake fo
 
 The official logo is white or black, as the guidelines require.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: e98476cbd5662cff). Run `npm run docs:stamp` after updating. -->
+"Using our colors" in the Design & Branding Guidelines says not to introduce colors outside Spotify's brand palette. This project reads that section as describing how Spotify uses the colors of its own brand, not as limiting the colors of the screens of apps that connect to it. The guidelines don't draw this line.
+
+## Background color
+
+The background of the card is a near-black gray in dark and white in light. It doesn't take colors from the artwork.
+
+"Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
+
+<!-- Translated from docs/ja/display-rules.md (sha256: 0ff93524031970f3). Run `npm run docs:stamp` after updating. -->
