@@ -35,5 +35,7 @@ export function toTrackSummary(item: CatalogTrack): TrackSummary {
     artist: item.artists.map((a) => a.name).join(', '),
     album_art_url: pickAlbumArt(item.album.images),
     spotify_url: item.external_urls?.spotify ?? '',
+    // Spotify decides which tracks are explicit. The cards neither hide the badge nor add it on their own judgment
+    explicit: item.explicit === true,
   };
 }

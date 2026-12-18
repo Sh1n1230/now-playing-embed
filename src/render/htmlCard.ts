@@ -29,7 +29,12 @@ export function renderHtmlCard(nowPlaying: NowPlayingResponse | null, theme: The
     return `<div class="card"><div class="body">${label}<p class="idle" lang="en">${esc(content.message)}</p></div></div>`;
   }
   const artist = track.artist ? `<p class="artist">${esc(track.artist)}</p>` : '';
-  const body = `<div class="body">${label}<p class="track">${esc(track.name)}</p>${artist}${renderLogo(theme)}</div>`;
+  // The badge has its own name for screen readers, because a card that is not a link has no aria-label to say "explicit".
+  // No space before it, so that it does not go to a line of its own when the title wraps
+  const badge = track.explicit
+    ? `<span class="explicit" role="img" aria-label="Explicit" lang="en">${esc(STRINGS.explicitBadge)}</span>`
+    : '';
+  const body = `<div class="body">${label}<p class="track">${esc(track.name)}${badge}</p>${artist}${renderLogo(theme)}</div>`;
   const inner = `${renderArt(track.album_art_url)}${body}`;
   if (!isHttps(track.spotify_url)) return `<div class="card">${inner}</div>`;
   // Spotify refuses to be displayed inside a frame, so open a new tab

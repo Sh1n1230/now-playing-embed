@@ -14,19 +14,24 @@ import {
   TITLE_SIZE,
 } from './layout.js';
 import type { EmbedOptions } from './embedOptions.js';
-import { FONT_STACK, THEMES, type Theme } from './theme.js';
+import { BADGE_COLORS, explicitBadgeBox } from './explicitBadge.js';
+import { FONT_STACK, THEMES, type Theme, type ThemeName } from './theme.js';
 
 /** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
 const TEXT_MIN_WIDTH = 120;
 /** The artwork never gets smaller than this (px). At the minimum max_width it is still larger. */
 const ART_MIN_SIZE = 64;
 
-/** Colors as CSS variables */
-function variables(theme: Theme, transparent: boolean): string {
-  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}) })
+/** Colors as CSS variables. The badge of explicit tracks keeps its own background even on a transparent card */
+function variables(name: ThemeName, transparent: boolean): string {
+  const theme: Theme = THEMES[name];
+  const badge = Object.fromEntries(Object.entries(BADGE_COLORS[name]).map(([role, color]) => [`badge-${role}`, color]));
+  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}), ...badge })
     .map(([role, color]) => `--np-${role}: ${color};`)
     .join(' ');
 }
+
+const badge = explicitBadgeBox(TITLE_SIZE);
 
 const bars = BARS.map(
   (
@@ -42,11 +47,9 @@ export function cardStyles({
   maxWidth,
 }: Pick<EmbedOptions, 'theme' | 'transparent' | 'maxWidth'>): string {
   // auto starts from dark and switches only when the viewer has chosen light
-  const base = variables(THEMES[theme === 'auto' ? 'dark' : theme], transparent);
+  const base = variables(theme === 'auto' ? 'dark' : theme, transparent);
   const light =
-    theme === 'auto'
-      ? `@media (prefers-color-scheme: light) { .root { ${variables(THEMES.light, transparent)} } }`
-      : '';
+    theme === 'auto' ? `@media (prefers-color-scheme: light) { .root { ${variables('light', transparent)} } }` : '';
   const full = maxWidth === 'full';
 
   // - The width fits the content, so that a short title leaves no empty space on the right
@@ -79,6 +82,7 @@ a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px;
 ${bars}
 .track, .idle { font-size: ${TITLE_SIZE}px; line-height: ${TITLE_LINE_HEIGHT}px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
 .idle { color: var(--np-muted); }
+.explicit { display: inline-grid; place-items: center; vertical-align: -0.15em; width: ${badge.diameter}px; height: ${badge.diameter}px; margin-left: ${badge.gap}px; border: ${badge.ring}px solid var(--np-badge-ring); border-radius: 50%; background: var(--np-badge-disc); color: var(--np-badge-text); font-size: ${badge.fontSize}px; font-weight: 800; line-height: 1; }
 .artist { font-size: ${ARTIST_SIZE}px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }
 .logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;

@@ -8,6 +8,10 @@ export const STRINGS = {
   unavailable: 'Could not load the track',
   speechPlaying: 'Now playing',
   speechLastPlayed: 'Last played',
+  /** Added to the speech of an explicit track, which the badge shows only visually */
+  speechExplicit: ', explicit',
+  /** In the badge of explicit tracks, as in the sample of Spotify's guidelines (the age mark of South Korea) */
+  explicitBadge: '19',
   /** Added for screen readers where the card is a link */
   openInSpotify: ' (opens in Spotify)',
   noArt: 'no art',

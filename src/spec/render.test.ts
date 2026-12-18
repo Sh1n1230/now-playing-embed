@@ -8,6 +8,7 @@ import { fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
 import { ARTIST_SIZE, ART_GAP, ART_SIZE, LOGO_WIDTH, MAX_WIDTH, PADDING } from '../render/layout.js';
 import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
+import { BADGE_COLORS } from '../render/explicitBadge.js';
 import { THEMES } from '../render/theme.js';
 import { ART_300, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
 
@@ -78,6 +79,69 @@ describe('SVG card', () => {
       const lines = render().layer(name).querySelectorAll('text').length;
       expect(layer(name).querySelectorAll('text'), name).toHaveLength(lines - 1);
     }
+  });
+
+  describe('explicit badge', () => {
+    const explicit = (overrides: Parameters<typeof aTrack>[0] = {}, theme: CardInput['theme'] = 'dark') =>
+      render({ nowPlaying: aNowPlaying({ track: aTrack({ explicit: true, ...overrides }) }), theme });
+    const badgeOf = (layer: Element) => layer.querySelector('g[aria-hidden="true"]');
+    const titleOf = (layer: Element) => [...layer.querySelectorAll('text[font-weight="700"]:not([class*="badge"])')];
+
+    it('draws "19" right after the title in every layout with a track, and says "explicit" to screen readers', () => {
+      const { root, layer } = explicit();
+      expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive by Neon District, explicit');
+      for (const name of ['full', 'narrow', 'small']) {
+        const badge = badgeOf(layer(name));
+        expect(badge?.textContent?.trim(), name).toBe('19');
+        const title = titleOf(layer(name)).at(-1);
+        const end =
+          Number(title?.getAttribute('x')) +
+          visualWidth(title?.textContent ?? '') * Number(title?.getAttribute('font-size'));
+        const circle = badge?.querySelector('circle');
+        const left = Number(circle?.getAttribute('cx')) - Number(circle?.getAttribute('r'));
+        expect(left, name).toBeGreaterThan(end);
+        // On the line of the title, not of the artist
+        expect(Math.abs(Number(circle?.getAttribute('cy')) - Number(title?.getAttribute('y'))), name).toBeLessThan(12);
+      }
+      expect(badgeOf(layer('tiny'))).toBeNull();
+    });
+
+    it('does not truncate a title in the narrow layout that is not truncated in the full one', () => {
+      const shown = (name: string) => titleOf(explicit().layer(name)).at(-1)?.textContent;
+      expect(shown('full')).toBe('Midnight Drive');
+      expect(shown('narrow')).toBe('Midnight Drive');
+    });
+
+    it('draws no badge for a track that is not explicit', () => {
+      const { root, layer } = render();
+      expect(root.getAttribute('aria-label')).not.toContain('explicit');
+      for (const name of ['full', 'narrow', 'small']) expect(badgeOf(layer(name)), name).toBeNull();
+    });
+
+    it('follows the last line of a long title and keeps it inside the card', () => {
+      const { root, layer } = explicit({ name: 'Paper Lanterns Over the Quiet Harbor at Dawn '.repeat(4) });
+      const width = Number(root.getAttribute('width'));
+      const lines = titleOf(layer('full'));
+      expect(lines).toHaveLength(2);
+      const circle = badgeOf(layer('full'))?.querySelector('circle');
+      expect(Number(circle?.getAttribute('cy'))).toBeGreaterThan(Number(lines[0]?.getAttribute('y')));
+      expect(Number(circle?.getAttribute('cx')) + Number(circle?.getAttribute('r'))).toBeLessThanOrEqual(
+        width - PADDING,
+      );
+    });
+
+    it('uses the colors of the samples in the guidelines, and switches them with auto when the viewer uses light', () => {
+      for (const theme of ['dark', 'light'] as const) {
+        const badge = badgeOf(explicit({}, theme).layer('full'));
+        expect(badge?.querySelector('circle')?.getAttribute('fill')).toBe(BADGE_COLORS[theme].disc);
+        expect(badge?.querySelector('circle')?.getAttribute('stroke')).toBe(BADGE_COLORS[theme].ring);
+        expect(badge?.querySelector('text')?.getAttribute('fill')).toBe(BADGE_COLORS[theme].text);
+      }
+      const { svg } = explicit({}, 'auto');
+      expect(svg).toContain(
+        `.now-playing-auto .now-playing-badge-disc { fill: ${BADGE_COLORS.light.disc}; stroke: ${BADGE_COLORS.light.ring}; }`,
+      );
+    });
   });
 
   it.each([

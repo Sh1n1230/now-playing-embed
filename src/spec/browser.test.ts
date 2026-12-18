@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { startRefresh } from '../embed/refresh.js';
 import { renderNowPlayingCard, renderUnavailableCard } from '../render/card.js';
 import { cardStyles } from '../render/cardStyles.js';
+import { BADGE_COLORS } from '../render/explicitBadge.js';
 import { readEmbedOptions } from '../render/embedOptions.js';
 import { renderEmbedPage } from '../render/page.js';
 import { STRINGS } from '../render/strings.js';
@@ -94,6 +95,25 @@ describe('content of the card', () => {
     expect(card().getAttribute('rel')).toBe('noopener noreferrer');
     expect(card().getAttribute('aria-label')).toBe('Now playing: Midnight Drive by Neon District (opens in Spotify)');
     expect(root().querySelector<HTMLImageElement>('.art')?.src).toBe(ART_300);
+  });
+
+  it('puts a "19" badge right after the title of an explicit track, with its name for screen readers', async () => {
+    await open(aNowPlaying({ track: aTrack({ explicit: true }) }));
+    const badge = root().querySelector('.track > .explicit');
+    expect(badge?.textContent).toBe('19');
+    expect(badge?.getAttribute('aria-label')).toBe('Explicit');
+    expect(root().querySelector('.track')?.firstChild?.textContent).toBe('Midnight Drive');
+    expect(card().getAttribute('aria-label')).toBe(
+      'Now playing: Midnight Drive by Neon District, explicit (opens in Spotify)',
+    );
+    await open(aNowPlaying());
+    expect(root().querySelector('.explicit')).toBeNull();
+  });
+
+  it('keeps the colors of the badge on a transparent card', () => {
+    const styles = cardStyles({ theme: 'dark', transparent: true, maxWidth: 460 });
+    expect(styles).toContain(`--np-badge-disc: ${BADGE_COLORS.dark.disc};`);
+    expect(styles).toContain(`--np-badge-text: ${BADGE_COLORS.dark.text};`);
   });
 
   it('does not parse strings from Spotify as HTML, and ignores URLs that are not https', async () => {

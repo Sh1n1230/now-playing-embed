@@ -16,6 +16,7 @@ import {
   TITLE_SIZE,
 } from './layout.js';
 import { THEMES, FONT_STACK, type Theme, type ThemeName, type ThemeOption } from './theme.js';
+import { explicitBadgeLightRules, explicitBadgeSpace, renderExplicitBadge } from './explicitBadge.js';
 import { escapeXml, svgIdSuffix, truncateToWidth, visualWidth, wrapToWidth } from './text.js';
 import { LOGO_WIDTHS, layerStyles, renderLayers, type CardSize } from './sizes.js';
 import { LOGO_COLORS, logoBox, renderSpotifyLogo } from './spotifyLogo.js';
@@ -53,11 +54,14 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
   const idSuffix = svgIdSuffix(option, track.id);
   const labelText = label + (when && LABEL_SEPARATOR + when);
   const labelOffset = playing ? BARS_WIDTH + BARS_TO_LABEL : 0;
-  const titleLines = wrapToWidth(track.name, TEXT_WIDTH / TITLE_SIZE, 2);
+  // The badge of an explicit track follows the last line of the title. wrapToWidth() takes one width for all lines,
+  // so every line leaves room for it
+  const badgeSpace = track.explicit ? explicitBadgeSpace(TITLE_SIZE) : 0;
+  const titleLines = wrapToWidth(track.name, (TEXT_WIDTH - badgeSpace) / TITLE_SIZE, 2);
   const artistLines = wrapToWidth(track.artist, TEXT_WIDTH / ARTIST_SIZE, MAX_TEXT_LINES - titleLines.length);
   const textWidth = Math.max(
     labelOffset + labelWidth(labelText),
-    ...titleLines.map((line) => visualWidth(line) * TITLE_SIZE),
+    ...titleLines.map((line, i) => visualWidth(line) * TITLE_SIZE + (i === titleLines.length - 1 ? badgeSpace : 0)),
     ...artistLines.map((line) => visualWidth(line) * ARTIST_SIZE),
     // Wide enough for the narrow layout too, which shares this frame
     LOGO_WIDTHS.narrow,
@@ -67,7 +71,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
   const art = renderArt(artDataUri, colors, idSuffix);
   const full = `${playing ? equalizer(TEXT_X, colors) : ''}
     ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artistLines, colors)}`;
+    ${renderTrack(titleLines, artistLines, track.explicit, colors)}`;
   // The artwork is in the same place in both layouts that have it, and it is large, so it is written once
   const artClass = `now-playing-art-${idSuffix}`;
   const layers = { full, narrow: renderNarrow(content, track, size, colors), small: renderSmall(track, size, colors) };
@@ -134,13 +138,28 @@ interface LinePlacement {
 
 /** The title and the artist on one line each */
 function renderLines(track: TrackSummary, { x, space, title, artist }: LinePlacement, colors: Colors): string {
-  const line = (text: string, { size, minSize = size, y }: LineStyle, attributes: string) => {
-    const fitted = Math.max(minSize, Math.min(size, Math.floor((space / visualWidth(text)) * 10) / 10));
-    return `<text x="${x}" y="${y}" font-size="${fitted}" ${attributes}>${escapeXml(truncateToWidth(text, space / fitted))}</text>`;
+  /** @param reserved Room kept free at the end of the line (px) */
+  const line = (text: string, { size, minSize = size, y }: LineStyle, attributes: string, reserved = 0) => {
+    const width = space - reserved;
+    const fitted = Math.max(minSize, Math.min(size, Math.floor((width / visualWidth(text)) * 10) / 10));
+    const shown = truncateToWidth(text, width / fitted);
+    return {
+      svg: `<text x="${x}" y="${y}" font-size="${fitted}" ${attributes}>${escapeXml(shown)}</text>`,
+      end: x + visualWidth(shown) * fitted,
+    };
   };
+  // The badge has the size it has next to the title of the full layout in every layout. If it grew with the larger title here,
+  // titles that fit in the full layout would be truncated here
+  const name = line(
+    track.name,
+    title,
+    `font-weight="700" ${colors.fill('fg')}`,
+    track.explicit ? explicitBadgeSpace(TITLE_SIZE) : 0,
+  );
   return [
-    line(track.name, title, `font-weight="700" ${colors.fill('fg')}`),
-    ...(track.artist ? [line(track.artist, artist, colors.fill('muted'))] : []),
+    name.svg,
+    ...(track.explicit ? [renderExplicitBadge(name.end, title.y, TITLE_SIZE, colors.base)] : []),
+    ...(track.artist ? [line(track.artist, artist, colors.fill('muted')).svg] : []),
   ].join('\n    ');
 }
 
@@ -229,6 +248,7 @@ class Colors {
     ${rules.join('\n    ')}
     .now-playing-auto .now-playing-bg { stroke: ${light.border}; }
     .now-playing-auto .now-playing-logo { fill: ${LOGO_COLORS.light}; }
+    ${explicitBadgeLightRules('.now-playing-auto').join('\n    ')}
   }</style>`;
   }
 }
@@ -256,14 +276,21 @@ function renderLabel(label: string, x: number, fill: string, size: number = LABE
   return `<text lang="en" x="${x}" y="${LABEL_Y}" font-size="${size}" font-weight="600" letter-spacing="${LABEL_SPACING}" ${fill}>${escapeXml(label)}</text>`;
 }
 
-/** Stacks the title (up to 2 lines), the artist (up to 2 lines if the title takes one), and the Spotify logo from top to bottom. */
-function renderTrack(titleLines: string[], artistLines: string[], colors: Colors): string {
+/**
+ * Stacks the title (up to 2 lines), the artist (up to 2 lines if the title takes one), and the Spotify logo from top to bottom.
+ * The badge of an explicit track follows the last line of the title.
+ */
+function renderTrack(titleLines: string[], artistLines: string[], explicit: boolean, colors: Colors): string {
   const firstY = LABEL_Y + 24;
   const parts = titleLines.map(
     (line, i) =>
       `<text x="${TEXT_X}" y="${firstY + i * TITLE_LINE_HEIGHT}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('fg')}>${escapeXml(line)}</text>`,
   );
   let lastY = firstY + (titleLines.length - 1) * TITLE_LINE_HEIGHT;
+  if (explicit) {
+    const end = TEXT_X + visualWidth(titleLines.at(-1) ?? '') * TITLE_SIZE;
+    parts.push(renderExplicitBadge(end, lastY, TITLE_SIZE, colors.base));
+  }
   artistLines.forEach((line, i) => {
     lastY += i === 0 ? 19 : ARTIST_LINE_HEIGHT;
     parts.push(
