@@ -66,3 +66,11 @@ README のリンクは曲ごとに変えられないので、`/open` は押し�
 緑は Spotify のブランドの色で、使うと Spotify の製品だと誤解されやすくなります。[Developer Policy](https://developer.spotify.com/policy) の Section VI（Visual Differentiation）は、そう誤解される配色を禁じています。そこで、緑とはっきり見分けられ、明るい背景でも暗い背景でも読みやすい青にしました。
 
 公式ロゴは決まりどおり白か黒です。
+
+Design & Branding Guidelines の「Using our colors」には、Spotify のブランドの配色の外にある色を足さないこと、とあります。この節は Spotify 自身のブランドの色の使い方を述べたもので、連携するアプリの画面の色を縛るものではないと読んでいます。ガイドラインには、その線引きは書かれていません。
+
+## 背景の色
+
+カードの背景は、ダークでは黒に近い灰色、ライトでは白です。ジャケットから色は取りません。
+
+Design & Branding Guidelines の「Playing views」は、再生中の表示ではジャケットから取った色を背景にし、できなければ Spotify の #191414 を使うことを勧めています（DO）。これは推奨で、義務ではありません。ジャケットの色を背景にすると、曲ごとに文字の読みやすさが変わります。#191414 にすると、Spotify の製品の配色に近づきます。カードは公式のロゴも出すので、Visual Differentiation を優先し、どちらも使っていません。
