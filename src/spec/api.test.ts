@@ -446,12 +446,16 @@ describe('rate limiting', () => {
     givenPlaying(aSpotifyTrack());
     await get('/embed');
     const before = callsTo('').length;
+    // Halfway through the 30 seconds of the cache, so that a 429 that kept the track longer would show at the end
+    vi.setSystemTime(Date.now() + 15_000);
     const res = await rateLimitedApp().request('/embed');
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBe('60');
     expect(await res.text()).toContain('Midnight Drive');
-    vi.setSystemTime(Date.now() + 30_000);
-    expect(await (await rateLimitedApp().request('/embed')).text()).toContain('Could not load the track');
+    vi.setSystemTime(Date.now() + 15_000);
+    const expired = await rateLimitedApp().request('/embed');
+    expect(expired.status).toBe(429);
+    expect(await expired.text()).toContain('Could not load the track');
     expect(callsTo('')).toHaveLength(before);
   });
 
