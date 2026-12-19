@@ -353,10 +353,30 @@ describe('updates', () => {
   });
 
   it('keep a drawn track when Retry-After is not longer than the interval', async () => {
-    respondTo('/embed', () => new Response('', { status: 429, headers: { 'Retry-After': '30' } }));
+    respondTo('/embed', () => new Response('', { status: 503, headers: { 'Retry-After': '30' } }));
     await open(aNowPlaying());
     await advance(30 * SECOND);
     expect(card().textContent).toContain('Midnight Drive');
+  });
+
+  it('show the card of a 429 (the track that the Worker has cached) and wait for Retry-After', async () => {
+    const later = aNowPlaying({ track: aTrack({ name: 'Second Song' }) });
+    respondTo('/embed', () => new Response(pageFor(later, query), { status: 429, headers: { 'Retry-After': '60' } }));
+    await open(aNowPlaying());
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Second Song');
+    await advance(59 * SECOND);
+    expect(fetches()).toBe(1);
+    await advance(1 * SECOND);
+    expect(fetches()).toBe(2);
+    expect(card().textContent).toContain('Second Song');
+  });
+
+  it('say that the track could not be loaded when a 429 has no cached track', async () => {
+    respondTo('/embed', () => new Response(pageFor(null, query), { status: 429, headers: { 'Retry-After': '60' } }));
+    await open(aNowPlaying());
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Could not load the track');
   });
 
   it('wait for Retry-After even when the tab becomes visible again', async () => {

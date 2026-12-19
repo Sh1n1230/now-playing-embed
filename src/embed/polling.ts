@@ -14,7 +14,7 @@ export interface Polling<T> {
   refreshMs: number;
   /** Polling ends once this returns false */
   isActive: () => boolean;
-  /** Reads a successful response. Throwing counts as a failure */
+  /** Reads a successful response, or a 429, whose page still has a card (src/app.ts). Throwing counts as a failure */
   read: (res: Response) => Promise<T>;
   /** null if the track could not be loaded */
   show: (value: T | null) => void;
@@ -33,10 +33,10 @@ export function startPolling<T>({ url, refreshMs, isActive, read, show }: Pollin
     const abort = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const res = await fetch(url, { headers: { Accept: 'text/html' }, signal: controller.signal });
-      if (!res.ok) {
-        if (res.status === 429 || res.status === 503) notBeforeMs = Date.now() + retryAfterMs(res);
-        throw new Error(`request failed: ${res.status}`);
-      }
+      if (res.status === 429 || res.status === 503) notBeforeMs = Date.now() + retryAfterMs(res);
+      // Over the rate limit of the Worker, the page has the card that the Worker can still draw (the cached track, or
+      // "could not load"). Show it, and wait for Retry-After. Other failures have no card worth showing
+      if (!res.ok && res.status !== 429) throw new Error(`request failed: ${res.status}`);
       return await read(res);
     } finally {
       clearTimeout(abort);

@@ -442,6 +442,19 @@ describe('rate limiting', () => {
     expect(callsTo('spotify.com')).toHaveLength(0);
   });
 
+  it('shows the cached track over the limit in the iframe, as /open goes to it, until the cache expires', async () => {
+    givenPlaying(aSpotifyTrack());
+    await get('/embed');
+    const before = callsTo('').length;
+    const res = await rateLimitedApp().request('/embed');
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('60');
+    expect(await res.text()).toContain('Midnight Drive');
+    vi.setSystemTime(Date.now() + 30_000);
+    expect(await (await rateLimitedApp().request('/embed')).text()).toContain('Could not load the track');
+    expect(callsTo('')).toHaveLength(before);
+  });
+
   it('does not count /badge.svg (camo fetches it for everyone, so all readers of a README would share one bucket)', async () => {
     givenPlaying(aSpotifyTrack());
     const res = await rateLimitedApp().request('/badge.svg');
