@@ -54,6 +54,33 @@ test('a narrow card shrinks the artwork instead of squeezing the text', async ({
   await expect.poll(async () => (await box('.art')).width).toBe(112);
 });
 
+test('an iframe too narrow for the card side by side stacks it, and a narrower one says that it is too small', async ({
+  page,
+  card,
+  site,
+}) => {
+  site.serve(`<iframe src="${card}/embed" width="160" height="400" style="border:0"></iframe>`);
+  await page.goto(site.origin);
+  const frame = page.frameLocator('iframe');
+  await expectTrack(frame);
+  const box = async (selector: string) =>
+    (await frame.locator(selector).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const art = await box('.art');
+  const body = await box('.body');
+  const logo = await box('.logo');
+  expect(art.width).toBe(112);
+  expect(body.y).toBeGreaterThanOrEqual(art.y + art.height);
+  // The whole logo is inside the iframe, at its full width
+  expect(logo.width).toBe(80);
+  expect(logo.x + logo.width).toBeLessThanOrEqual(160);
+  await expect(frame.locator('.too-small')).toBeHidden();
+
+  await page.locator('iframe').evaluate((iframe) => iframe.setAttribute('width', '110'));
+  await expect(frame.locator('.too-small')).toBeVisible();
+  await expect(frame.locator('.too-small')).toHaveText('Too small to show the track');
+  await expect(frame.locator('main.root')).toBeHidden();
+});
+
 test('track information is not served without the card', async ({ page, card }) => {
   for (const path of ['/api/now-playing', '/embed.js']) {
     expect((await page.request.get(`${card}${path}`)).status()).toBe(404);

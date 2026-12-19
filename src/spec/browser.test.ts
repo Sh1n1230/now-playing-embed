@@ -236,6 +236,22 @@ describe('appearance', () => {
     expect(styles('max_width=full')).toContain('width: 100%;');
   });
 
+  it('stacks the artwork above the text below 238px, and says that the frame is too small below 118px (logo of 80px)', () => {
+    expect(styles()).toContain('@media (width < 238px) {\n  .card { flex-direction: column;');
+    expect(styles()).toContain('@media (width < 118px) { .root { display: none; } .too-small { display: block; } }');
+  });
+
+  it('keeps the "too small" text outside the card that the script replaces, in the colors of the theme', async () => {
+    givenResponses(aNowPlaying({ track: aTrack({ name: 'Second Song' }) }));
+    await open(aNowPlaying(), 'theme=light');
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Second Song');
+    const tooSmall = document.querySelector('body > p.too-small');
+    expect(tooSmall?.textContent).toBe(STRINGS.tooSmall.join(' '));
+    expect(tooSmall?.getAttribute('lang')).toBe('en');
+    expect(css()).toContain(`.root, .too-small { --np-bg: ${THEMES.light.bg}`);
+  });
+
   it('makes the background transparent with transparent=true', () => {
     expect(styles('transparent=true')).toContain('--np-bg: transparent');
   });

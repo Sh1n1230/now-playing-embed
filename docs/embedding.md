@@ -44,6 +44,8 @@ You can change the following with the query (for example, `https://your-worker.e
 
 The Worker draws the card, and a script inside the iframe updates it. Where JavaScript doesn't run, the card stays as it was when the page opened.
 
+Make the iframe at least 238px wide. In a narrower one, the artwork moves to the top, with the text below it, and the card gets taller, so also increase `height`. Below 118px, the track is not shown, and the card says "Too small to show the track" ([display rules](display-rules.md#colors-and-size)).
+
 The script tag (`embed.js`) of earlier versions has been removed, so that track information is never passed on as data without the logo and a link to the track ([Changelog](../CHANGELOG.md)).
 
-<!-- Translated from docs/ja/embedding.md (sha256: 295062ce9b6aa834). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 7e2b8fe8c77e3086). Run `npm run docs:stamp` after updating. -->
