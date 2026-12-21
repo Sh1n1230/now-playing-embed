@@ -115,8 +115,8 @@ test(
     const [cardWidth, cardHeight] = [Number(cardSize?.[1]), Number(cardSize?.[2])];
     if (!cardWidth || !cardHeight) throw new Error('No size of the card');
     const belowNarrow = (width: number) => width <= smallest || (width * cardHeight) / cardWidth <= lowest;
-    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => belowNarrow(width))).toBe(true);
-    expect(drawn.filter(({ width }) => width <= smallest).every(({ logo }) => logo === 0)).toBe(true);
+    expect(drawn.filter(({ width, logo }) => logo === 0 && !belowNarrow(width))).toEqual([]);
+    expect(drawn.filter(({ width, logo }) => width <= smallest && logo > 0)).toEqual([]);
 
     // A low box shrinks the card as well, and below the narrow layout it shows no logo either
     for (const height of [120, lowest + 1]) {
