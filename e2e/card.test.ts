@@ -107,14 +107,18 @@ test(
     const drawn = [];
     for (const width of widths) drawn.push({ width, logo: await logoWidth(`width: ${width}px`) });
     expect(drawn.filter(({ logo }) => logo > 0 && logo < 70)).toEqual([]);
-    // It disappears only below the narrow layout: no layout drops the artwork to keep a larger logo (#120)
+    // It disappears only below the narrow layout, which is reached by the width or by the height that follows from it.
+    // No layout drops the artwork to keep a larger logo (#120)
     const smallest = Math.min(...limits);
-    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => width <= smallest)).toBe(true);
+    const lowest = Math.min(...[...svg.matchAll(/max-height: (\d+)px/g)].map((match) => Number(match[1])));
+    const cardSize = /<svg[^>]* width="([\d.]+)" height="([\d.]+)"/.exec(svg);
+    const [cardWidth, cardHeight] = [Number(cardSize?.[1]), Number(cardSize?.[2])];
+    if (!cardWidth || !cardHeight) throw new Error('No size of the card');
+    const belowNarrow = (width: number) => width <= smallest || (width * cardHeight) / cardWidth <= lowest;
+    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => belowNarrow(width))).toBe(true);
     expect(drawn.filter(({ width }) => width <= smallest).every(({ logo }) => logo === 0)).toBe(true);
 
     // A low box shrinks the card as well, and below the narrow layout it shows no logo either
-    const heights = [...svg.matchAll(/max-height: (\d+)px/g)].map((match) => Number(match[1]));
-    const lowest = Math.min(...heights);
     for (const height of [120, lowest + 1]) {
       expect(await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`)).toBeGreaterThanOrEqual(70);
     }
