@@ -6,6 +6,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 
 ## [Unreleased]
 
+- Removed the layout without the artwork that the README card used at about 46–67% of its original size. Below about 68%, the card now shows "Too small to show the track" instead of the track. Without the artwork the card loses its appeal, so smaller sizes aren't supported
 - Fixed a bug where overlapping token refreshes could discard a valid refresh token and leave the card at "Could not load the track"
 - Logs no longer contain artwork URLs or the body of Spotify's responses. The advice for fixing failed authentication now appears only in the log, not in the public response
 - On cards for sites, the title is no longer underlined on hover or keyboard focus
@@ -41,4 +42,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 77d960f098d2e53d). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: e20bfe819d4fed1b). Run `npm run docs:stamp` after updating. -->
