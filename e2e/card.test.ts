@@ -108,13 +108,14 @@ test(
     for (const width of widths) drawn.push({ width, logo: await logoWidth(`width: ${width}px`) });
     expect(drawn.filter(({ logo }) => logo > 0 && logo < 70)).toEqual([]);
     // It disappears only below the narrow layout, which is reached by the width or by the height that follows from it.
+    // Chromium and WebKit round that height to whole pixels, so 1px above the width limit can already be below it.
     // No layout drops the artwork to keep a larger logo (#120)
     const smallest = Math.min(...limits);
     const lowest = Math.min(...[...svg.matchAll(/max-height: (\d+)px/g)].map((match) => Number(match[1])));
     const cardSize = /<svg[^>]* width="([\d.]+)" height="([\d.]+)"/.exec(svg);
     const [cardWidth, cardHeight] = [Number(cardSize?.[1]), Number(cardSize?.[2])];
     if (!cardWidth || !cardHeight) throw new Error('No size of the card');
-    const belowNarrow = (width: number) => width <= smallest || (width * cardHeight) / cardWidth <= lowest;
+    const belowNarrow = (width: number) => width <= smallest || Math.round((width * cardHeight) / cardWidth) <= lowest;
     expect(drawn.filter(({ width, logo }) => logo === 0 && !belowNarrow(width))).toEqual([]);
     expect(drawn.filter(({ width, logo }) => width <= smallest && logo > 0)).toEqual([]);
 
