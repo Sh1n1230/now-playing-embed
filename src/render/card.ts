@@ -70,7 +70,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     ${renderTrack(titleLines, artistLines, colors)}`;
   // The artwork is in the same place in both layouts that have it, and it is large, so it is written once
   const artClass = `now-playing-art-${idSuffix}`;
-  const layers = { full, narrow: renderNarrow(content, track, size, colors), small: renderSmall(track, size, colors) };
+  const layers = { full, narrow: renderNarrow(content, track, size, colors) };
   return renderFrame(
     content.speech,
     size,
@@ -98,15 +98,10 @@ function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize,
     ${renderLogoAtBottom(LOGO_WIDTHS.narrow, TEXT_X, colors)}`;
 }
 
-/** Layout without the artwork, which the guidelines allow where space is limited, and without the label. */
-function renderSmall(track: TrackSummary, size: CardSize, colors: Colors): string {
-  const x = logoBox(LOGO_WIDTHS.small).clearSpace;
-  const space = size.width - x - PADDING;
-  return `${renderLines(track, { x, space, title: { size: 22, y: 24 }, artist: { size: 20, y: 46 } }, colors)}
-    ${renderLogoAtBottom(LOGO_WIDTHS.small, x, colors)}`;
-}
-
-/** Shown where even the largest logo would be too small. Track information must not be shown without the logo. */
+/**
+ * Shown where even the logo of the narrow layout would be too small. Track information must not be shown without the logo, and
+ * the card does not drop the artwork to make room for a larger logo (#120).
+ */
 function renderTooSmall({ width }: CardSize, colors: Colors): string {
   const size = Math.min(40, (width - 2 * PADDING) / Math.max(...STRINGS.tooSmall.map(visualWidth)));
   return STRINGS.tooSmall

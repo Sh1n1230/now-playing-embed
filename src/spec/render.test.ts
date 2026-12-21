@@ -74,7 +74,7 @@ describe('SVG card', () => {
   it('draws no line for a missing artist, and does not end the label with "by"', () => {
     const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ artist: '' }) }) });
     expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive');
-    for (const name of ['full', 'narrow', 'small']) {
+    for (const name of ['full', 'narrow']) {
       const lines = render().layer(name).querySelectorAll('text').length;
       expect(layer(name).querySelectorAll('text'), name).toHaveLength(lines - 1);
     }
@@ -135,7 +135,7 @@ describe('SVG card', () => {
     for (const is_playing of [true, false]) {
       const { root, layer } = render({ nowPlaying: aNowPlaying({ is_playing, track: aTrack({ name, artist }) }) });
       const card = { width: Number(root.getAttribute('width')), height: Number(root.getAttribute('height')) };
-      for (const size of ['full', 'narrow', 'small']) {
+      for (const size of ['full', 'narrow']) {
         const logo = layer(size).querySelector('svg');
         const [x = 0, y = 0, width = 0, height = 0] = ['x', 'y', 'width', 'height'].map((key) =>
           Number(logo?.getAttribute(key)),
@@ -167,10 +167,24 @@ describe('SVG card', () => {
     ]);
   });
 
+  it('has no layout without the artwork: below the narrow layout it hides the artwork together with the track', () => {
+    const { svg } = render({ artDataUri: 'data:image/jpeg;base64,AQID' });
+    const rules = [...svg.matchAll(/@media \(max-width: \d+px\), \(max-height: \d+px\) \{(.*) \}$/gm)].map(
+      (match) => match[1] ?? '',
+    );
+    const hidesArt = /\.now-playing-art-\S+ \{ display: none; \}/;
+    expect(rules).toHaveLength(2);
+    expect(rules[0]).toContain('now-playing-narrow-');
+    expect(rules[0]).not.toMatch(hidesArt);
+    expect(rules[1]).toContain('now-playing-tiny-');
+    expect(rules[1]).toMatch(hidesArt);
+    expect(svg).not.toContain('now-playing-small-');
+  });
+
   it('shows only the full layout where CSS is not applied', () => {
     const { layer } = render();
     expect(layer('full').hasAttribute('display')).toBe(false);
-    for (const name of ['narrow', 'small', 'tiny']) expect(layer(name).getAttribute('display'), name).toBe('none');
+    for (const name of ['narrow', 'tiny']) expect(layer(name).getAttribute('display'), name).toBe('none');
   });
 
   it('does not crop the artwork (fits it whole even if it is not square)', () => {

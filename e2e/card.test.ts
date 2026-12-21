@@ -99,7 +99,7 @@ test(
 
     // Every 10px, and on both sides of each width at which the layout changes, where the logo is at its smallest
     const limits = [...svg.matchAll(/max-width: (\d+)px/g)].map((match) => Number(match[1]));
-    expect(limits).toHaveLength(3);
+    expect(limits).toHaveLength(2);
     const widths = [
       ...Array.from({ length: 46 }, (_, i) => 20 + i * 10),
       ...limits.flatMap((limit) => [limit, limit + 1]),
@@ -107,14 +107,18 @@ test(
     const drawn = [];
     for (const width of widths) drawn.push({ width, logo: await logoWidth(`width: ${width}px`) });
     expect(drawn.filter(({ logo }) => logo > 0 && logo < 70)).toEqual([]);
-    // It disappears only on images that are really small
-    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => width < 220)).toBe(true);
-    expect(drawn.some(({ logo }) => logo === 0)).toBe(true);
+    // It disappears only below the narrow layout: no layout drops the artwork to keep a larger logo (#120)
+    const smallest = Math.min(...limits);
+    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => width <= smallest)).toBe(true);
+    expect(drawn.filter(({ width }) => width <= smallest).every(({ logo }) => logo === 0)).toBe(true);
 
-    // A low box shrinks the card as well
-    for (const height of [120, 90, 70]) {
+    // A low box shrinks the card as well, and below the narrow layout it shows no logo either
+    const heights = [...svg.matchAll(/max-height: (\d+)px/g)].map((match) => Number(match[1]));
+    const lowest = Math.min(...heights);
+    for (const height of [120, lowest + 1]) {
       expect(await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`)).toBeGreaterThanOrEqual(70);
     }
+    expect(await logoWidth(`width: 460px; height: ${lowest}px; object-fit: contain`)).toBe(0);
   },
 );
 
