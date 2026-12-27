@@ -22,6 +22,9 @@ __pycache__/
 .vale/styles/*
 !.vale/styles/config/
 
+# The Spotify logo, which the build downloads (tools/spotifyLogo.ts). Never commit it
+.spotify-logo.svg
+
 # Bundled from src/embed (tools/embedScript.ts)
 public/embed-refresh.js
 # Made by versions before embed.js was removed. tools/embedScript.ts deletes it, so that it is never deployed

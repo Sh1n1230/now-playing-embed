@@ -38,6 +38,12 @@
 
 どちらも、デプロイするときの環境変数でも指定できます（例: `TIME_ZONE=Asia/Tokyo npm run deploy`）。環境変数があれば、ファイルの値より優先します。次に環境変数なしでデプロイすると、ファイルの値に戻ります。使えない値を書くと、既定の値を使い、そのことをログに出します。
 
+## ロゴのダウンロード
+
+このリポジトリには、Spotify のロゴを入れていません。規約は使うことを認めていますが、その許可を、リポジトリをコピーする人に渡すことまでは認めていないためです。最初の `npm run dev`、`npm run build`、`npm run deploy` が、Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) のページで配っているロゴをダウンロードし、`.spotify-logo.svg` に保存します。次からは、このファイルを使います。Git には入れないでください。
+
+ダウンロードできないときや、ロゴの形が変わっていたときは、エラーを出して止まります。公開中のカードはそのまま動きます。手元でロゴを用意するときは、同じページから「Download Full Logo」の zip を取り、中の `Full_Logo_White_RGB.svg` を、リポジトリの直下に `.spotify-logo.svg` という名前で置いてください。
+
 ## 自分の README に直す
 
 fork やコピーの README の冒頭には、作者のカードが残っています。[自分のカード](embedding.md#github-の-readme)に置き換えるか、消してください。

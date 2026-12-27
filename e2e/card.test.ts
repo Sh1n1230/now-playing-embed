@@ -10,8 +10,9 @@ async function expectTrack(root: Page | FrameLocator): Promise<void> {
   const card = root.getByRole('link', { name: 'Midnight Drive by Neon District' });
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute('href', 'https://open.spotify.com/track/track-1');
-  for (const image of ['.art', '.logo']) await expect(card.locator(image)).toHaveJSProperty('complete', true);
-  for (const image of ['.art', '.logo']) await expect(card.locator(image)).not.toHaveJSProperty('naturalWidth', 0);
+  await expect(card.locator('.art')).toHaveJSProperty('complete', true);
+  await expect(card.locator('.art')).not.toHaveJSProperty('naturalWidth', 0);
+  await expect(card.locator('.logo path')).toBeVisible();
 }
 
 test('the demo page shows the card in an iframe, within its CSP', async ({ page, card, browserErrors }) => {

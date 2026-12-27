@@ -6,6 +6,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 
 ## [Unreleased]
 
+- The repository no longer contains the Spotify logo. The first build downloads it from Spotify, and there are [steps](docs/setup.md#download-of-the-logo) for when that isn't possible. The card looks the same
 - The README card is now always 460px wide and 174px high. Its width used to change with the length of the title, which moved the layout of the README. The size is also the same without a track and when the track couldn't be loaded. The new setting `CARD_WIDTH` changes the width, from 280 to 800px
 - When the card for sites doesn't fit in the height of its iframe, it now says "Too small to show the track" instead of being cut off at the bottom. The height that it needs appears as an error in the browser console
 - Removed the layout without the artwork that the README card used at about 46–67% of its original size. Below about 68%, the card now shows "Too small to show the track" instead of the track. Without the artwork the card loses its appeal, so smaller sizes aren't supported
@@ -50,4 +51,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: b87699137a121bd2). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 290c6928c1fe87d8). Run `npm run docs:stamp` after updating. -->

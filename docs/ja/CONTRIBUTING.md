@@ -31,7 +31,7 @@ AI ツールに入れてよい Spotify のものは、Spotify の開発者向け
 - モデルの学習や改良に使われない
 - ほかの第三者に開示されない
 
-学習を止める設定だけでは、1つ目を満たせないことがあります。会話を削除まで保存するプランが多いためです。このリポジトリには Spotify のロゴと、Spotify の文書をもとにした説明が入っているので、AI ツールにリポジトリを読ませるだけでも、この条件がかかるものとして扱います。
+学習を止める設定だけでは、1つ目を満たせないことがあります。会話を削除まで保存するプランが多いためです。このリポジトリには Spotify の文書をもとにした説明が入っているので、AI ツールにリポジトリを読ませるだけでも、この条件がかかるものとして扱います。
 
 保守する人は、2027-01-07 から、このリポジトリの開発に使う AI を、手元で動かし外部に送信しないモデルに限ります。手元のモデルなら提供者への送信が起きず、上の3つの条件に触れないと読めるためです。これは条文の解釈で、Spotify に確かめたものではありません。公式の説明が出たら見直します。手元のモデルでも、入れてよいものの範囲は変わりません。
 
@@ -82,13 +82,13 @@ npm run lint:ja
 npm run lint:en
 ```
 
-`build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
+`build` と `cf deploy` は、デプロイするものと同じバンドルを作り、アップロードせずに検査します。`build` は Spotify のロゴも[ダウンロードします](setup.md#ロゴのダウンロード)。最後の2つは文書の検査で、[文書と言語](#文書と言語)で説明します。
 
 コードの整形には [Prettier](https://prettier.io/) を使います。`format:check` が失敗したら、`npm run format` で直せます。文書と HTML は対象外です（理由は `.prettierignore` にあります）。
 
 ### ブラウザでのテスト
 
-`npm run test:e2e` は、ビルドした Worker を手元で動かし、カードを Chromium で開きます（`e2e/`）。Spotify の応答は架空の曲に差し替えてあり、`.dev.vars` は読みません。初回だけ、`npx playwright install --only-shell chromium` で Chromium を入れてください。CI では、ロゴの大きさを測るテストを Firefox と WebKit でも動かします。
+`npm run test:e2e` は、ビルドした Worker を手元で動かし、カードを Chromium で開きます（`e2e/`）。Spotify の応答は架空の曲に、ロゴは架空の形に差し替えてあり、`.dev.vars` は読みません。このときのビルド（`npm run build -- --mode e2e`）はデプロイしないでください。初回だけ、`npx playwright install --only-shell chromium` で Chromium を入れてください。CI では、ロゴの大きさを測るテストを Firefox と WebKit でも動かします。
 
 細かい振る舞いのテストは `src/spec/` に書きます。`e2e/` に足すのは、CSP や iframe のように、本物のブラウザでしか確かめられないものだけです。
 
@@ -149,7 +149,7 @@ Pull Request に差分を表示する [GitHub のカバレッジ機能](https://
 
 正しい語が指摘されるときは、日本語なら `.yomiyasu-words/allow.txt`、英語なら `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` に足します。英語の1か所だけを除くときは、`<!-- vale Google.Passive = NO -->` と `<!-- vale Google.Passive = YES -->` のように、規則の名前を書いて囲みます。
 
-リンク切れは、`.github/workflows/links.yml` が週に1回調べます。GitHub は、60日間活動の無い公開リポジトリの定期実行を自動で止めます。しばらく間が空いたあとは、Actions の Check links を開き、止まっていたら有効に戻してください。
+リンク切れと、ロゴをダウンロードできるかは、`.github/workflows/links.yml` が週に1回調べます。GitHub は、60日間活動の無い公開リポジトリの定期実行を自動で止めます。しばらく間が空いたあとは、Actions の Check links を開き、止まっていたら有効に戻してください。
 
 yomiyasu は `.claude/skills/yomiyasu` に入れてあり、Claude Code から推敲のスキルとしても使えます。中身は書き換えず、更新するときは `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <版>` で入れ直します。
 

@@ -6,6 +6,7 @@ import { createApp } from '../app.js';
 import { MARK_TTL_MS } from '../cache/fetchOnce.js';
 import { artCache, nowPlayingCache } from '../cache/index.js';
 import { REQUIRED_ENV } from '../config.js';
+import { LOGO_COLORS } from '../render/spotifyLogo.js';
 import { BADGE_DEADLINE_MS } from '../routes/badge.js';
 import { collectNowPlaying } from '../core/collect.js';
 import { RATE_LIMIT, bindingRateLimiter, rateLimitKey } from '../http/rateLimit.js';
@@ -353,7 +354,7 @@ describe('/embed', () => {
       '<a class="card" href="https://open.spotify.com/track/track-1" target="_blank" rel="noopener noreferrer"',
     );
     expect(html).toContain('<p class="track">Midnight Drive</p>');
-    expect(html).toContain('<img class="logo" src="/spotify-logo.svg?theme=dark" alt="Spotify">');
+    expect(html).toContain('<span class="logo-box" role="img" aria-label="Spotify" lang="en"><svg');
     expect(html).toContain('<script src="/embed-refresh.js"></script>');
   });
 
@@ -371,12 +372,12 @@ describe('/embed', () => {
     ['?theme=nope', 'dark', true],
     ['?theme=light', 'light', false],
     ['?theme=dark', 'dark', false],
-  ])(
+  ] as const)(
     'uses the theme for %s (logo: %s, follows the viewer: %s), without painting outside the card',
     async (query, logo, auto) => {
       givenPlaying(aSpotifyTrack());
       const html = await (await get(`/embed${query}`)).text();
-      expect(html).toContain(`src="/spotify-logo.svg?theme=${logo}"`);
+      expect(html).toMatch(new RegExp(`class="logo"[^>]* fill="${LOGO_COLORS[logo]}"`));
       expect(html.includes('prefers-color-scheme: light')).toBe(auto);
       expect(html).toContain('body { margin: 0; padding: 4px; }');
       // With the name of a theme, the background would turn opaque in iframes on sites with another color scheme
@@ -396,15 +397,6 @@ describe('/embed', () => {
 
   it('is shown by the demo page in an iframe, as on other sites', () => {
     expect(readFileSync('public/index.html', 'utf8')).toContain('<iframe src="/embed"');
-  });
-});
-
-describe('/spotify-logo.svg', () => {
-  it('can be loaded as an image by /embed, and is not rate limited', async () => {
-    const res = await rateLimitedApp().request('/spotify-logo.svg?theme=light');
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toContain('image/svg+xml');
-    expect(await res.text()).toContain('fill="#000"');
   });
 });
 
@@ -471,8 +463,8 @@ describe('rate limiting', () => {
     expect(await res.text()).toContain('NOW PLAYING');
   });
 
-  it.each(['/health', '/spotify-logo.svg'])('does not count %s, which never calls Spotify', async (path) => {
-    expect((await rateLimitedApp().request(path)).status).toBe(200);
+  it('does not count /health, which never calls Spotify', async () => {
+    expect((await rateLimitedApp().request('/health')).status).toBe(200);
   });
 
   it('counts per client IP', async () => {

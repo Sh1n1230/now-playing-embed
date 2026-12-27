@@ -106,6 +106,6 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
 
 [MIT License](../../LICENSE)
 
-Spotify のロゴ（`src/render/spotifyLogo.ts` と、カードの中）は Spotify AB の商標で、MIT ライセンスの対象外です。Spotify から取得する曲の情報とジャケットも対象外です。使うときは Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) に従ってください。
+カードに出る Spotify のロゴは Spotify AB の商標で、MIT ライセンスの対象外です。このリポジトリには入れず、[ビルドのときにダウンロードします](setup.md#ロゴのダウンロード)。Spotify から取得する曲の情報とジャケットも対象外です。使うときは Spotify の [Design & Branding Guidelines](https://developer.spotify.com/documentation/design) に従ってください。
 
 このプロジェクトは Spotify とは関係がなく、Spotify の承認や後援を受けたものではありません。

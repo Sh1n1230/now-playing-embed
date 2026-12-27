@@ -13,7 +13,6 @@ import {
 } from './http/securityHeaders.js';
 import { badgeRoute } from './routes/badge.js';
 import { embedRoute, sendEmbedPage } from './routes/embed.js';
-import { logoRoute } from './routes/logo.js';
 import { openRoute, redirectToSpotify } from './routes/open.js';
 
 export function createApp(rateLimiter?: RateLimiter): Hono {
@@ -43,7 +42,6 @@ export function createApp(rateLimiter?: RateLimiter): Hono {
     c.header('Cache-Control', 'no-store');
     return c.json({ status: 'ok' });
   });
-  app.get('/spotify-logo.svg', logoRoute);
   // camo fetches the images in GitHub READMEs on behalf of viewers. Counting by client IP would put every reader of a README
   // in one bucket and make the card disappear, so this is exempt too. collectNowPlaying() limits the calls to Spotify
   app.get('/badge.svg', badgeRoute);

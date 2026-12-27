@@ -16,6 +16,7 @@ import {
 import type { EmbedOptions } from './embedOptions.js';
 import { BADGE_COLORS, explicitBadgeBox } from './explicitBadge.js';
 import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, LINK_LETTER_SPACING } from './linkBack.js';
+import { LOGO_COLORS } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 import { TOO_LOW_CLASS } from './tooLow.js';
 import { FONT_STACK, THEMES, type Theme, type ThemeName } from './theme.js';
@@ -52,7 +53,7 @@ export const TOO_SMALL_TEXT = STRINGS.tooSmall.join(' ');
 function variables(name: ThemeName, transparent: boolean): string {
   const theme: Theme = THEMES[name];
   const badge = Object.fromEntries(Object.entries(BADGE_COLORS[name]).map(([role, color]) => [`badge-${role}`, color]));
-  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}), ...badge })
+  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}), ...badge, logo: LOGO_COLORS[name] })
     .map(([role, color]) => `--np-${role}: ${color};`)
     .join(' ');
 }
@@ -117,7 +118,7 @@ ${bars}
 .idle { color: var(--np-muted); }
 .explicit { display: inline-grid; place-items: center; vertical-align: -0.15em; width: ${badge.diameter}px; height: ${badge.diameter}px; margin-left: ${badge.gap}px; border: ${badge.ring}px solid var(--np-badge-ring); border-radius: 50%; background: var(--np-badge-disc); color: var(--np-badge-text); font-size: ${badge.fontSize}px; font-weight: 800; line-height: 1; }
 .artist { font-size: ${ARTIST_SIZE}px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }
-.logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; }
+.logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; fill: var(--np-logo); }
 .listen { display: flex; justify-content: flex-end; align-items: center; gap: 6px; height: ${LINK_BAND_HEIGHT}px; margin: ${PADDING}px 0 -${PADDING}px; border-top: 1px solid var(--np-border); font-size: ${LINK_FONT_SIZE}px; font-weight: 700; letter-spacing: ${LINK_LETTER_SPACING}px; color: var(--np-muted); white-space: nowrap; }
 .listen svg { flex: none; width: 7px; height: 7px; fill: none; stroke: currentColor; stroke-width: 0.23; stroke-linecap: round; stroke-linejoin: round; }
 .too-small { display: none; margin: 0; font-family: ${FONT_STACK}; font-size: 11px; line-height: 1.3; font-weight: 600; color: var(--np-muted); }

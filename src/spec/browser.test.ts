@@ -180,22 +180,15 @@ describe('content of the card', () => {
   });
 
   it.each([
-    ['dark', 'dark', null],
-    ['light', 'light', null],
-    ['auto', 'dark', 'light'],
-  ])(
-    'adds the Spotify logo in a color that fits the background of the theme (%s)',
-    async (theme, color, lightColor) => {
-      await open(aNowPlaying(), `theme=${theme}`);
-      const logo = root().querySelector('.logo');
-      expect([logo?.getAttribute('src'), logo?.getAttribute('alt')]).toEqual([
-        `/spotify-logo.svg?theme=${color}`,
-        'Spotify',
-      ]);
-      const light = root().querySelector('source')?.getAttribute('srcset') ?? null;
-      expect(light).toBe(lightColor && `/spotify-logo.svg?theme=${lightColor}`);
-    },
-  );
+    ['dark', ['#fff']],
+    ['light', ['#000']],
+    ['auto', ['#fff', '#000']],
+  ])('adds the Spotify logo in a color that fits the background of the theme (%s)', async (theme, colors) => {
+    await open(aNowPlaying(), `theme=${theme}`);
+    expect(root().querySelector('.logo-box[role="img"]')?.getAttribute('aria-label')).toBe('Spotify');
+    expect(css()).toMatch(/\.logo \{[^}]*fill: var\(--np-logo\)/);
+    expect([...css().matchAll(/--np-logo: (#\w+)/g)].map(([, value]) => value)).toEqual(colors);
+  });
 
   it('says that nothing is playing when there is no track', async () => {
     await open(aNowPlaying({ is_playing: false, track: null }));
@@ -246,12 +239,12 @@ describe('appearance', () => {
     return cardStyles(readEmbedOptions((name) => params.get(name) ?? undefined));
   };
 
-  it('loads only the artwork and the logo, and no other files from its CSS', async () => {
+  it('loads only the artwork, and no other files from its CSS', async () => {
     await open(aNowPlaying(), 'theme=dark');
     const loaded = [...root().querySelectorAll('[src], [srcset]')].map(
       (node) => node.getAttribute('src') ?? node.getAttribute('srcset'),
     );
-    expect(loaded).toEqual([ART_300, '/spotify-logo.svg?theme=dark']);
+    expect(loaded).toEqual([ART_300]);
     expect(css()).not.toMatch(/url\(|@import/);
   });
 

@@ -31,7 +31,7 @@ Use only tools that meet all three of these conditions for what you send:
 - It isn't used to train or improve models
 - It isn't disclosed to any other third party
 
-Turning off training may not be enough for the first condition, because many plans keep conversations until you delete them. This repository contains the Spotify logo and explanations based on Spotify's documentation, so these conditions are treated as applying even when an AI tool only reads the repository.
+Turning off training may not be enough for the first condition, because many plans keep conversations until you delete them. This repository contains explanations based on Spotify's documentation, so these conditions are treated as applying even when an AI tool only reads the repository.
 
 From 2027-01-07, the maintainer uses only AI models that run locally and send nothing outside to develop this repository. With a local model, nothing is sent to a provider, so the three conditions above can be read as not applying. This is an interpretation of the terms, and Spotify hasn't confirmed it. It will be reviewed if an official explanation appears. What you can give to an AI is the same with a local model.
 
@@ -82,13 +82,13 @@ npm run lint:ja
 npm run lint:en
 ```
 
-`build` and `cf deploy` build the same bundle that gets deployed and check it without uploading. The last two check the documents. See [Documents and languages](#documents-and-languages).
+`build` and `cf deploy` build the same bundle that gets deployed and check it without uploading. `build` also [downloads the Spotify logo](docs/setup.md#download-of-the-logo). The last two check the documents. See [Documents and languages](#documents-and-languages).
 
 The code is formatted with [Prettier](https://prettier.io/). If `format:check` fails, run `npm run format` to fix it. Documents and HTML aren't included (`.prettierignore` explains why).
 
 ### Tests in a browser
 
-`npm run test:e2e` runs the built Worker on your machine and opens the card in Chromium (`e2e/`). Spotify's responses are replaced with a fictional track, and `.dev.vars` isn't read. The first time, install Chromium with `npx playwright install --only-shell chromium`. CI also runs the test that measures the logo in Firefox and WebKit.
+`npm run test:e2e` runs the built Worker on your machine and opens the card in Chromium (`e2e/`). Spotify's responses are replaced with a fictional track and the logo with a fictional shape, and `.dev.vars` isn't read. Don't deploy the build made for this (`npm run build -- --mode e2e`). The first time, install Chromium with `npx playwright install --only-shell chromium`. CI also runs the test that measures the logo in Firefox and WebKit.
 
 Write tests for detailed behavior in `src/spec/`. Add to `e2e/` only what needs a real browser to check, such as CSP and iframes.
 
@@ -149,7 +149,7 @@ For both commands, CI fails only on errors. Follow the other findings only when 
 
 If a correct word is reported, add it to `.yomiyasu-words/allow.txt` for Japanese or to `.vale/styles/config/vocabularies/NowPlayingEmbed/accept.txt` for English. To exempt a single place in English, surround it with the name of the rule, as in `<!-- vale Google.Passive = NO -->` and `<!-- vale Google.Passive = YES -->`.
 
-`.github/workflows/links.yml` looks for broken links once a week. GitHub automatically turns off scheduled runs in public repositories that had no activity for 60 days. After a long break, open Check links under Actions, and turn it on again if it's off.
+`.github/workflows/links.yml` looks for broken links once a week, and checks that the logo can still be downloaded. GitHub automatically turns off scheduled runs in public repositories that had no activity for 60 days. After a long break, open Check links under Actions, and turn it on again if it's off.
 
 yomiyasu is in `.claude/skills/yomiyasu`, and Claude Code can also use it as a skill for revising text. Don't edit its contents. To update it, reinstall it with `gh skill install nanaism/yomiyasu yomiyasu --agent claude-code --scope project --force --pin <version>`.
 
@@ -220,4 +220,4 @@ This guide and the design decisions are based on the following documents. Not ev
 | [Brutalist Web Design](https://brutalist-web.design/), [Motherfucking Website](https://motherfuckingwebsite.com/) | Light pages, readability, how links look, and a working back button |
 | [Just for Fun. No, Really.](https://justforfunnoreally.dev/) | Not aiming for users or revenue |
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: 99a4fd93e44916ab). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: a7b75921067ccd61). Run `npm run docs:stamp` after updating. -->

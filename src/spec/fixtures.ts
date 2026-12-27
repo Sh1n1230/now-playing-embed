@@ -20,3 +20,6 @@ export function aSpotifyTrack(overrides: Partial<SpotifyTrack> = {}): SpotifyTra
     ...overrides,
   };
 }
+
+/** Stands in for the Spotify logo: a plain box over the whole viewBox, so that tests can measure its size. */
+export const FICTIONAL_LOGO: readonly string[] = ['M0 0H823.46V225.25H0z'];
