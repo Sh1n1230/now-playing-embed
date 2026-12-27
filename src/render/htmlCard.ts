@@ -6,6 +6,7 @@
  */
 import { LABEL_SEPARATOR, describeCard, type CardContent } from './content.js';
 import { BARS } from './equalizer.js';
+import { ARROW_PATH } from './linkBack.js';
 import { STRINGS } from './strings.js';
 import { escapeXml } from './text.js';
 import type { ThemeOption } from './theme.js';
@@ -30,10 +31,19 @@ export function renderHtmlCard(nowPlaying: NowPlayingResponse | null, theme: The
   }
   const artist = track.artist ? `<p class="artist">${esc(track.artist)}</p>` : '';
   const body = `<div class="body">${label}<p class="track">${esc(track.name)}</p>${artist}${renderLogo(theme)}</div>`;
-  const inner = `${renderArt(track.album_art_url)}${body}`;
+  const inner = `<div class="main">${renderArt(track.album_art_url)}${body}</div>`;
   if (!isHttps(track.spotify_url)) return `<div class="card">${inner}</div>`;
   // Spotify refuses to be displayed inside a frame, so open a new tab
-  return `<a class="card" href="${esc(track.spotify_url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(content.speech + STRINGS.openInSpotify)}">${inner}</a>`;
+  return `<a class="card" href="${esc(track.spotify_url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(content.speech + STRINGS.openInSpotify)}">${inner}${renderLinkBand()}</a>`;
+}
+
+/**
+ * The band that names the link, which only a card that links to Spotify has (src/render/linkBack.ts).
+ * The aria-label of the link already says where it goes, so screen readers skip the band.
+ */
+function renderLinkBand(): string {
+  const arrow = `<svg viewBox="-0.15 -0.15 1.3 1.3" aria-hidden="true"><path d="${ARROW_PATH}"/></svg>`;
+  return `<span class="listen" lang="en" aria-hidden="true">${esc(STRINGS.listenOnSpotify)}${arrow}</span>`;
 }
 
 /** Fixed text is marked as English. Screen readers keep an unknown language for the names of tracks and artists. */

@@ -75,6 +75,19 @@ test('an iframe too narrow for the card side by side stacks it, and a narrower o
   expect(logo.x + logo.width).toBeLessThanOrEqual(160);
   await expect(frame.locator('.too-small')).toBeHidden();
 
+  // So is the text that names the link to Spotify, down to the smallest width that shows the track
+  for (const width of ['160', '118']) {
+    await page.locator('iframe').evaluate((iframe, value) => iframe.setAttribute('width', value), width);
+    await expect.poll(async () => (await box('a.card')).width).toBeLessThanOrEqual(Number(width) - 8);
+    const overflow = await frame.locator('.listen').evaluate((band) => {
+      const text = document.createRange();
+      text.selectNodeContents(band);
+      const [inner, outer] = [text.getBoundingClientRect(), band.getBoundingClientRect()];
+      return Math.max(outer.left - inner.left, inner.right - outer.right, inner.bottom - outer.bottom, 0);
+    });
+    expect(overflow, `${width}px`).toBeLessThan(1);
+  }
+
   await page.locator('iframe').evaluate((iframe) => iframe.setAttribute('width', '110'));
   await expect(frame.locator('.too-small')).toBeVisible();
   await expect(frame.locator('.too-small')).toHaveText('Too small to show the track');
@@ -147,7 +160,7 @@ test(
     expect(drawn.filter(({ width, logo }) => width <= smallest && logo > 0)).toEqual([]);
 
     // A low box shrinks the card as well, and below the narrow layout it shows no logo either
-    for (const height of [120, lowest + 1]) {
+    for (const height of [Math.round(cardHeight * 0.86), lowest + 1]) {
       expect(await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`)).toBeGreaterThanOrEqual(70);
     }
     expect(await logoWidth(`width: 460px; height: ${lowest}px; object-fit: contain`)).toBe(0);
