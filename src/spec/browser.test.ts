@@ -89,7 +89,7 @@ function givenResponses(...responses: (NowPlayingResponse | number)[]) {
 describe('content of the card', () => {
   it('shows the track and makes the whole card a link to Spotify in a new tab', async () => {
     await open(aNowPlaying());
-    expect(card().textContent).toBe('NOW PLAYINGMidnight DriveNeon District');
+    expect(card().textContent).toBe('NOW PLAYINGMidnight DriveNeon DistrictLISTEN ON SPOTIFY');
     expect(card().getAttribute('href')).toBe('https://open.spotify.com/track/track-1');
     expect(card().getAttribute('target')).toBe('_blank');
     expect(card().getAttribute('rel')).toBe('noopener noreferrer');
@@ -114,6 +114,17 @@ describe('content of the card', () => {
     const styles = cardStyles({ theme: 'dark', transparent: true, maxWidth: 460 });
     expect(styles).toContain(`--np-badge-disc: ${BADGE_COLORS.dark.disc};`);
     expect(styles).toContain(`--np-badge-text: ${BADGE_COLORS.dark.text};`);
+  });
+
+  it('names the link with "LISTEN ON SPOTIFY" in a band that screen readers skip, only where the card is a link', async () => {
+    await open(aNowPlaying());
+    const band = card().querySelector('.listen');
+    expect(band?.textContent).toBe('LISTEN ON SPOTIFY');
+    expect(band?.getAttribute('aria-hidden')).toBe('true');
+    await open(aNowPlaying({ track: aTrack({ spotify_url: '' }) }));
+    expect(root().querySelector('.listen')).toBeNull();
+    await open(aNowPlaying({ is_playing: false, track: null }));
+    expect(root().querySelector('.listen')).toBeNull();
   });
 
   it('does not parse strings from Spotify as HTML, and ignores URLs that are not https', async () => {
@@ -146,14 +157,14 @@ describe('content of the card', () => {
     const last = (played_at: string | null) => aNowPlaying({ is_playing: false, played_at });
     givenResponses(last(at(7, 2025)), last(null));
     await open(last(at(7)));
-    expect(card().textContent).toBe('LAST PLAYED · Aug 5 09:04 GMT+9Midnight DriveNeon District');
+    expect(card().textContent).toBe('LAST PLAYED · Aug 5 09:04 GMT+9Midnight DriveNeon DistrictLISTEN ON SPOTIFY');
     expect(root().querySelector('time')?.dateTime).toBe(at(7));
     expect(card().getAttribute('aria-label')).toContain('Last played (Aug 5 09:04 GMT+9): ');
     expect(root().querySelector('.eq')).toBeNull();
     await advance(30 * SECOND);
     expect(card().textContent).toContain('Aug 5, 2025 09:04 GMT+9');
     await advance(30 * SECOND);
-    expect(card().textContent).toBe('LAST PLAYEDMidnight DriveNeon District');
+    expect(card().textContent).toBe('LAST PLAYEDMidnight DriveNeon DistrictLISTEN ON SPOTIFY');
   });
 
   it.each([
@@ -208,7 +219,9 @@ describe('the SVG card and the HTML card', () => {
     const texts = [...svg.querySelectorAll('text:not([aria-hidden], [display="none"] *)')].map(
       (node) => node.textContent,
     );
-    const html = [...root().querySelectorAll('.label, .track, .artist, .idle')].map((node) => node.textContent);
+    const html = [...root().querySelectorAll('.label, .track, .artist, .listen, .idle')].map(
+      (node) => node.textContent,
+    );
     expect(html).toEqual(texts);
     const speech = card().getAttribute('aria-label')?.replace(STRINGS.openInSpotify, '') ?? html.at(-1);
     expect(svg.documentElement.getAttribute('aria-label')).toBe(speech);
@@ -254,6 +267,22 @@ describe('appearance', () => {
   it('shrinks to fit the content, and fills the frame only with full', () => {
     expect(styles()).toContain('width: fit-content;');
     expect(styles('max_width=full')).toContain('width: 100%;');
+  });
+
+  it('stacks the artwork above the text below 238px, and says that the frame is too small below 118px (logo of 80px)', () => {
+    expect(styles()).toContain('@media (width < 238px) {\n  .main { flex-direction: column;');
+    expect(styles()).toContain('@media (width < 118px) { .root { display: none; } .too-small { display: block; } }');
+  });
+
+  it('keeps the "too small" text outside the card that the script replaces, in the colors of the theme', async () => {
+    givenResponses(aNowPlaying({ track: aTrack({ name: 'Second Song' }) }));
+    await open(aNowPlaying(), 'theme=light');
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Second Song');
+    const tooSmall = document.querySelector('body > p.too-small');
+    expect(tooSmall?.textContent).toBe(STRINGS.tooSmall.join(' '));
+    expect(tooSmall?.getAttribute('lang')).toBe('en');
+    expect(css()).toContain(`.root, .too-small { --np-bg: ${THEMES.light.bg}`);
   });
 
   it('makes the background transparent with transparent=true', () => {
@@ -373,10 +402,30 @@ describe('updates', () => {
   });
 
   it('keep a drawn track when Retry-After is not longer than the interval', async () => {
-    respondTo('/embed', () => new Response('', { status: 429, headers: { 'Retry-After': '30' } }));
+    respondTo('/embed', () => new Response('', { status: 503, headers: { 'Retry-After': '30' } }));
     await open(aNowPlaying());
     await advance(30 * SECOND);
     expect(card().textContent).toContain('Midnight Drive');
+  });
+
+  it('show the card of a 429 (the track that the Worker has cached) and wait for Retry-After', async () => {
+    const later = aNowPlaying({ track: aTrack({ name: 'Second Song' }) });
+    respondTo('/embed', () => new Response(pageFor(later, query), { status: 429, headers: { 'Retry-After': '60' } }));
+    await open(aNowPlaying());
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Second Song');
+    await advance(59 * SECOND);
+    expect(fetches()).toBe(1);
+    await advance(1 * SECOND);
+    expect(fetches()).toBe(2);
+    expect(card().textContent).toContain('Second Song');
+  });
+
+  it('say that the track could not be loaded when a 429 has no cached track', async () => {
+    respondTo('/embed', () => new Response(pageFor(null, query), { status: 429, headers: { 'Retry-After': '60' } }));
+    await open(aNowPlaying());
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Could not load the track');
   });
 
   it('wait for Retry-After even when the tab becomes visible again', async () => {

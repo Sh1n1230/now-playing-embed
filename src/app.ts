@@ -68,7 +68,8 @@ function rateLimited(c: Context, retryAfterSeconds: number): Response {
   c.header('Retry-After', String(retryAfterSeconds));
   // The link on the card must lead to its track. The cache can tell which one without a call to Spotify
   if (c.req.path === '/open') return redirectToSpotify(c, cachedNowPlaying()?.track?.spotify_url);
-  // The iframe shows the body, so show a card that says why instead of an error in JSON
-  if (c.req.path === '/embed') return sendEmbedPage(c, null, 429);
+  // The iframe shows the body, so show a card instead of an error in JSON: the cached track, as /open does, or "could not load".
+  // The script of the page shows this card too (src/embed/polling.ts)
+  if (c.req.path === '/embed') return sendEmbedPage(c, cachedNowPlaying() ?? null, 429);
   return sendError(c, 429, 'rate_limited', 'Too many requests, please try again later.');
 }

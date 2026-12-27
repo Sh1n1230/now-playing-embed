@@ -17,12 +17,19 @@ import {
 } from './layout.js';
 import { THEMES, FONT_STACK, type Theme, type ThemeName, type ThemeOption } from './theme.js';
 import { explicitBadgeLightRules, explicitBadgeSpace, renderExplicitBadge } from './explicitBadge.js';
+import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, linkWidth, renderLinkBand } from './linkBack.js';
 import { escapeXml, svgIdSuffix, truncateToWidth, visualWidth, wrapToWidth } from './text.js';
-import { LOGO_WIDTHS, layerStyles, renderLayers, type CardSize } from './sizes.js';
+import { LOGO_WIDTHS, layerStyles, renderLayers, type CardSize, type SizeName } from './sizes.js';
 import { LOGO_COLORS, logoBox, renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 
+/** Height of the part with the track. The band with the link to Spotify is below it */
 const HEIGHT = PADDING + ART_SIZE + PADDING;
+/**
+ * Font size of the band in each layout. A layout for a smaller size is shown smaller, so its text is larger, as the other
+ * text of the layout is. Small enough that the band fits in the narrowest card (with the narrow logo and a short title)
+ */
+const LINK_SIZES: Record<SizeName, number> = { full: LINK_FONT_SIZE, narrow: 13 };
 const TEXT_X = PADDING + ART_SIZE + ART_GAP;
 const TEXT_WIDTH = MAX_WIDTH - TEXT_X - PADDING;
 // SVG places text by its baseline, so these have no counterpart in the CSS of the HTML card
@@ -67,14 +74,25 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     LOGO_WIDTHS.narrow,
     labelWidth(label, NARROW_LABEL_SIZE),
   );
-  const size = frameSize(TEXT_X + textWidth + PADDING, HEIGHT);
+  const bandWidth = Math.max(...Object.values(LINK_SIZES).map(linkWidth));
+  const size = frameSize(Math.max(TEXT_X + textWidth, PADDING + bandWidth) + PADDING, HEIGHT + LINK_BAND_HEIGHT);
+  const band = (layer: SizeName) =>
+    renderLinkBand(
+      { left: PADDING, right: size.width - PADDING, top: HEIGHT, fontSize: LINK_SIZES[layer] },
+      colors.linkBand,
+    );
   const art = renderArt(artDataUri, colors, idSuffix);
   const full = `${playing ? equalizer(TEXT_X, colors) : ''}
     ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
-    ${renderTrack(titleLines, artistLines, track.explicit, colors)}`;
+    ${renderTrack(titleLines, artistLines, track.explicit, colors)}
+    ${band('full')}`;
   // The artwork is in the same place in both layouts that have it, and it is large, so it is written once
   const artClass = `now-playing-art-${idSuffix}`;
-  const layers = { full, narrow: renderNarrow(content, track, size, colors), small: renderSmall(track, size, colors) };
+  const layers = {
+    full,
+    narrow: `${renderNarrow(content, track, size, colors)}
+    ${band('narrow')}`,
+  };
   return renderFrame(
     content.speech,
     size,
@@ -102,15 +120,10 @@ function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize,
     ${renderLogoAtBottom(LOGO_WIDTHS.narrow, TEXT_X, colors)}`;
 }
 
-/** Layout without the artwork, which the guidelines allow where space is limited, and without the label. */
-function renderSmall(track: TrackSummary, size: CardSize, colors: Colors): string {
-  const x = logoBox(LOGO_WIDTHS.small).clearSpace;
-  const space = size.width - x - PADDING;
-  return `${renderLines(track, { x, space, title: { size: 22, y: 24 }, artist: { size: 20, y: 46 } }, colors)}
-    ${renderLogoAtBottom(LOGO_WIDTHS.small, x, colors)}`;
-}
-
-/** Shown where even the largest logo would be too small. Track information must not be shown without the logo. */
+/**
+ * Shown where even the logo of the narrow layout would be too small. Track information must not be shown without the logo, and
+ * the card does not drop the artwork to make room for a larger logo (#120).
+ */
 function renderTooSmall({ width }: CardSize, colors: Colors): string {
   const size = Math.min(40, (width - 2 * PADDING) / Math.max(...STRINGS.tooSmall.map(visualWidth)));
   return STRINGS.tooSmall
@@ -232,6 +245,15 @@ class Colors {
     return `class="now-playing-${role}" fill="${this.value(role)}"`;
   }
 
+  /** The band with the link to Spotify: the divider in the color of the border, the text and the arrow in the color of the artist */
+  get linkBand(): { divider: string; text: string; arrow: string } {
+    return {
+      divider: this.fill('border'),
+      text: this.fill('muted'),
+      arrow: `class="now-playing-arrow" stroke="${this.value('muted')}"`,
+    };
+  }
+
   get rootClass(): string {
     return this.auto ? ' class="now-playing-auto"' : '';
   }
@@ -249,6 +271,7 @@ class Colors {
     .now-playing-auto .now-playing-bg { stroke: ${light.border}; }
     .now-playing-auto .now-playing-logo { fill: ${LOGO_COLORS.light}; }
     ${explicitBadgeLightRules('.now-playing-auto').join('\n    ')}
+    .now-playing-auto .now-playing-arrow { stroke: ${light.muted}; }
   }</style>`;
   }
 }

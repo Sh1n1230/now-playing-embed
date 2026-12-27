@@ -8,7 +8,7 @@ This document explains what the card shows, how it shows it, and why. Before you
 
 - It's only for Spotify. Features that combine it with tracks or lyrics from other music services aren't accepted.
 - It doesn't use AI. Spotify's terms forbid passing track information to AI.
-- It doesn't show podcasts. While one is playing, the card shows the last played track with its time.
+- It doesn't show podcasts or audiobooks. While one is playing, the card shows the last played track as "LAST PLAYED" with its time, so it can't be taken for what is playing now.
 - Track information is only shown as a card with the Spotify logo and a link to the track, never as data such as JSON. Spotify's Developer Policy forbids offering track information or artwork as a service of its own (II.4) and making data transferable to other services (III.9).
 
 ## Colors and size
@@ -19,16 +19,17 @@ The card shrinks to fit its content, so that a short title doesn't leave empty s
 
 When a card on a site is narrow, the artwork shrinks so that the text stays at least 120px wide. The whole artwork shrinks in proportion and is never cropped. If the text became narrower first, it would break in the middle of words and be hard to read.
 
+When the iframe is less than 238px wide and the artwork and the text no longer fit side by side even with the smaller artwork, the artwork moves to the top, with the text below it. The artwork is not hidden, and the logo stays 80px wide. The card gets taller, so if the iframe is not tall enough, the bottom of the card is cut off. Below 118px, the logo no longer fits, so neither the track information nor the logo is shown, and the card shows "Too small to show the track" instead. This is the same as the smallest size of the image for READMEs.
+
 The Spotify logo is never shown less than 70px wide, which is the minimum size in the Design & Branding Guidelines. In a narrow place, such as a column of a table or a phone, the image for READMEs shrinks together with its logo and text. So the card switches its layout to suit the size at which the image is really shown.
 
 | Size shown (compared with the original size) | Layout |
 |---|---|
 | About 92% or more | The normal layout |
 | About 68–91% | The logo and the text are larger, and the title and the artist take one line each. The time and the bars are left out when they don't fit |
-| About 46–67% | Only the title, the artist, and the logo, without the artwork and the label |
-| Less than that | Neither the track nor the logo, only "Too small to show the track" |
+| Less than that | Neither the track, the logo, nor the artwork, only "Too small to show the track" |
 
-The artwork can be left out because the guidelines allow that where space is limited. At the smallest size the track is left out too, because track information is never shown without the logo.
+The guidelines allow the artwork to be left out where space is limited, but the card has no layout that drops the artwork to make the logo larger. Without the artwork the card loses its appeal, so sizes small enough to drop it aren't supported. In a narrow column of a table or on a small screen, even the title can't be seen, and that is intended. At the smallest size the track is left out, because track information is never shown without the logo.
 
 The artwork has a corner radius of 4px. The Design & Branding Guidelines ask for 4px on small and medium devices and 8px on large ones. An image in a README can't change its corners to suit the viewer's screen, and the artwork is only 112px wide, so every card uses 4px.
 
@@ -45,6 +46,14 @@ Tracks that Spotify marks as explicit get a badge right after the title: "19" in
 Which tracks get it follows `explicit` in Spotify's response. The card never hides it or adds it by its own judgment. Without the value, there's no badge.
 
 When the title wraps, the badge follows its last line. In every layout, the badge has the same size as next to the title of the normal layout. Screen readers hear "explicit" at the end of the description of the track.
+
+## Link to Spotify
+
+A card with a track is a link to Spotify as a whole. The card on a site goes to the page of the track, and the image in a README goes there through `/open`, which you add to it. The Design & Branding Guidelines ask that a link to Spotify uses OPEN SPOTIFY, PLAY ON SPOTIFY, or LISTEN ON SPOTIFY as its text. So the card has a divider at the bottom, and below it "LISTEN ON SPOTIFY" with an arrow, aligned right.
+
+It's in the color of the artist, so that it stands out less than the track. In the image for READMEs, the smaller a layout is shown, the larger this text is. A card without a track doesn't have it, because it shows no data from Spotify. Screen readers skip this band, because the description of the link ("opens in Spotify") says the same thing.
+
+The guidelines also ask that people can see the whole text of metadata that is truncated. The image for READMEs truncates the title and the artist with "…" when they don't fit. The way to see the whole text is the Spotify page of the track, which opens when you click the card. The card on a site never truncates them, and wraps them instead.
 
 ## Times
 
@@ -94,4 +103,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 0d63baecf3bae81c). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 552f6e7cc8c8916b). Run `npm run docs:stamp` after updating. -->

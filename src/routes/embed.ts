@@ -25,7 +25,7 @@ export async function embedRoute(c: Context): Promise<Response> {
   }
 }
 
-/** Also for a request over the rate limit (src/app.ts), which shows the "could not load" card. */
+/** Also for a request over the rate limit (src/app.ts), which shows the cached track or the "could not load" card. */
 export function sendEmbedPage(c: Context, nowPlaying: NowPlayingResponse | null, status: 200 | 429 | 503): Response {
   c.header('Content-Security-Policy', EMBED_PAGE_CSP);
   // The page holds track information. Keep it out of CDNs and browsers along the way (only the nowPlayingCache of the Worker holds it)
