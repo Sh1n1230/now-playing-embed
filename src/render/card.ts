@@ -117,7 +117,10 @@ function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize,
   const withTime = label + LABEL_SEPARATOR + when;
   const showsTime = when !== '' && fits(withTime, 0, NARROW_LABEL_MIN_SIZE);
   const text = showsTime ? withTime : label;
-  const fontSize = showsTime ? Math.min(NARROW_LABEL_SIZE, labelSizeFor(withTime, space)) : NARROW_LABEL_SIZE;
+  // Rounding in labelSizeFor() could otherwise end just below the smallest size, on a card exactly as wide as its label
+  const fontSize = showsTime
+    ? Math.max(NARROW_LABEL_MIN_SIZE, Math.min(NARROW_LABEL_SIZE, labelSizeFor(withTime, space)))
+    : NARROW_LABEL_SIZE;
   return `${bars ? equalizer(TEXT_X, colors) : ''}
     ${renderLabel(text, TEXT_X + (bars ? barsWidth : 0), colors.fill(playing ? 'accent' : 'muted'), fontSize)}
     ${renderLines(track, { x: TEXT_X, space, title: { size: 20, minSize: TITLE_SIZE, y: 47 }, artist: { size: 17, minSize: 14, y: 67 } }, colors)}
