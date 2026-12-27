@@ -15,7 +15,9 @@ This document explains what the card shows, how it shows it, and why. Before you
 
 However you add the card, its colors follow the dark or light setting of the viewer's OS. An image can't know the theme of the page that it's on, so following the GitHub theme takes [different markup](embedding.md#github-readme). The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
 
-The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
+The image for READMEs always has the same size. If it shrank to fit its content, the layout of the README would move each time the track changes. A short title leaves empty space on the right. The size is also the same without a track and when the track couldn't be loaded. You can change the width with `CARD_WIDTH` ([Settings](setup.md#settings)).
+
+The card on a site shrinks to fit its content, so that a short title doesn't leave empty space on the right. Whoever adds the iframe chooses its size, so the page doesn't move when the card shrinks.
 
 When a card on a site is narrow, the artwork shrinks so that the text stays at least 120px wide. The whole artwork shrinks in proportion and is never cropped. If the text became narrower first, it would break in the middle of words and be hard to read.
 
@@ -103,4 +105,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: a812d59eee60ed10). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: f7706d2b7ec6a559). Run `npm run docs:stamp` after updating. -->

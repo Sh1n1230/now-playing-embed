@@ -212,8 +212,8 @@ describe('the SVG card and the HTML card', () => {
     await open(nowPlaying);
     const svg = new DOMParser().parseFromString(
       nowPlaying
-        ? renderNowPlayingCard({ nowPlaying, artDataUri: null, theme: 'auto', timeZone: 'Asia/Tokyo' })
-        : renderUnavailableCard('auto'),
+        ? renderNowPlayingCard({ nowPlaying, artDataUri: null, theme: 'auto', timeZone: 'Asia/Tokyo', cardWidth: 460 })
+        : renderUnavailableCard('auto', 460),
       'image/svg+xml',
     );
     const texts = [...svg.querySelectorAll('text:not([aria-hidden], [display="none"] *)')].map(

@@ -37,7 +37,7 @@ function sendSvg(c: Context, svg: string): Response {
  */
 function unavailableBadge(c: Context): Response {
   c.header('X-Now-Playing-Error', 'spotify_unavailable');
-  return sendSvg(c, renderUnavailableCard(resolveThemeOption(c.req.query('theme'))));
+  return sendSvg(c, renderUnavailableCard(resolveThemeOption(c.req.query('theme')), config.cardWidth));
 }
 
 /** Failed fetches (null) are remembered only for a short time. fetchImageDataUri does not throw. */
@@ -82,6 +82,7 @@ export async function badgeRoute(c: Context): Promise<Response> {
       artDataUri,
       theme: resolveThemeOption(c.req.query('theme')),
       timeZone: config.timeZone,
+      cardWidth: config.cardWidth,
     }),
   );
 }
