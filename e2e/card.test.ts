@@ -27,7 +27,7 @@ test('the iframe shows the card on any site, within its CSP, and runs its script
   site,
   browserErrors,
 }) => {
-  site.serve(`<iframe src="${card}/embed" width="400" height="160"></iframe>`);
+  site.serve(`<iframe src="${card}/embed" width="400" height="240"></iframe>`);
   const script = page.waitForResponse(`${card}/embed-refresh.js`);
   await page.goto(site.origin);
   await expectTrack(page.frameLocator('iframe'));
@@ -92,6 +92,56 @@ test('an iframe too narrow for the card side by side stacks it, and a narrower o
   await expect(frame.locator('.too-small')).toBeVisible();
   await expect(frame.locator('.too-small')).toHaveText('Too small to show the track');
   await expect(frame.locator('main.root')).toBeHidden();
+});
+
+test('an iframe too low for the whole card shows no track, and says so to whoever added it', async ({
+  page,
+  card,
+  site,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  site.serve(`<iframe src="${card}/embed" width="468" height="150" style="border:0"></iframe>`);
+  await page.goto(site.origin);
+  const frame = page.frameLocator('iframe');
+  const resize = (name: string, value: number) =>
+    page.locator('iframe').evaluate((iframe, [n, v]) => iframe.setAttribute(String(n), String(v)), [name, value]);
+  await expect(frame.locator('.too-small')).toBeVisible();
+  await expect(frame.locator('a.card')).toBeHidden();
+  await expect.poll(() => errors.join()).toContain('The iframe is 150px high, but this card needs');
+
+  // It appears as soon as it fits, and exactly then
+  await resize('height', 240);
+  await expect(frame.locator('a.card')).toBeVisible();
+  await expect(frame.locator('.too-small')).toBeHidden();
+  const box = await frame.locator('a.card').evaluate((element) => element.getBoundingClientRect().bottom);
+  await resize('height', Math.ceil(box));
+  await expect(frame.locator('a.card')).toBeVisible();
+  await resize('height', Math.ceil(box) - 1);
+  await expect(frame.locator('a.card')).toBeHidden();
+
+  // A narrower iframe makes the card taller
+  await resize('height', 240);
+  await expect(frame.locator('a.card')).toBeVisible();
+  await resize('width', 160);
+  await expect(frame.locator('a.card')).toBeHidden();
+  await expect(frame.locator('.too-small')).toBeVisible();
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the card is shown only in an iframe as large as in the documents', async ({ page, card }) => {
+    for (const [width, height, visible] of [
+      [468, 240, true],
+      [468, 239, false],
+      [237, 400, false],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${card}/embed`);
+      await expect(page.locator('a.card')).toBeVisible({ visible });
+      await expect(page.locator('.too-small')).toBeVisible({ visible: !visible });
+    }
+  });
 });
 
 test('track information is not served without the card', async ({ page, card }) => {
