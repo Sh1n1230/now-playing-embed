@@ -28,6 +28,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - The time when a track was last played is now cut down to the minute before it's used. The card looks the same
 - **Breaking**: Removed the script tag (`embed.js`), the JSON at `/api/now-playing`, and the `CORS_ORIGIN` setting, so that track information is only shown as a card with the Spotify logo and a link to the track (Spotify's Developer Policy). Add the card to sites with the iframe (`/embed`) instead. The attributes of `embed.js` are available as query parameters of the same names (`max_width` for `data-max-width`). There is nothing like `data-target`. The Worker now draws the card of `/embed`, and calls Spotify when the card is opened. The iframe doesn't grow to fit the card, so choose its `height` yourself. The track opens in a new tab. If you have built or deployed from your own computer, delete the `public/embed.js` that is left there
 - Over the rate limit of this Worker (per IP address), `/open` now redirects to the track instead of the Spotify home page if the track was loaded within 30 seconds
+- Tracks that Spotify marks as explicit now get a "19" badge next to the title (Spotify's Design & Branding Guidelines)
 - Cards with a track now have a band at the bottom with the text LISTEN ON SPOTIFY, which shows that the card links to Spotify (Spotify's Design & Branding Guidelines). The image for READMEs and the card on a site are taller by that much
 - The iframe example is now 240 high instead of 200, because the new band makes the card taller. If you already added the iframe, change its `height` to 240
 - When the iframe of the card for sites is less than 238px wide, the artwork now moves to the top, with the text below it, so that the card no longer overflows and cuts off the logo. Below 118px, the track is not shown, and the card says "Too small to show the track"
@@ -46,4 +47,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: de21f2e936ad77f9). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: 8385e066de0dc063). Run `npm run docs:stamp` after updating. -->
