@@ -71,7 +71,7 @@ Node.js（22.23、24.22、26.12 のいずれか以降）、Cloudflare のアカ�
    サイトには、次の iframe を貼ります。
 
    ```html
-   <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+   <iframe src="https://your-worker.example/embed" width="468" height="240" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
    ```
 
 色や大きさの変え方など、細かい説明は[貼り方](embedding.md)にあります。

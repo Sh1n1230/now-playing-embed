@@ -12,6 +12,8 @@ This document explains the three ways to add the card, and what you can change i
 
 `/open` redirects to the Spotify page of the track on the card. If the track changes after the image was displayed, the redirect goes to the new track.
 
+Always add the image with the link to `/open`. Track information from Spotify has to link back to Spotify (Design & Branding Guidelines). The image alone makes a card without a link.
+
 The colors follow the dark or light setting of the viewer's OS. To fix them, use `badge.svg?theme=dark` or `badge.svg?theme=light`.
 
 People whose GitHub theme differs from the setting of their OS see a card in the opposite colors of the page. To follow the GitHub theme, add this HTML instead.
@@ -32,7 +34,7 @@ The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `c
 ## Site (iframe)
 
 ```html
-<iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+<iframe src="https://your-worker.example/embed" width="468" height="240" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
 ```
 
 You can change the following with the query (for example, `https://your-worker.example/embed?theme=dark&max_width=400`).
@@ -50,4 +52,4 @@ Make the iframe at least 238px wide. In a narrower one, the artwork moves to the
 
 The script tag (`embed.js`) of earlier versions has been removed, so that track information is never passed on as data without the logo and a link to the track ([Changelog](../CHANGELOG.md)).
 
-<!-- Translated from docs/ja/embedding.md (sha256: 37c162f68f1c836b). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 029a6c4743a0b55b). Run `npm run docs:stamp` after updating. -->

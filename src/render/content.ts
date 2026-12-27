@@ -39,7 +39,7 @@ export function describeCard(nowPlaying: NowPlayingResponse | null, timeZone?: s
     track,
     message: '',
     // Without an artist, do not end with "by"
-    speech: `${state}: ${track.artist ? `${track.name} by ${track.artist}` : track.name}`,
+    speech: `${state}: ${track.artist ? `${track.name} by ${track.artist}` : track.name}${track.explicit ? STRINGS.speechExplicit : ''}`,
   };
 }
 

@@ -8,6 +8,7 @@ import { fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
 import { ARTIST_SIZE, ART_GAP, ART_SIZE, LOGO_WIDTH, MAX_WIDTH, PADDING } from '../render/layout.js';
 import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
+import { BADGE_COLORS } from '../render/explicitBadge.js';
 import { THEMES } from '../render/theme.js';
 import { ART_300, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
 
@@ -33,6 +34,10 @@ function render(input: Partial<CardInput> = {}) {
   return { svg, root, layer };
 }
 
+/** Text of the track in a layer, without the band with the link to Spotify at the bottom */
+const trackTexts = (layer: Element) =>
+  [...layer.querySelectorAll('text')].filter((text) => !text.closest('.now-playing-link'));
+
 describe('SVG card', () => {
   it('draws the title and artist, and includes them for screen readers', () => {
     const { root } = render();
@@ -44,7 +49,7 @@ describe('SVG card', () => {
     const { root, layer } = render();
     expect(root.getAttribute('lang')).toBe('');
     const english = [...layer('full').querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
-    expect(english).toEqual(['NOW PLAYING']);
+    expect(english).toEqual(['NOW PLAYING', 'LISTEN ON SPOTIFY']);
     expect(renderUnavailableCard('dark')).toMatch(/^<svg [^>]*lang="en"/);
   });
 
@@ -58,7 +63,7 @@ describe('SVG card', () => {
   it('wraps a long title to 2 lines, truncates it, and puts the artist below', () => {
     const y = (name: string) => {
       const { layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
-      const texts = [...layer('full').querySelectorAll('text')];
+      const texts = trackTexts(layer('full'));
       return {
         lines: texts.filter((text) => text.getAttribute('font-size') === '17').length,
         artist: Number(texts.at(-1)?.getAttribute('y')),
@@ -80,6 +85,72 @@ describe('SVG card', () => {
     }
   });
 
+  describe('explicit badge', () => {
+    const explicit = (overrides: Parameters<typeof aTrack>[0] = {}, theme: CardInput['theme'] = 'dark') =>
+      render({ nowPlaying: aNowPlaying({ track: aTrack({ explicit: true, ...overrides }) }), theme });
+    const badgeOf = (layer: Element) => layer.querySelector('g[aria-hidden="true"]');
+    const titleOf = (layer: Element) =>
+      [...layer.querySelectorAll('text[font-weight="700"]')].filter(
+        (text) => !text.closest('g[aria-hidden], .now-playing-link'),
+      );
+
+    it('draws "19" right after the title in every layout with a track, and says "explicit" to screen readers', () => {
+      const { root, layer } = explicit();
+      expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive by Neon District, explicit');
+      for (const name of ['full', 'narrow']) {
+        const badge = badgeOf(layer(name));
+        expect(badge?.textContent?.trim(), name).toBe('19');
+        const title = titleOf(layer(name)).at(-1);
+        const end =
+          Number(title?.getAttribute('x')) +
+          visualWidth(title?.textContent ?? '') * Number(title?.getAttribute('font-size'));
+        const circle = badge?.querySelector('circle');
+        const left = Number(circle?.getAttribute('cx')) - Number(circle?.getAttribute('r'));
+        expect(left, name).toBeGreaterThan(end);
+        // On the line of the title, not of the artist
+        expect(Math.abs(Number(circle?.getAttribute('cy')) - Number(title?.getAttribute('y'))), name).toBeLessThan(12);
+      }
+      expect(badgeOf(layer('tiny'))).toBeNull();
+    });
+
+    it('does not truncate a title in the narrow layout that is not truncated in the full one', () => {
+      const shown = (name: string) => titleOf(explicit().layer(name)).at(-1)?.textContent;
+      expect(shown('full')).toBe('Midnight Drive');
+      expect(shown('narrow')).toBe('Midnight Drive');
+    });
+
+    it('draws no badge for a track that is not explicit', () => {
+      const { root, layer } = render();
+      expect(root.getAttribute('aria-label')).not.toContain('explicit');
+      for (const name of ['full', 'narrow']) expect(badgeOf(layer(name)), name).toBeNull();
+    });
+
+    it('follows the last line of a long title and keeps it inside the card', () => {
+      const { root, layer } = explicit({ name: 'Paper Lanterns Over the Quiet Harbor at Dawn '.repeat(4) });
+      const width = Number(root.getAttribute('width'));
+      const lines = titleOf(layer('full'));
+      expect(lines).toHaveLength(2);
+      const circle = badgeOf(layer('full'))?.querySelector('circle');
+      expect(Number(circle?.getAttribute('cy'))).toBeGreaterThan(Number(lines[0]?.getAttribute('y')));
+      expect(Number(circle?.getAttribute('cx')) + Number(circle?.getAttribute('r'))).toBeLessThanOrEqual(
+        width - PADDING,
+      );
+    });
+
+    it('uses the colors of the samples in the guidelines, and switches them with auto when the viewer uses light', () => {
+      for (const theme of ['dark', 'light'] as const) {
+        const badge = badgeOf(explicit({}, theme).layer('full'));
+        expect(badge?.querySelector('circle')?.getAttribute('fill')).toBe(BADGE_COLORS[theme].disc);
+        expect(badge?.querySelector('circle')?.getAttribute('stroke')).toBe(BADGE_COLORS[theme].ring);
+        expect(badge?.querySelector('text')?.getAttribute('fill')).toBe(BADGE_COLORS[theme].text);
+      }
+      const { svg } = explicit({}, 'auto');
+      expect(svg).toContain(
+        `.now-playing-auto .now-playing-badge-disc { fill: ${BADGE_COLORS.light.disc}; stroke: ${BADGE_COLORS.light.ring}; }`,
+      );
+    });
+  });
+
   it.each([
     ['dark', '#fff'],
     ['light', '#000'],
@@ -91,7 +162,7 @@ describe('SVG card', () => {
   it('draws the logo at 70px or more, with clear space above of at least half the icon height, even for 2-line titles', () => {
     expect(LOGO_WIDTH).toBeGreaterThanOrEqual(70);
     const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
-    const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
+    const artistY = Number(trackTexts(layer('full')).at(-1)?.getAttribute('y'));
     const descent = ARTIST_SIZE * 0.3;
     expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(
       LOGO_HEIGHT / 2,
@@ -119,7 +190,7 @@ describe('SVG card', () => {
     const layout = (name: string) => {
       const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
       const logoY = Number(root.querySelector('svg')?.getAttribute('y'));
-      const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
+      const artistY = Number(trackTexts(layer('full')).at(-1)?.getAttribute('y'));
       return { gap: logoY - artistY, bottom: Number(root.getAttribute('height')) - (logoY + LOGO_HEIGHT) };
     };
     const short = layout(SHORT_TITLE);
@@ -140,7 +211,7 @@ describe('SVG card', () => {
         const [x = 0, y = 0, width = 0, height = 0] = ['x', 'y', 'width', 'height'].map((key) =>
           Number(logo?.getAttribute(key)),
         );
-        const texts = [...layer(size).querySelectorAll('text')];
+        const texts = trackTexts(layer(size));
         const lowest = Math.max(
           ...texts.map((text) => Number(text.getAttribute('y')) + Number(text.getAttribute('font-size')) * 0.3),
         );
@@ -156,6 +227,53 @@ describe('SVG card', () => {
         }
       }
     }
+  });
+
+  describe('band with the link to Spotify', () => {
+    const bandOf = (layer: Element) => layer.querySelector('.now-playing-link');
+
+    it('says "LISTEN ON SPOTIFY" at the bottom of every layout with a track, below the clear space of the logo', () => {
+      for (const name of [SHORT_TITLE, LONG_TITLE]) {
+        const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+        const width = Number(root.getAttribute('width'));
+        for (const size of ['full', 'narrow']) {
+          const band = bandOf(layer(size));
+          expect(band?.querySelector('text')?.textContent, size).toBe('LISTEN ON SPOTIFY');
+          const logo = layer(size).querySelector('svg');
+          const logoBottom = Number(logo?.getAttribute('y')) + Number(logo?.getAttribute('height'));
+          const dividerY = Number(band?.querySelector('rect')?.getAttribute('y'));
+          expect(dividerY - logoBottom, size).toBeGreaterThanOrEqual(Number(logo?.getAttribute('height')) / 2 - 0.01);
+          // Right aligned (text-anchor="end"): it starts its width before x
+          const text = band?.querySelector('text');
+          const fontSize = Number(text?.getAttribute('font-size'));
+          const start =
+            Number(text?.getAttribute('x')) -
+            visualWidth('LISTEN ON SPOTIFY') * fontSize -
+            17 * Number(text?.getAttribute('letter-spacing'));
+          expect(start, size).toBeGreaterThanOrEqual(PADDING);
+          const arrow = band?.querySelector('path')?.getAttribute('transform') ?? '';
+          const [, arrowX = '0'] = /translate\(([\d.]+)/.exec(arrow) ?? [];
+          expect(Number(arrowX), size).toBeLessThanOrEqual(width - PADDING);
+        }
+        expect(bandOf(layer('tiny'))).toBeNull();
+      }
+    });
+
+    it('has no band without a track, because there is nothing from Spotify to link back', () => {
+      const { root } = render({ nowPlaying: aNowPlaying({ is_playing: false, track: null }) });
+      expect(bandOf(root)).toBeNull();
+      expect(renderUnavailableCard('dark')).not.toContain('LISTEN ON SPOTIFY');
+    });
+
+    it('draws the band in the color of the artist, and switches the arrow too with auto when the viewer uses light', () => {
+      const band = bandOf(render({ theme: 'light' }).layer('full'));
+      expect(band?.querySelector('text')?.getAttribute('fill')).toBe(THEMES.light.muted);
+      expect(band?.querySelector('path')?.getAttribute('stroke')).toBe(THEMES.light.muted);
+      expect(band?.querySelector('rect')?.getAttribute('fill')).toBe(THEMES.light.border);
+      expect(render({ theme: 'auto' }).svg).toContain(
+        `.now-playing-auto .now-playing-arrow { stroke: ${THEMES.light.muted}; }`,
+      );
+    });
   });
 
   it('shows no track information in the layout that is too small for the logo', () => {

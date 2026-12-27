@@ -14,8 +14,10 @@ import {
   TITLE_SIZE,
 } from './layout.js';
 import type { EmbedOptions } from './embedOptions.js';
+import { BADGE_COLORS, explicitBadgeBox } from './explicitBadge.js';
+import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, LINK_LETTER_SPACING } from './linkBack.js';
 import { STRINGS } from './strings.js';
-import { FONT_STACK, THEMES, type Theme } from './theme.js';
+import { FONT_STACK, THEMES, type Theme, type ThemeName } from './theme.js';
 
 /** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
 const TEXT_MIN_WIDTH = 120;
@@ -39,12 +41,16 @@ export const TOO_SMALL_BELOW = FRAME + LOGO_WIDTH;
 /** Text shown instead of the card in an iframe narrower than TOO_SMALL_BELOW, the same as on the SVG card. */
 export const TOO_SMALL_TEXT = STRINGS.tooSmall.join(' ');
 
-/** Colors as CSS variables */
-function variables(theme: Theme, transparent: boolean): string {
-  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}) })
+/** Colors as CSS variables. The badge of explicit tracks keeps its own background even on a transparent card */
+function variables(name: ThemeName, transparent: boolean): string {
+  const theme: Theme = THEMES[name];
+  const badge = Object.fromEntries(Object.entries(BADGE_COLORS[name]).map(([role, color]) => [`badge-${role}`, color]));
+  return Object.entries({ ...theme, ...(transparent ? { bg: 'transparent' } : {}), ...badge })
     .map(([role, color]) => `--np-${role}: ${color};`)
     .join(' ');
 }
+
+const badge = explicitBadgeBox(TITLE_SIZE);
 
 const bars = BARS.map(
   (
@@ -60,10 +66,10 @@ export function cardStyles({
   maxWidth,
 }: Pick<EmbedOptions, 'theme' | 'transparent' | 'maxWidth'>): string {
   // auto starts from dark and switches only when the viewer has chosen light
-  const base = variables(THEMES[theme === 'auto' ? 'dark' : theme], transparent);
+  const base = variables(theme === 'auto' ? 'dark' : theme, transparent);
   const light =
     theme === 'auto'
-      ? `@media (prefers-color-scheme: light) { .root, .too-small { ${variables(THEMES.light, transparent)} } }`
+      ? `@media (prefers-color-scheme: light) { .root, .too-small { ${variables('light', transparent)} } }`
       : '';
   const full = maxWidth === 'full';
 
@@ -74,18 +80,20 @@ export function cardStyles({
   // - On a narrow card the artwork shrinks as a whole, never cropped. Without the 100% in max-width, the card would overflow instead
   // - Text wraps instead of being truncated (the full text in a title attribute cannot be read by touch or keyboard)
   // - An iframe too narrow for both side by side stacks the artwork above the text. The artwork keeps its size as long as
-  //   it fits (#120 does not hide it), and the logo keeps its 80px. Narrower than that, only the text of .too-small is shown
+  //   it fits (#120 does not hide it), the logo keeps its 80px, and the band wraps instead of
+  //   running out of the card. Narrower than that, only the text of .too-small is shown
   return `* { box-sizing: border-box; }
 .root, .too-small { ${base} }
 ${light}
 .card {
-  display: flex; gap: ${ART_GAP}px; align-items: flex-start;
+  display: flex; flex-direction: column;
   max-width: ${full ? '100%' : `min(${maxWidth}px, 100%)`}; width: ${full ? '100%' : 'fit-content'};
   padding: ${PADDING}px; border: ${BORDER}px solid var(--np-border); border-radius: ${CORNER_RADIUS}px;
   background: var(--np-bg); color: var(--np-fg); text-decoration: none;
   font-family: ${FONT_STACK};
   transition: border-color .18s ease;
 }
+.main { display: flex; gap: ${ART_GAP}px; align-items: flex-start; }
 a.card:hover { border-color: var(--np-accent); }
 a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px; }
 .art, .art-ph { align-self: center; width: ${ART_SIZE}px; flex: 0 1 auto; min-width: ${ART_MIN_SIZE}px; aspect-ratio: 1; border-radius: ${ART_RADIUS}px; object-fit: contain; background: var(--np-placeholder); }
@@ -99,13 +107,17 @@ a.card:focus-visible { outline: 2px solid var(--np-accent); outline-offset: 2px;
 ${bars}
 .track, .idle { font-size: ${TITLE_SIZE}px; line-height: ${TITLE_LINE_HEIGHT}px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
 .idle { color: var(--np-muted); }
+.explicit { display: inline-grid; place-items: center; vertical-align: -0.15em; width: ${badge.diameter}px; height: ${badge.diameter}px; margin-left: ${badge.gap}px; border: ${badge.ring}px solid var(--np-badge-ring); border-radius: 50%; background: var(--np-badge-disc); color: var(--np-badge-text); font-size: ${badge.fontSize}px; font-weight: 800; line-height: 1; }
 .artist { font-size: ${ARTIST_SIZE}px; color: var(--np-muted); margin: 3px 0 0; overflow-wrap: anywhere; }
 .logo { display: block; width: ${LOGO_WIDTH}px; margin-top: 12px; }
+.listen { display: flex; justify-content: flex-end; align-items: center; gap: 6px; height: ${LINK_BAND_HEIGHT}px; margin: ${PADDING}px 0 -${PADDING}px; border-top: 1px solid var(--np-border); font-size: ${LINK_FONT_SIZE}px; font-weight: 700; letter-spacing: ${LINK_LETTER_SPACING}px; color: var(--np-muted); white-space: nowrap; }
+.listen svg { flex: none; width: 7px; height: 7px; fill: none; stroke: currentColor; stroke-width: 0.23; stroke-linecap: round; stroke-linejoin: round; }
 .too-small { display: none; margin: 0; font-family: ${FONT_STACK}; font-size: 11px; line-height: 1.3; font-weight: 600; color: var(--np-muted); }
 @media (width < ${STACK_BELOW}px) {
-  .card { flex-direction: column; gap: ${STACKED_GAP}px; }
+  .main { flex-direction: column; gap: ${STACKED_GAP}px; }
   .art, .art-ph { align-self: flex-start; max-width: 100%; min-width: 0; }
   .art ~ .body, .art-ph ~ .body { flex: none; min-width: 0; }
+  .listen { height: auto; min-height: ${LINK_BAND_HEIGHT}px; padding: 8px 0; line-height: 1.4; text-align: right; white-space: normal; }
 }
 @media (width < ${TOO_SMALL_BELOW}px) { .root { display: none; } .too-small { display: block; } }
 @media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;
