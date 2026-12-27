@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import type { ExecutionContext } from '@cloudflare/workers-types';
 
 import { ask, askSpotifyApp, browserCommand, renewalDate, runOAuthFlow, upsertVarsFile } from '../cli/setup.js';
+import { analyzeCardWidth } from '../cardWidth.js';
 import { analyzeTimeZone } from '../timeZone.js';
 import { givenNothingPlaying, jsonOk, logged, respondTo } from './support.js';
 
@@ -79,6 +80,20 @@ describe('Worker entry point', () => {
     expect(analyzeTimeZone('Tokyo').timeZone).toBe('UTC');
     expect(analyzeTimeZone(' Asia/Tokyo ')).toEqual({ timeZone: 'Asia/Tokyo', problem: null });
     expect(analyzeTimeZone('')).toEqual({ timeZone: 'UTC', problem: null });
+  });
+
+  it('reports a CARD_WIDTH that cannot be used and uses 460 instead', async () => {
+    vi.stubEnv('CARD_WIDTH', '100%');
+    givenNothingPlaying();
+    expect((await request()).status).toBe(200);
+    expect(logged('warn')).toContain('100% is not a whole number from 280 to 800');
+    for (const value of ['279', '801', '300.5', '-300', '3e2']) {
+      expect(analyzeCardWidth(value), value).toMatchObject({ cardWidth: 460, problem: expect.any(String) as string });
+    }
+    for (const value of ['280', ' 400 ', '800']) {
+      expect(analyzeCardWidth(value), value).toEqual({ cardWidth: Number(value), problem: null });
+    }
+    expect(analyzeCardWidth('')).toEqual({ cardWidth: 460, problem: null });
   });
 });
 

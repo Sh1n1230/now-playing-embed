@@ -160,6 +160,12 @@ describe('returns the last played track when nothing is playing', () => {
     expect(svg).not.toContain('now-playing-eq');
   });
 
+  it('has the width set by CARD_WIDTH, also without a track', async () => {
+    vi.stubEnv('CARD_WIDTH', '400');
+    givenNothingPlaying();
+    expect(await (await get('/badge.svg')).text()).toContain('width="400" height="174"');
+  });
+
   it('shows that time in the zone set by TIME_ZONE', async () => {
     vi.stubEnv('TIME_ZONE', 'Asia/Tokyo');
     givenPaused(aSpotifyTrack(), Date.parse(PLAYED_AT));
@@ -557,17 +563,20 @@ describe('unexpected errors', () => {
   });
 });
 
-describe('TIME_ZONE in cloudflare.config.ts', () => {
-  // Forks get UTC, and a deployment can choose another zone without changing the file
+describe('settings in cloudflare.config.ts', () => {
+  // Forks get the defaults, and a deployment can choose other values without changing the file
   it.each([
-    [undefined, 'UTC'],
-    ['', 'UTC'],
-    ['Asia/Tokyo', 'Asia/Tokyo'],
-  ])('is UTC unless the environment that builds sets it (%s)', async (value, expected) => {
-    vi.stubEnv('TIME_ZONE', value);
+    ['TIME_ZONE', undefined, 'UTC'],
+    ['TIME_ZONE', '', 'UTC'],
+    ['TIME_ZONE', 'Asia/Tokyo', 'Asia/Tokyo'],
+    ['CARD_WIDTH', undefined, '460'],
+    ['CARD_WIDTH', '', '460'],
+    ['CARD_WIDTH', '400', '400'],
+  ])('%s has its default unless the environment that builds sets it (%s)', async (name, value, expected) => {
+    vi.stubEnv(name, value);
     vi.resetModules();
     const { default: config } = await import('../../cloudflare.config.js');
-    expect(config).toMatchObject({ worker: { env: { TIME_ZONE: { value: expected } } } });
+    expect(config).toMatchObject({ worker: { env: { [name]: { value: expected } } } });
   });
 });
 

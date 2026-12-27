@@ -18,7 +18,7 @@ export interface EmbedPageInput {
  *
  * The card does not take the language of the page. An empty lang means unknown, which is right for the names of tracks and artists.
  * htmlCard.ts marks the fixed text as English. The template is the card that the script shows after repeated failures.
- * .too-small stays outside .root, whose content the script replaces, and CSS shows it only in a very narrow iframe.
+ * .too-small stays outside .root, whose content the script replaces, and it is shown only in an iframe that is too small for the card.
  */
 export function renderEmbedPage({ options, nowPlaying, timeZone }: EmbedPageInput): string {
   return `<!DOCTYPE html>

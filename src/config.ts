@@ -4,6 +4,7 @@
  * Values are read when used, not on import. Workers resolve environment variables per request, and
  * setup (src/cli/setup.ts) runs before any configuration exists.
  */
+import { analyzeCardWidth } from './cardWidth.js';
 import { analyzeTimeZone } from './timeZone.js';
 
 /** Environment variables without which nothing can be fetched. These three are also all that setup writes to .dev.vars. */
@@ -69,5 +70,9 @@ export const config = {
   /** Time zone of the time that the Worker writes on the cards. UTC when not set. */
   get timeZone(): string {
     return analyzeTimeZone(process.env['TIME_ZONE']).timeZone;
+  },
+  /** Width of the image card (px). 460 when not set. */
+  get cardWidth(): number {
+    return analyzeCardWidth(process.env['CARD_WIDTH']).cardWidth;
   },
 };

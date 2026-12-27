@@ -15,18 +15,22 @@ This document explains what the card shows, how it shows it, and why. Before you
 
 However you add the card, its colors follow the dark or light setting of the viewer's OS. An image can't know the theme of the page that it's on, so following the GitHub theme takes [different markup](embedding.md#github-readme). The image for READMEs also paints its own background. The background color of the page is unknown, and without one, the text could blend into it and become unreadable.
 
-The card shrinks to fit its content, so that a short title doesn't leave empty space on the right.
+The image for READMEs always has the same size. If it shrank to fit its content, the layout of the README would move each time the track changes. A short title leaves empty space on the right. The size is also the same without a track and when the track couldn't be loaded. You can change the width with `CARD_WIDTH` ([Settings](setup.md#settings)).
+
+The card on a site shrinks to fit its content, so that a short title doesn't leave empty space on the right. Whoever adds the iframe chooses its size, so the page doesn't move when the card shrinks.
 
 When a card on a site is narrow, the artwork shrinks so that the text stays at least 120px wide. The whole artwork shrinks in proportion and is never cropped. If the text became narrower first, it would break in the middle of words and be hard to read.
 
-When the iframe is less than 238px wide and the artwork and the text no longer fit side by side even with the smaller artwork, the artwork moves to the top, with the text below it. The artwork is not hidden, and the logo stays 80px wide. The card gets taller, so if the iframe is not tall enough, the bottom of the card is cut off. Below 118px, the logo no longer fits, so neither the track information nor the logo is shown, and the card shows "Too small to show the track" instead. This is the same as the smallest size of the image for READMEs.
+When the iframe is less than 238px wide and the artwork and the text no longer fit side by side even with the smaller artwork, the artwork moves to the top, with the text below it. The artwork is not hidden, and the logo stays 80px wide. Below 118px, the logo no longer fits, so neither the track information nor the logo is shown, and the card shows "Too small to show the track" instead. This is the same as the smallest size of the image for READMEs.
+
+The card also switches to this text when the iframe is not high enough for the whole card. With its bottom cut off, the card would lose the text of the link to Spotify, or the logo. The height that it needs depends on the length of the title and on the width, so the script inside the iframe measures the card.
 
 The Spotify logo is never shown less than 70px wide, which is the minimum size in the Design & Branding Guidelines. In a narrow place, such as a column of a table or a phone, the image for READMEs shrinks together with its logo and text. So the card switches its layout to suit the size at which the image is really shown.
 
 | Size shown (compared with the original size) | Layout |
 |---|---|
 | About 92% or more | The normal layout |
-| About 68–91% | The logo and the text are larger, and the title and the artist take one line each. The time and the bars are left out when they don't fit |
+| About 68–91% | The logo and the text are larger, and the title and the artist take one line each. When the time doesn't fit, "LAST PLAYED" and the time shrink together, down to their size in the normal layout, and the time is left out only if it still doesn't fit. The bars are left out when they don't fit |
 | Less than that | Neither the track, the logo, nor the artwork, only "Too small to show the track" |
 
 The guidelines allow the artwork to be left out where space is limited, but the card has no layout that drops the artwork to make the logo larger. Without the artwork the card loses its appeal, so sizes small enough to drop it aren't supported. In a narrow column of a table or on a small screen, even the title can't be seen, and that is intended. At the smallest size the track is left out, because track information is never shown without the logo.
@@ -103,4 +107,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 552f6e7cc8c8916b). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 841da8e4931fbb06). Run `npm run docs:stamp` after updating. -->

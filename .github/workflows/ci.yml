@@ -172,10 +172,11 @@ jobs:
           cache: npm
 
       - run: npm ci --ignore-scripts
-      # cloudflare.config.ts reads TIME_ZONE. Empty (UTC) unless the repository variable is set
+      # cloudflare.config.ts reads these. Empty (the defaults) unless the repository variables are set
       - run: npm run build
         env:
           TIME_ZONE: ${{ vars.TIME_ZONE }}
+          CARD_WIDTH: ${{ vars.CARD_WIDTH }}
       # Only this step gets the token, so the dependencies that the build runs cannot read it
       - run: npx --no-install cf deploy --prebuilt
         env:

@@ -29,6 +29,8 @@ People whose GitHub theme differs from the setting of their OS see a card in the
 
 When the image is shown at less than about 68% of its original size (in either width or height), it shows only "Too small to show the track" and neither the track nor the artwork. A narrow column of a table or a phone can shrink it that much. Smaller sizes aren't supported ([Display rules](display-rules.md)).
 
+The image is always 460px wide and 174px high, whatever the track is, and also when there is no track or it couldn't be loaded. You can change the width with `CARD_WIDTH` ([Settings](setup.md#settings)). In a narrower card, long titles are truncated sooner.
+
 The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy. To set it without changing the file, see [Settings](setup.md#settings).
 
 ## Site (iframe)
@@ -48,8 +50,8 @@ You can change the following with the query (for example, `https://your-worker.e
 
 The Worker draws the card, and a script inside the iframe updates it. Where JavaScript doesn't run, the card stays as it was when the page opened.
 
-Make the iframe at least 238px wide. In a narrower one, the artwork moves to the top, with the text below it, and the card gets taller, so also increase `height`. Below 118px, the track is not shown, and the card says "Too small to show the track" ([display rules](display-rules.md#colors-and-size)).
+When the whole card doesn't fit in the iframe, the track is not shown, and the iframe says "Too small to show the track" ([display rules](display-rules.md#colors-and-size)). The height that the card needs appears as an error in the browser console. Longer titles make the card taller, so make the iframe at least as large as in the example (468 wide and 240 high). Below a width of 238px, the artwork moves to the top, with the text below it, which makes the card even taller. Below 118px, the track is not shown at any height. Where JavaScript doesn't run, the track is not shown if the iframe is less than 238px wide or 240px high.
 
 The script tag (`embed.js`) of earlier versions has been removed, so that track information is never passed on as data without the logo and a link to the track ([Changelog](../CHANGELOG.md)).
 
-<!-- Translated from docs/ja/embedding.md (sha256: 029a6c4743a0b55b). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: be3379e34337760d). Run `npm run docs:stamp` after updating. -->

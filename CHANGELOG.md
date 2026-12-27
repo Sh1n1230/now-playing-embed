@@ -6,6 +6,8 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 
 ## [Unreleased]
 
+- The README card is now always 460px wide and 174px high. Its width used to change with the length of the title, which moved the layout of the README. The size is also the same without a track and when the track couldn't be loaded. The new setting `CARD_WIDTH` changes the width, from 280 to 800px
+- When the card for sites doesn't fit in the height of its iframe, it now says "Too small to show the track" instead of being cut off at the bottom. The height that it needs appears as an error in the browser console
 - Removed the layout without the artwork that the README card used at about 46–67% of its original size. Below about 68%, the card now shows "Too small to show the track" instead of the track. Without the artwork the card loses its appeal, so smaller sizes aren't supported
 - Fixed a bug where overlapping token refreshes could discard a valid refresh token and leave the card at "Could not load the track"
 - Logs no longer contain artwork URLs or the body of Spotify's responses. The advice for fixing failed authentication now appears only in the log, not in the public response
@@ -34,6 +36,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - When the iframe of the card for sites is less than 238px wide, the artwork now moves to the top, with the text below it, so that the card no longer overflows and cuts off the logo. Below 118px, the track is not shown, and the card says "Too small to show the track"
 - Over the rate limit of this Worker (per IP address), the card for sites (`/embed`) now shows the track instead of "Could not load the track" if the track was loaded within 30 seconds. A card already on the page is updated to it too, and then waits as long as it is asked to
 - On cards for sites, when the Worker asks to wait longer than the update interval (for example, after Spotify's quota is exceeded), the card now says "Could not load the track" at once instead of keeping the previous track
+- The README card no longer loses the time of the last played track when it shrinks in a narrow place. The text shrinks a little so that the time fits
 - When the README card shrinks in a narrow place, the Spotify logo is no longer shown smaller than the 70px that the guidelines require. The card switches its layout to suit the size at which it's shown, and doesn't show the track when it's too small
 
 ## [0.1.0] - 2026-12-14
@@ -47,4 +50,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 8385e066de0dc063). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: b87699137a121bd2). Run `npm run docs:stamp` after updating. -->

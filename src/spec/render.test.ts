@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 
+import { DEFAULT_CARD_WIDTH, MAX_CARD_WIDTH, MIN_CARD_WIDTH } from '../cardWidth.js';
 import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
 import { formatDateTime } from '../render/dateTime.js';
 import { fetchImageDataUri } from '../render/image.js';
@@ -23,6 +24,7 @@ function render(input: Partial<CardInput> = {}) {
     artDataUri: null,
     theme: 'dark',
     timeZone: 'UTC',
+    cardWidth: DEFAULT_CARD_WIDTH,
     ...input,
   });
   const root = new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement;
@@ -50,7 +52,7 @@ describe('SVG card', () => {
     expect(root.getAttribute('lang')).toBe('');
     const english = [...layer('full').querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
     expect(english).toEqual(['NOW PLAYING', 'LISTEN ON SPOTIFY']);
-    expect(renderUnavailableCard('dark')).toMatch(/^<svg [^>]*lang="en"/);
+    expect(renderUnavailableCard('dark', 460)).toMatch(/^<svg [^>]*lang="en"/);
   });
 
   it('survives XML special characters and control characters in the title', () => {
@@ -203,8 +205,14 @@ describe('SVG card', () => {
     ['a short title', SHORT_TITLE, 'A'],
     ['a long title and artist', LONG_TITLE, LONG_TITLE],
   ])('keeps the logo clear of the text and inside the card in every layout, with %s', (_name, name, artist) => {
-    for (const is_playing of [true, false]) {
-      const { root, layer } = render({ nowPlaying: aNowPlaying({ is_playing, track: aTrack({ name, artist }) }) });
+    const cases = [true, false].flatMap((is_playing) =>
+      [MIN_CARD_WIDTH, DEFAULT_CARD_WIDTH, MAX_CARD_WIDTH].map((cardWidth) => ({ is_playing, cardWidth })),
+    );
+    for (const { is_playing, cardWidth } of cases) {
+      const track = aTrack({ name, artist, explicit: true });
+      const played_at = is_playing ? null : '2025-12-22T11:30:00Z';
+      const nowPlaying = aNowPlaying({ is_playing, played_at, track });
+      const { root, layer } = render({ nowPlaying, cardWidth, timeZone: 'Asia/Kolkata' });
       const card = { width: Number(root.getAttribute('width')), height: Number(root.getAttribute('height')) };
       for (const size of ['full', 'narrow']) {
         const logo = layer(size).querySelector('svg');
@@ -233,8 +241,8 @@ describe('SVG card', () => {
     const bandOf = (layer: Element) => layer.querySelector('.now-playing-link');
 
     it('says "LISTEN ON SPOTIFY" at the bottom of every layout with a track, below the clear space of the logo', () => {
-      for (const name of [SHORT_TITLE, LONG_TITLE]) {
-        const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+      for (const cardWidth of [MIN_CARD_WIDTH, DEFAULT_CARD_WIDTH, MAX_CARD_WIDTH]) {
+        const { root, layer } = render({ cardWidth });
         const width = Number(root.getAttribute('width'));
         for (const size of ['full', 'narrow']) {
           const band = bandOf(layer(size));
@@ -262,7 +270,7 @@ describe('SVG card', () => {
     it('has no band without a track, because there is nothing from Spotify to link back', () => {
       const { root } = render({ nowPlaying: aNowPlaying({ is_playing: false, track: null }) });
       expect(bandOf(root)).toBeNull();
-      expect(renderUnavailableCard('dark')).not.toContain('LISTEN ON SPOTIFY');
+      expect(renderUnavailableCard('dark', 460)).not.toContain('LISTEN ON SPOTIFY');
     });
 
     it('draws the band in the color of the artist, and switches the arrow too with auto when the viewer uses light', () => {
@@ -274,6 +282,25 @@ describe('SVG card', () => {
         `.now-playing-auto .now-playing-arrow { stroke: ${THEMES.light.muted}; }`,
       );
     });
+  });
+
+  it('shrinks the label of the narrow layout to keep the time of the last played track, no smaller than in the full layout', () => {
+    const labelOf = (size: 'full' | 'narrow', cardWidth: number, playedAt = '2026-09-21T11:30:00Z') => {
+      const nowPlaying = aNowPlaying({ is_playing: false, played_at: playedAt });
+      const label = render({ nowPlaying, cardWidth, timeZone: 'Asia/Kolkata' }).layer(size).querySelector('text');
+      return { text: label?.textContent, fontSize: Number(label?.getAttribute('font-size')) };
+    };
+    const withTime = 'LAST PLAYED · Sep 21 17:00 GMT+5:30';
+    expect(labelOf('narrow', 800)).toEqual({ text: withTime, fontSize: 14 });
+    const shrunk = labelOf('narrow', DEFAULT_CARD_WIDTH);
+    expect(shrunk.text).toBe(withTime);
+    expect(shrunk.fontSize).toBeGreaterThanOrEqual(12);
+    expect(shrunk.fontSize).toBeLessThan(14);
+    // The longest time does not fit in the narrow layout even in the smallest size, but it does in the full one
+    const longest = '2025-12-22T11:30:00Z';
+    expect(labelOf('narrow', DEFAULT_CARD_WIDTH, longest)).toEqual({ text: 'LAST PLAYED', fontSize: 14 });
+    expect(labelOf('full', DEFAULT_CARD_WIDTH, longest).text).toBe('LAST PLAYED · Dec 22, 2025 17:00 GMT+5:30');
+    expect(labelOf('full', MIN_CARD_WIDTH)).toEqual({ text: 'LAST PLAYED', fontSize: 12 });
   });
 
   it('shows no track information in the layout that is too small for the logo', () => {
@@ -338,19 +365,33 @@ describe('SVG card', () => {
     expect(render({ theme: 'dark' }).svg).not.toContain('prefers-color-scheme');
   });
 
-  it('shrinks to fit the content and never exceeds the maximum width', () => {
-    const width = (name: string) =>
-      Number(render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) }).root.getAttribute('width'));
-    expect(width(SHORT_TITLE)).toBeLessThan(320);
-    expect(width(LONG_TITLE)).toBeLessThanOrEqual(MAX_WIDTH);
-    expect(width(LONG_TITLE)).toBeGreaterThan(width(SHORT_TITLE));
+  it('has the size of the setting whatever it shows, so that the page around it does not move', () => {
+    const sizeOf = (svg: string) => /^<svg [^>]*width="(\d+)" height="(\d+)"/.exec(svg)?.slice(1).map(Number);
+    const states = [
+      aNowPlaying({ track: aTrack({ name: SHORT_TITLE }) }),
+      aNowPlaying({ track: aTrack({ name: LONG_TITLE, artist: LONG_TITLE, explicit: true }) }),
+      aNowPlaying({ is_playing: false, played_at: '2025-12-22T11:30:00Z' }),
+      aNowPlaying({ is_playing: false, track: null }),
+    ];
+    for (const cardWidth of [MIN_CARD_WIDTH, DEFAULT_CARD_WIDTH, MAX_CARD_WIDTH]) {
+      for (const nowPlaying of states) expect(sizeOf(render({ nowPlaying, cardWidth }).svg)).toEqual([cardWidth, 174]);
+      expect(sizeOf(renderUnavailableCard('dark', cardWidth))).toEqual([cardWidth, 174]);
+    }
+  });
+
+  it('fits the texts of a card without a track in the narrowest card', () => {
+    const { root } = render({ nowPlaying: aNowPlaying({ is_playing: false, track: null }), cardWidth: MIN_CARD_WIDTH });
+    for (const text of root.querySelectorAll('text')) {
+      const width = visualWidth(text.textContent) * Number(text.getAttribute('font-size'));
+      expect(width, text.textContent).toBeLessThanOrEqual(MIN_CARD_WIDTH - 2 * PADDING);
+    }
   });
 
   it('shows only text without a track or after a failure', () => {
     const { root } = render({ nowPlaying: aNowPlaying({ is_playing: false, track: null }) });
     expect(root.textContent).toContain('Nothing is playing right now');
     expect(root.querySelector('image, style, svg')).toBeNull();
-    expect(renderUnavailableCard('light')).toContain('Could not load the track');
+    expect(renderUnavailableCard('light', 460)).toContain('Could not load the track');
   });
 });
 

@@ -10,14 +10,13 @@ import {
   CORNER_RADIUS,
   LABEL_SIZE,
   LABEL_SPACING,
-  MAX_WIDTH,
   PADDING,
   TITLE_LINE_HEIGHT,
   TITLE_SIZE,
 } from './layout.js';
 import { THEMES, FONT_STACK, type Theme, type ThemeName, type ThemeOption } from './theme.js';
 import { explicitBadgeLightRules, explicitBadgeSpace, renderExplicitBadge } from './explicitBadge.js';
-import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, linkWidth, renderLinkBand } from './linkBack.js';
+import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, renderLinkBand } from './linkBack.js';
 import { escapeXml, svgIdSuffix, truncateToWidth, visualWidth, wrapToWidth } from './text.js';
 import { LOGO_WIDTHS, layerStyles, renderLayers, type CardSize, type SizeName } from './sizes.js';
 import { LOGO_COLORS, logoBox, renderSpotifyLogo } from './spotifyLogo.js';
@@ -27,11 +26,10 @@ import { STRINGS } from './strings.js';
 const HEIGHT = PADDING + ART_SIZE + PADDING;
 /**
  * Font size of the band in each layout. A layout for a smaller size is shown smaller, so its text is larger, as the other
- * text of the layout is. Small enough that the band fits in the narrowest card (with the narrow logo and a short title)
+ * text of the layout is. Small enough that the band fits in the narrowest card (MIN_CARD_WIDTH)
  */
 const LINK_SIZES: Record<SizeName, number> = { full: LINK_FONT_SIZE, narrow: 13 };
 const TEXT_X = PADDING + ART_SIZE + ART_GAP;
-const TEXT_WIDTH = MAX_WIDTH - TEXT_X - PADDING;
 // SVG places text by its baseline, so these have no counterpart in the CSS of the HTML card
 const LABEL_Y = 24;
 const ARTIST_LINE_HEIGHT = 15;
@@ -40,7 +38,11 @@ const MAX_TEXT_LINES = 3;
 /** From the baseline of the last text line to the top of the logo. Wider than the required clear space (half the height of the icon, about 11px) */
 const LOGO_GAP = 16;
 
+/** The label with the time shrinks down to this to fit, before the time is left out */
+const LABEL_MIN_SIZE = 10;
 const NARROW_LABEL_SIZE = 14;
+/** The same in the narrow layout, where the label is never smaller than in the full one */
+const NARROW_LABEL_MIN_SIZE = LABEL_SIZE;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
@@ -49,33 +51,33 @@ export interface CardInput {
   theme: ThemeOption;
   /** IANA name of the time zone for the time of the last played track */
   timeZone: string;
+  /** Width of the card (px), the same for every track (src/cardWidth.ts) */
+  cardWidth: number;
 }
 
-export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, timeZone }: CardInput): string {
+export function renderNowPlayingCard({
+  nowPlaying,
+  artDataUri,
+  theme: option,
+  timeZone,
+  cardWidth,
+}: CardInput): string {
   const content = describeCard(nowPlaying, timeZone);
-  const { playing, label, when, track } = content;
-  if (!track) return renderMessageCard(content, option);
+  const { playing, track } = content;
+  if (!track) return renderMessageCard(content, option, cardWidth);
 
   const colors = new Colors(option);
   // Add a suffix derived from the content, so that ids do not collide when several cards are inlined in one page
   const idSuffix = svgIdSuffix(option, track.id);
-  const labelText = label + (when && LABEL_SEPARATOR + when);
+  const size = frameSize(cardWidth);
+  const space = cardWidth - TEXT_X - PADDING;
   const labelOffset = playing ? BARS_WIDTH + BARS_TO_LABEL : 0;
   // The badge of an explicit track follows the last line of the title. wrapToWidth() takes one width for all lines,
   // so every line leaves room for it
   const badgeSpace = track.explicit ? explicitBadgeSpace(TITLE_SIZE) : 0;
-  const titleLines = wrapToWidth(track.name, (TEXT_WIDTH - badgeSpace) / TITLE_SIZE, 2);
-  const artistLines = wrapToWidth(track.artist, TEXT_WIDTH / ARTIST_SIZE, MAX_TEXT_LINES - titleLines.length);
-  const textWidth = Math.max(
-    labelOffset + labelWidth(labelText),
-    ...titleLines.map((line, i) => visualWidth(line) * TITLE_SIZE + (i === titleLines.length - 1 ? badgeSpace : 0)),
-    ...artistLines.map((line) => visualWidth(line) * ARTIST_SIZE),
-    // Wide enough for the narrow layout too, which shares this frame
-    LOGO_WIDTHS.narrow,
-    labelWidth(label, NARROW_LABEL_SIZE),
-  );
-  const bandWidth = Math.max(...Object.values(LINK_SIZES).map(linkWidth));
-  const size = frameSize(Math.max(TEXT_X + textWidth, PADDING + bandWidth) + PADDING, HEIGHT + LINK_BAND_HEIGHT);
+  const label = labelWithTime(content, space - labelOffset, LABEL_SIZE, LABEL_MIN_SIZE);
+  const titleLines = wrapToWidth(track.name, (space - badgeSpace) / TITLE_SIZE, 2);
+  const artistLines = wrapToWidth(track.artist, space / ARTIST_SIZE, MAX_TEXT_LINES - titleLines.length);
   const band = (layer: SizeName) =>
     renderLinkBand(
       { left: PADDING, right: size.width - PADDING, top: HEIGHT, fontSize: LINK_SIZES[layer] },
@@ -83,7 +85,7 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     );
   const art = renderArt(artDataUri, colors, idSuffix);
   const full = `${playing ? equalizer(TEXT_X, colors) : ''}
-    ${renderLabel(labelText, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'))}
+    ${renderLabel(label.text, TEXT_X + labelOffset, colors.fill(playing ? 'accent' : 'muted'), label.fontSize)}
     ${renderTrack(titleLines, artistLines, track.explicit, colors)}
     ${band('full')}`;
   // The artwork is in the same place in both layouts that have it, and it is large, so it is written once
@@ -106,16 +108,14 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
 
 /** Layout next to the artwork with larger text and a larger logo, so that only one line each is left for the title and the artist. */
 function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize, colors: Colors): string {
-  const { playing, label, when } = content;
+  const { playing } = content;
   const space = size.width - TEXT_X - PADDING;
-  const fits = (text: string, offset = 0) => offset + labelWidth(text, NARROW_LABEL_SIZE) <= space;
-  // The label always fits. The bars and the time are left out when they do not
+  const label = labelWithTime(content, space, NARROW_LABEL_SIZE, NARROW_LABEL_MIN_SIZE);
+  // The label always fits. The bars are left out when they do not
   const barsWidth = BARS_WIDTH + BARS_TO_LABEL;
-  const bars = playing && fits(label, barsWidth);
-  const withTime = label + LABEL_SEPARATOR + when;
-  const text = when && fits(withTime) ? withTime : label;
+  const bars = playing && barsWidth + labelWidth(label.text, label.fontSize) <= space;
   return `${bars ? equalizer(TEXT_X, colors) : ''}
-    ${renderLabel(text, TEXT_X + (bars ? barsWidth : 0), colors.fill(playing ? 'accent' : 'muted'), NARROW_LABEL_SIZE)}
+    ${renderLabel(label.text, TEXT_X + (bars ? barsWidth : 0), colors.fill(playing ? 'accent' : 'muted'), label.fontSize)}
     ${renderLines(track, { x: TEXT_X, space, title: { size: 20, minSize: TITLE_SIZE, y: 47 }, artist: { size: 17, minSize: 14, y: 67 } }, colors)}
     ${renderLogoAtBottom(LOGO_WIDTHS.narrow, TEXT_X, colors)}`;
 }
@@ -183,17 +183,16 @@ function renderLogoAtBottom(width: number, x: number, colors: Colors): string {
   return renderSpotifyLogo(colors.base, `class="now-playing-logo" x="${x}" y="${y.toFixed(2)}"`, width);
 }
 
-export function renderUnavailableCard(option: ThemeOption): string {
-  return renderMessageCard(describeCard(null), option);
+export function renderUnavailableCard(option: ThemeOption, cardWidth: number): string {
+  return renderMessageCard(describeCard(null), option, cardWidth);
 }
 
-/** Card without a track. Only a label and one line of text. */
-function renderMessageCard({ label, message, speech }: CardContent, option: ThemeOption): string {
+/** Card without a track. Only a label and one line of text, in a frame as large as that of a card with a track. */
+function renderMessageCard({ label, message, speech }: CardContent, option: ThemeOption, cardWidth: number): string {
   const colors = new Colors(option);
-  const textWidth = Math.max(labelWidth(label), visualWidth(message) * TITLE_SIZE);
   return renderFrame(
     speech,
-    frameSize(PADDING + textWidth + PADDING, LABEL_Y + 42),
+    frameSize(cardWidth),
     colors,
     `${renderLabel(label, PADDING, colors.fill('muted'))}
     <text x="${PADDING}" y="${LABEL_Y + 25}" font-size="${TITLE_SIZE}" font-weight="700" ${colors.fill('muted')}>${escapeXml(message)}</text>`,
@@ -201,10 +200,7 @@ function renderMessageCard({ label, message, speech }: CardContent, option: Them
   );
 }
 
-const frameSize = (width: number, height: number): CardSize => ({
-  width: Math.min(Math.ceil(width), MAX_WIDTH),
-  height,
-});
+const frameSize = (width: number): CardSize => ({ width, height: HEIGHT + LINK_BAND_HEIGHT });
 
 /**
  * Paint the background too. The background of the host page is unknown, and without one the text can become unreadable
@@ -279,6 +275,24 @@ class Colors {
 /** Width of the label (px), including letter spacing. */
 function labelWidth(label: string, size: number = LABEL_SIZE): number {
   return visualWidth(label) * size + label.length * LABEL_SPACING;
+}
+
+/** The label with the time after it. It shrinks from size down to minSize to fit in the space, and only then loses the time. */
+function labelWithTime(
+  { label, when }: CardContent,
+  space: number,
+  size: number,
+  minSize: number,
+): { text: string; fontSize: number } {
+  const text = label + LABEL_SEPARATOR + when;
+  if (!when || labelWidth(text, minSize) > space) return { text: label, fontSize: size };
+  // Rounding in labelSizeFor() could otherwise end just below the smallest size, where the label fits exactly
+  return { text, fontSize: Math.max(minSize, Math.min(size, labelSizeFor(text, space))) };
+}
+
+/** The largest font size at which the label fits in the width, rounded down to 0.1px. The inverse of labelWidth() */
+function labelSizeFor(label: string, width: number): number {
+  return Math.floor(((width - label.length * LABEL_SPACING) / visualWidth(label)) * 10) / 10;
 }
 
 /**

@@ -1,6 +1,6 @@
 /** Sizes (px) that the SVG card (card.ts) and the HTML card (src/embed) share. */
 
-/** The card shrinks to fit its content (a short title leaves no empty space on the right) and never gets wider than this. */
+/** Default width of the SVG card, and the default maximum of the HTML card, which shrinks to fit its content. */
 export const MAX_WIDTH = 460;
 export const PADDING = 14;
 export const CORNER_RADIUS = 12;

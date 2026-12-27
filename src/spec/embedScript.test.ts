@@ -39,6 +39,12 @@ it('runs on the /embed page without leaving anything in the global scope, and lo
   try {
     window.setTimeout = setTimeout;
     window.clearTimeout = clearTimeout;
+    // jsdom has none
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
     const fetch = vi.fn(() => Promise.resolve(new Response(page)));
     window.fetch = fetch;
     const before = Object.keys(window);

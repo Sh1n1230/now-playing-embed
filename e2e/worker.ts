@@ -44,6 +44,7 @@ export async function startWorker(): Promise<RunningWorker> {
         SPOTIFY_CLIENT_SECRET: 'e2e-client-secret',
         SPOTIFY_REFRESH_TOKEN: 'e2e-refresh-token',
         TIME_ZONE: 'UTC',
+        CARD_WIDTH: '460',
       },
       ratelimits: { RATE_LIMITER: { namespace_id: '1', simple: { limit: 100, period: 60 } } },
       assets: {

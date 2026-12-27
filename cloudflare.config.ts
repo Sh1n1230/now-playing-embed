@@ -17,6 +17,9 @@ export default defineConfig({
       // The variable of the same name in the shell or CI that builds sets it for one deployment without changing the default
       // here (docs/setup.md, "Settings"). GitHub Actions passes an unset variable as an empty string, hence || and not ??
       TIME_ZONE: bindings.text(process.env['TIME_ZONE'] || 'UTC'),
+      // Width of the SVG card in px, from 280 to 800. The card keeps it for every track, and its height is always 174px.
+      // The variable of the same name sets it for one deployment, as for TIME_ZONE
+      CARD_WIDTH: bindings.text(process.env['CARD_WIDTH'] || '460'),
       // Only the names are declared. Without the declaration, cf dev does not pass the values in .dev.vars to the Worker.
       // Same as REQUIRED_ENV in src/config.ts (a spec checks that they match)
       SPOTIFY_CLIENT_ID: bindings.secret(),

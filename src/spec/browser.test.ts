@@ -15,11 +15,13 @@ import { renderEmbedPage } from '../render/page.js';
 import { STRINGS } from '../render/strings.js';
 import { THEMES } from '../render/theme.js';
 import type { NowPlayingResponse } from '../types/index.js';
-import { ART_300, NOW, aNowPlaying, aTrack, callsTo, respondTo } from './support.js';
+import { ART_300, NOW, aNowPlaying, aTrack, callsTo, logged, respondTo } from './support.js';
 
 const SECOND = 1000;
 
 let hidden = false;
+/** Bottom of the card in the iframe. jsdom has no layout */
+let cardBottom = 184;
 /** Listeners of the scripts that ran. The document of jsdom is shared within the file, so remove them after each test */
 const listeners: [string, EventListenerOrEventListenerObject][] = [];
 
@@ -28,6 +30,16 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   vi.stubEnv('TZ', 'Asia/Tokyo'); // time zone of the viewer's device
   hidden = false;
+  cardBottom = 184;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(4, 4, 460, cardBottom - 4));
+  vi.stubGlobal('innerHeight', 240);
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
   document.body.innerHTML = '';
   const add = document.addEventListener.bind(document);
@@ -212,8 +224,8 @@ describe('the SVG card and the HTML card', () => {
     await open(nowPlaying);
     const svg = new DOMParser().parseFromString(
       nowPlaying
-        ? renderNowPlayingCard({ nowPlaying, artDataUri: null, theme: 'auto', timeZone: 'Asia/Tokyo' })
-        : renderUnavailableCard('auto'),
+        ? renderNowPlayingCard({ nowPlaying, artDataUri: null, theme: 'auto', timeZone: 'Asia/Tokyo', cardWidth: 460 })
+        : renderUnavailableCard('auto', 460),
       'image/svg+xml',
     );
     const texts = [...svg.querySelectorAll('text:not([aria-hidden], [display="none"] *)')].map(
@@ -283,6 +295,19 @@ describe('appearance', () => {
     expect(tooSmall?.textContent).toBe(STRINGS.tooSmall.join(' '));
     expect(tooSmall?.getAttribute('lang')).toBe('en');
     expect(css()).toContain(`.root, .too-small { --np-bg: ${THEMES.light.bg}`);
+  });
+
+  it('hides a card taller than the iframe, tells the height that it needs, and shows the next one that fits', async () => {
+    givenResponses(aNowPlaying({ track: aTrack({ name: 'Second Song' }) }));
+    cardBottom = 260.4;
+    await open(aNowPlaying());
+    expect(root().classList.contains('too-low')).toBe(true);
+    expect(logged('error')).toContain('The iframe is 240px high, but this card needs 261px');
+    vi.mocked(console.error).mockClear(); // support.ts fails the test on unexpected errors
+    cardBottom = 240;
+    await advance(30 * SECOND);
+    expect(card().textContent).toContain('Second Song');
+    expect(root().classList.contains('too-low')).toBe(false);
   });
 
   it('makes the background transparent with transparent=true', () => {
