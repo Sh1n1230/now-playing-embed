@@ -34,6 +34,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - When the iframe of the card for sites is less than 238px wide, the artwork now moves to the top, with the text below it, so that the card no longer overflows and cuts off the logo. Below 118px, the track is not shown, and the card says "Too small to show the track"
 - Over the rate limit of this Worker (per IP address), the card for sites (`/embed`) now shows the track instead of "Could not load the track" if the track was loaded within 30 seconds. A card already on the page is updated to it too, and then waits as long as it is asked to
 - On cards for sites, when the Worker asks to wait longer than the update interval (for example, after Spotify's quota is exceeded), the card now says "Could not load the track" at once instead of keeping the previous track
+- The README card no longer loses the time of the last played track when it shrinks in a narrow place. The text shrinks a little so that the time fits
 - When the README card shrinks in a narrow place, the Spotify logo is no longer shown smaller than the 70px that the guidelines require. The card switches its layout to suit the size at which it's shown, and doesn't show the track when it's too small
 
 ## [0.1.0] - 2026-12-14
@@ -47,4 +48,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 8385e066de0dc063). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: e6799178d8a9beb9). Run `npm run docs:stamp` after updating. -->

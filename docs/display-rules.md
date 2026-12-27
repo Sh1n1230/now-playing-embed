@@ -26,7 +26,7 @@ The Spotify logo is never shown less than 70px wide, which is the minimum size i
 | Size shown (compared with the original size) | Layout |
 |---|---|
 | About 92% or more | The normal layout |
-| About 68–91% | The logo and the text are larger, and the title and the artist take one line each. The time and the bars are left out when they don't fit |
+| About 68–91% | The logo and the text are larger, and the title and the artist take one line each. The text of the time shrinks to fit, down to its size in the normal layout, and the time is left out only if it still doesn't fit. The bars are left out when they don't fit |
 | Less than that | Neither the track, the logo, nor the artwork, only "Too small to show the track" |
 
 The guidelines allow the artwork to be left out where space is limited, but the card has no layout that drops the artwork to make the logo larger. Without the artwork the card loses its appeal, so sizes small enough to drop it aren't supported. In a narrow column of a table or on a small screen, even the title can't be seen, and that is intended. At the smallest size the track is left out, because track information is never shown without the logo.
@@ -103,4 +103,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: 552f6e7cc8c8916b). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: f587cf407aeb7273). Run `npm run docs:stamp` after updating. -->
