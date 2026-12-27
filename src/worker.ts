@@ -7,6 +7,7 @@ import type { ExecutionContext, RateLimit } from '@cloudflare/workers-types';
 import { createApp } from './app.js';
 import { MissingConfigError, missingEnv } from './config.js';
 import { bindingRateLimiter } from './http/rateLimit.js';
+import { analyzeCardWidth } from './cardWidth.js';
 import { analyzeTimeZone } from './timeZone.js';
 
 interface Env {
@@ -33,6 +34,7 @@ function reportConfig(env: Env): void {
   if (!env.RATE_LIMITER) {
     console.warn('[rate-limit] No RATE_LIMITER binding, so requests are not limited. Check cloudflare.config.ts.');
   }
-  const { problem: timeZoneProblem } = analyzeTimeZone(process.env['TIME_ZONE']);
-  if (timeZoneProblem) console.warn('[config]', timeZoneProblem);
+  for (const { problem } of [analyzeTimeZone(process.env['TIME_ZONE']), analyzeCardWidth(process.env['CARD_WIDTH'])]) {
+    if (problem) console.warn('[config]', problem);
+  }
 }

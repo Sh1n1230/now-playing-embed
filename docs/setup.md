@@ -25,7 +25,7 @@ First, run `npm run deploy` once on your machine to register your Spotify creden
 3. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the secrets of that environment.
 4. Under the Actions variables of the repository, create `DEPLOY_TO_CLOUDFLARE` with the value `true`.
 
-This deploys the settings in `cloudflare.config.ts` on `main`. Settings that you changed only on your machine aren't applied. Only the time zone can be set without changing the file, by creating `TIME_ZONE` under the Actions variables.
+This deploys the settings in `cloudflare.config.ts` on `main`. Settings that you changed only on your machine aren't applied. However, you can set `TIME_ZONE` and `CARD_WIDTH` without changing the file, by creating variables of the same names under the Actions variables.
 
 ## Settings
 
@@ -34,11 +34,12 @@ Write them in `env` in `cloudflare.config.ts`, and deploy with `npm run deploy` 
 | Name | Value | Default |
 |---|---|---|
 | `TIME_ZONE` | Time zone of the time on the image card (for example, `Asia/Tokyo`) | `UTC` |
+| `CARD_WIDTH` | Width of the image card. A whole number from 280 to 800 (px) | `460` |
 
-You can also set `TIME_ZONE` as an environment variable when you deploy (for example, `TIME_ZONE=Asia/Tokyo npm run deploy`). The environment variable takes precedence over the value in the file. If you deploy without it the next time, the value in the file applies again.
+You can also set both as environment variables when you deploy (for example, `TIME_ZONE=Asia/Tokyo npm run deploy`). The environment variable takes precedence over the value in the file. If you deploy without it the next time, the value in the file applies again. If a value can't be used, the default applies and the log says so.
 
 ## Update the README of your copy
 
 The README of your fork or copy still shows the author's card at the top. Replace it with [your own card](embedding.md#github-readme), or remove it.
 
-<!-- Translated from docs/ja/setup.md (sha256: e0028ef2948f484f). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/setup.md (sha256: c39a22fa62aea8f2). Run `npm run docs:stamp` after updating. -->

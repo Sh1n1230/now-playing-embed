@@ -6,7 +6,6 @@
  * names it (docs/display-rules.md). It is in the color of the artist, so that the track stays the main thing on the card.
  */
 import { STRINGS } from './strings.js';
-import { visualWidth } from './text.js';
 
 /** Height of the band below the divider (px) */
 export const LINK_BAND_HEIGHT = 34;
@@ -17,13 +16,6 @@ export const LINK_LETTER_SPACING = 0.8;
 /** Side of the arrow, and the space between the text and the arrow, for a font size */
 const arrowSize = (fontSize: number) => Math.round(fontSize * 0.67 * 10) / 10;
 const arrowGap = (fontSize: number) => Math.round(fontSize * 0.55 * 10) / 10;
-
-/** Width of the text and the arrow (px) */
-export function linkWidth(fontSize: number): number {
-  const text = STRINGS.listenOnSpotify;
-  const spacing = (LINK_LETTER_SPACING * fontSize) / LINK_FONT_SIZE;
-  return visualWidth(text) * fontSize + text.length * spacing + arrowGap(fontSize) + arrowSize(fontSize);
-}
 
 /** The arrow as a path from its bottom left corner, drawn with a stroke. Used by the HTML card too, inside a 1×1 box. */
 export const ARROW_PATH = 'M0 1L1 0M0.3 0H1V0.7';

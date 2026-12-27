@@ -100,6 +100,7 @@ beforeEach(() => {
   vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret');
   vi.stubEnv('SPOTIFY_REFRESH_TOKEN', 'spec-refresh-token');
   vi.stubEnv('TIME_ZONE', '');
+  vi.stubEnv('CARD_WIDTH', '');
 
   // State shared within the isolate. If it stayed, results would depend on the order of the tests
   nowPlayingCache.flushAll();

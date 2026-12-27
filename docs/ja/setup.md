@@ -25,7 +25,7 @@
 3. その Environment の secrets に `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を登録する
 4. リポジトリの Actions の variables に `DEPLOY_TO_CLOUDFLARE` を作り、値を `true` にする
 
-デプロイされるのは `main` の `cloudflare.config.ts` の設定です。手元だけで変えた設定は反映されません。タイムゾーンだけは、Actions の variables に `TIME_ZONE` を作ると、ファイルを変えずに指定できます。
+デプロイされるのは `main` の `cloudflare.config.ts` の設定です。手元だけで変えた設定は反映されません。ただし `TIME_ZONE` と `CARD_WIDTH` は、同じ名前の変数を Actions の variables に作ると、ファイルを変えずに指定できます。
 
 ## 設定
 
@@ -34,8 +34,9 @@
 | 名前 | 値 | 既定 |
 |---|---|---|
 | `TIME_ZONE` | 画像のカードに出す時刻のタイムゾーン（例: `Asia/Tokyo`） | `UTC` |
+| `CARD_WIDTH` | 画像のカードの幅。280〜800の整数（px） | `460` |
 
-`TIME_ZONE` は、デプロイするときの環境変数でも指定できます（例: `TIME_ZONE=Asia/Tokyo npm run deploy`）。環境変数があれば、ファイルの値より優先します。次に環境変数なしでデプロイすると、ファイルの値に戻ります。
+どちらも、デプロイするときの環境変数でも指定できます（例: `TIME_ZONE=Asia/Tokyo npm run deploy`）。環境変数があれば、ファイルの値より優先します。次に環境変数なしでデプロイすると、ファイルの値に戻ります。使えない値を書くと、既定の値を使い、そのことをログに出します。
 
 ## 自分の README に直す
 
