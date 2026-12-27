@@ -54,6 +54,46 @@ test('a narrow card shrinks the artwork instead of squeezing the text', async ({
   await expect.poll(async () => (await box('.art')).width).toBe(112);
 });
 
+test('an iframe too narrow for the card side by side stacks it, and a narrower one says that it is too small', async ({
+  page,
+  card,
+  site,
+}) => {
+  site.serve(`<iframe src="${card}/embed" width="160" height="400" style="border:0"></iframe>`);
+  await page.goto(site.origin);
+  const frame = page.frameLocator('iframe');
+  await expectTrack(frame);
+  const box = async (selector: string) =>
+    (await frame.locator(selector).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const art = await box('.art');
+  const body = await box('.body');
+  const logo = await box('.logo');
+  expect(art.width).toBe(112);
+  expect(body.y).toBeGreaterThanOrEqual(art.y + art.height);
+  // The whole logo is inside the iframe, at its full width
+  expect(logo.width).toBe(80);
+  expect(logo.x + logo.width).toBeLessThanOrEqual(160);
+  await expect(frame.locator('.too-small')).toBeHidden();
+
+  // So is the text that names the link to Spotify, down to the smallest width that shows the track
+  for (const width of ['160', '118']) {
+    await page.locator('iframe').evaluate((iframe, value) => iframe.setAttribute('width', value), width);
+    await expect.poll(async () => (await box('a.card')).width).toBeLessThanOrEqual(Number(width) - 8);
+    const overflow = await frame.locator('.listen').evaluate((band) => {
+      const text = document.createRange();
+      text.selectNodeContents(band);
+      const [inner, outer] = [text.getBoundingClientRect(), band.getBoundingClientRect()];
+      return Math.max(outer.left - inner.left, inner.right - outer.right, inner.bottom - outer.bottom, 0);
+    });
+    expect(overflow, `${width}px`).toBeLessThan(1);
+  }
+
+  await page.locator('iframe').evaluate((iframe) => iframe.setAttribute('width', '110'));
+  await expect(frame.locator('.too-small')).toBeVisible();
+  await expect(frame.locator('.too-small')).toHaveText('Too small to show the track');
+  await expect(frame.locator('main.root')).toBeHidden();
+});
+
 test('track information is not served without the card', async ({ page, card }) => {
   for (const path of ['/api/now-playing', '/embed.js']) {
     expect((await page.request.get(`${card}${path}`)).status()).toBe(404);
@@ -99,7 +139,7 @@ test(
 
     // Every 10px, and on both sides of each width at which the layout changes, where the logo is at its smallest
     const limits = [...svg.matchAll(/max-width: (\d+)px/g)].map((match) => Number(match[1]));
-    expect(limits).toHaveLength(3);
+    expect(limits).toHaveLength(2);
     const widths = [
       ...Array.from({ length: 46 }, (_, i) => 20 + i * 10),
       ...limits.flatMap((limit) => [limit, limit + 1]),
@@ -107,19 +147,23 @@ test(
     const drawn = [];
     for (const width of widths) drawn.push({ width, logo: await logoWidth(`width: ${width}px`) });
     expect(drawn.filter(({ logo }) => logo > 0 && logo < 70)).toEqual([]);
-    // It disappears only on images that are really small
-    expect(drawn.filter(({ logo }) => logo === 0).every(({ width }) => width < 220)).toBe(true);
-    expect(drawn.some(({ logo }) => logo === 0)).toBe(true);
+    // It disappears only below the narrow layout, which is reached by the width or by the height that follows from it.
+    // Chromium and WebKit round that height to whole pixels, so 1px above the width limit can already be below it.
+    // No layout drops the artwork to keep a larger logo (#120)
+    const smallest = Math.min(...limits);
+    const lowest = Math.min(...[...svg.matchAll(/max-height: (\d+)px/g)].map((match) => Number(match[1])));
+    const cardSize = /<svg[^>]* width="([\d.]+)" height="([\d.]+)"/.exec(svg);
+    const [cardWidth, cardHeight] = [Number(cardSize?.[1]), Number(cardSize?.[2])];
+    if (!cardWidth || !cardHeight) throw new Error('No size of the card');
+    const belowNarrow = (width: number) => width <= smallest || Math.round((width * cardHeight) / cardWidth) <= lowest;
+    expect(drawn.filter(({ width, logo }) => logo === 0 && !belowNarrow(width))).toEqual([]);
+    expect(drawn.filter(({ width, logo }) => width <= smallest && logo > 0)).toEqual([]);
 
-    // A low box shrinks the card as well. One height for each layout with a logo, in proportion to the card
-    const cardHeight = Number(/height="(\d+)"/.exec(svg)?.[1]);
-    for (const ratio of [0.86, 0.64, 0.5]) {
-      const height = Math.round(cardHeight * ratio);
-      expect(
-        await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`),
-        `${height}px`,
-      ).toBeGreaterThanOrEqual(70);
+    // A low box shrinks the card as well, and below the narrow layout it shows no logo either
+    for (const height of [Math.round(cardHeight * 0.86), lowest + 1]) {
+      expect(await logoWidth(`width: 460px; height: ${height}px; object-fit: contain`)).toBeGreaterThanOrEqual(70);
     }
+    expect(await logoWidth(`width: 460px; height: ${lowest}px; object-fit: contain`)).toBe(0);
   },
 );
 

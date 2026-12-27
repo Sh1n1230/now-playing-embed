@@ -6,6 +6,7 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 
 ## [Unreleased]
 
+- Removed the layout without the artwork that the README card used at about 46–67% of its original size. Below about 68%, the card now shows "Too small to show the track" instead of the track. Without the artwork the card loses its appeal, so smaller sizes aren't supported
 - Fixed a bug where overlapping token refreshes could discard a valid refresh token and leave the card at "Could not load the track"
 - Logs no longer contain artwork URLs or the body of Spotify's responses. The advice for fixing failed authentication now appears only in the log, not in the public response
 - On cards for sites, the title is no longer underlined on hover or keyboard focus
@@ -29,6 +30,8 @@ Changes that matter to users, by version. [Versioning](docs/versioning.md) expla
 - Over the rate limit of this Worker (per IP address), `/open` now redirects to the track instead of the Spotify home page if the track was loaded within 30 seconds
 - Cards with a track now have a band at the bottom with the text LISTEN ON SPOTIFY, which shows that the card links to Spotify (Spotify's Design & Branding Guidelines). The image for READMEs and the card on a site are taller by that much
 - The iframe example is now 240 high instead of 200, because the new band makes the card taller. If you already added the iframe, change its `height` to 240
+- When the iframe of the card for sites is less than 238px wide, the artwork now moves to the top, with the text below it, so that the card no longer overflows and cuts off the logo. Below 118px, the track is not shown, and the card says "Too small to show the track"
+- Over the rate limit of this Worker (per IP address), the card for sites (`/embed`) now shows the track instead of "Could not load the track" if the track was loaded within 30 seconds. A card already on the page is updated to it too, and then waits as long as it is asked to
 - On cards for sites, when the Worker asks to wait longer than the update interval (for example, after Spotify's quota is exceeded), the card now says "Could not load the track" at once instead of keeping the previous track
 - When the README card shrinks in a narrow place, the Spotify logo is no longer shown smaller than the 70px that the guidelines require. The card switches its layout to suit the size at which it's shown, and doesn't show the track when it's too small
 
@@ -43,4 +46,4 @@ The first version.
 - Text in English on the card, in `npm run setup`, and in logs
 - `npm run setup` to get credentials, and `npm run deploy`, which also registers them
 
-<!-- Translated from docs/ja/CHANGELOG.md (sha256: 99877473f6f7e556). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CHANGELOG.md (sha256: de21f2e936ad77f9). Run `npm run docs:stamp` after updating. -->

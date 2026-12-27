@@ -28,7 +28,7 @@ const HEIGHT = PADDING + ART_SIZE + PADDING;
  * Font size of the band in each layout. A layout for a smaller size is shown smaller, so its text is larger, as the other
  * text of the layout is. Small enough that the band fits in the narrowest card (with the narrow logo and a short title)
  */
-const LINK_SIZES: Record<SizeName, number> = { full: LINK_FONT_SIZE, narrow: 13, small: 16 };
+const LINK_SIZES: Record<SizeName, number> = { full: LINK_FONT_SIZE, narrow: 13 };
 const TEXT_X = PADDING + ART_SIZE + ART_GAP;
 const TEXT_WIDTH = MAX_WIDTH - TEXT_X - PADDING;
 // SVG places text by its baseline, so these have no counterpart in the CSS of the HTML card
@@ -88,8 +88,6 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
     full,
     narrow: `${renderNarrow(content, track, size, colors)}
     ${band('narrow')}`,
-    small: `${renderSmall(track, size, colors)}
-    ${band('small')}`,
   };
   return renderFrame(
     content.speech,
@@ -118,15 +116,10 @@ function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize,
     ${renderLogoAtBottom(LOGO_WIDTHS.narrow, TEXT_X, colors)}`;
 }
 
-/** Layout without the artwork, which the guidelines allow where space is limited, and without the label. */
-function renderSmall(track: TrackSummary, size: CardSize, colors: Colors): string {
-  const x = logoBox(LOGO_WIDTHS.small).clearSpace;
-  const space = size.width - x - PADDING;
-  return `${renderLines(track, { x, space, title: { size: 22, y: 24 }, artist: { size: 20, y: 46 } }, colors)}
-    ${renderLogoAtBottom(LOGO_WIDTHS.small, x, colors)}`;
-}
-
-/** Shown where even the largest logo would be too small. Track information must not be shown without the logo. */
+/**
+ * Shown where even the logo of the narrow layout would be too small. Track information must not be shown without the logo, and
+ * the card does not drop the artwork to make room for a larger logo (#120).
+ */
 function renderTooSmall({ width }: CardSize, colors: Colors): string {
   const size = Math.min(40, (width - 2 * PADDING) / Math.max(...STRINGS.tooSmall.map(visualWidth)));
   return STRINGS.tooSmall
