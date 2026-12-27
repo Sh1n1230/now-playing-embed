@@ -276,6 +276,35 @@ describe('SVG card', () => {
     });
   });
 
+  it('shrinks the label of the narrow layout to keep the time of the last played track, no smaller than in the full layout', () => {
+    const labelOf = (playedAt: string, timeZone: string, name = 'Midnight Drive') => {
+      const nowPlaying = aNowPlaying({ is_playing: false, played_at: playedAt, track: aTrack({ name }) });
+      const { root, layer } = render({ nowPlaying, timeZone });
+      const label = layer('narrow').querySelector('text');
+      const fontSize = Number(label?.getAttribute('font-size'));
+      const text = label?.textContent ?? '';
+      const right = Number(label?.getAttribute('x')) + visualWidth(text) * fontSize + text.length;
+      expect(right).toBeLessThanOrEqual(Number(root.getAttribute('width')) - PADDING);
+      return { text, fontSize };
+    };
+    for (const [timeZone, time] of [
+      ['Asia/Tokyo', 'Sep 21 20:30 GMT+9'],
+      ['UTC', 'Sep 21 11:30 UTC'],
+    ] as const) {
+      const { text, fontSize } = labelOf('2026-09-21T11:30:00Z', timeZone);
+      expect(text).toBe(`LAST PLAYED · ${time}`);
+      expect(fontSize).toBeGreaterThanOrEqual(12);
+      expect(fontSize).toBeLessThan(14);
+    }
+    // Room for it at the normal size, on a card that a long title makes wider
+    expect(labelOf('2026-09-21T11:30:00Z', 'UTC', 'Paper Lanterns Over the Quiet Harbor '.repeat(4))).toEqual({
+      text: 'LAST PLAYED · Sep 21 11:30 UTC',
+      fontSize: 14,
+    });
+    // The longest time does not fit even in the smallest size
+    expect(labelOf('2025-12-22T11:30:00Z', 'Asia/Kolkata')).toEqual({ text: 'LAST PLAYED', fontSize: 14 });
+  });
+
   it('shows no track information in the layout that is too small for the logo', () => {
     const tiny = render().layer('tiny');
     expect(tiny.querySelector('svg')).toBeNull();

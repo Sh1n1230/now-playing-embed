@@ -41,6 +41,8 @@ const MAX_TEXT_LINES = 3;
 const LOGO_GAP = 16;
 
 const NARROW_LABEL_SIZE = 14;
+/** The label with the time shrinks down to this to fit, so that it is never smaller than in the full layout */
+const NARROW_LABEL_MIN_SIZE = LABEL_SIZE;
 
 export interface CardInput {
   nowPlaying: NowPlayingResponse;
@@ -108,14 +110,19 @@ export function renderNowPlayingCard({ nowPlaying, artDataUri, theme: option, ti
 function renderNarrow(content: CardContent, track: TrackSummary, size: CardSize, colors: Colors): string {
   const { playing, label, when } = content;
   const space = size.width - TEXT_X - PADDING;
-  const fits = (text: string, offset = 0) => offset + labelWidth(text, NARROW_LABEL_SIZE) <= space;
-  // The label always fits. The bars and the time are left out when they do not
+  const fits = (text: string, offset = 0, fontSize = NARROW_LABEL_SIZE) => offset + labelWidth(text, fontSize) <= space;
+  // The label always fits. The bars are left out when they do not, and the time only when it does not fit in the smallest size
   const barsWidth = BARS_WIDTH + BARS_TO_LABEL;
   const bars = playing && fits(label, barsWidth);
   const withTime = label + LABEL_SEPARATOR + when;
-  const text = when && fits(withTime) ? withTime : label;
+  const showsTime = when !== '' && fits(withTime, 0, NARROW_LABEL_MIN_SIZE);
+  const text = showsTime ? withTime : label;
+  // Rounding in labelSizeFor() could otherwise end just below the smallest size, on a card exactly as wide as its label
+  const fontSize = showsTime
+    ? Math.max(NARROW_LABEL_MIN_SIZE, Math.min(NARROW_LABEL_SIZE, labelSizeFor(withTime, space)))
+    : NARROW_LABEL_SIZE;
   return `${bars ? equalizer(TEXT_X, colors) : ''}
-    ${renderLabel(text, TEXT_X + (bars ? barsWidth : 0), colors.fill(playing ? 'accent' : 'muted'), NARROW_LABEL_SIZE)}
+    ${renderLabel(text, TEXT_X + (bars ? barsWidth : 0), colors.fill(playing ? 'accent' : 'muted'), fontSize)}
     ${renderLines(track, { x: TEXT_X, space, title: { size: 20, minSize: TITLE_SIZE, y: 47 }, artist: { size: 17, minSize: 14, y: 67 } }, colors)}
     ${renderLogoAtBottom(LOGO_WIDTHS.narrow, TEXT_X, colors)}`;
 }
@@ -279,6 +286,11 @@ class Colors {
 /** Width of the label (px), including letter spacing. */
 function labelWidth(label: string, size: number = LABEL_SIZE): number {
   return visualWidth(label) * size + label.length * LABEL_SPACING;
+}
+
+/** The largest font size at which the label fits in the width, rounded down to 0.1px. The inverse of labelWidth() */
+function labelSizeFor(label: string, width: number): number {
+  return Math.floor(((width - label.length * LABEL_SPACING) / visualWidth(label)) * 10) / 10;
 }
 
 /**
