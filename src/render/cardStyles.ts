@@ -17,6 +17,7 @@ import type { EmbedOptions } from './embedOptions.js';
 import { BADGE_COLORS, explicitBadgeBox } from './explicitBadge.js';
 import { LINK_BAND_HEIGHT, LINK_FONT_SIZE, LINK_LETTER_SPACING } from './linkBack.js';
 import { STRINGS } from './strings.js';
+import { TOO_LOW_CLASS } from './tooLow.js';
 import { FONT_STACK, THEMES, type Theme, type ThemeName } from './theme.js';
 
 /** The artwork gives up width before the text gets narrower than this (px), which keeps "NOW PLAYING" on one line. */
@@ -38,7 +39,13 @@ export const STACK_BELOW = FRAME + ART_MIN_SIZE + ART_GAP + TEXT_MIN_WIDTH;
  */
 export const TOO_SMALL_BELOW = FRAME + LOGO_WIDTH;
 
-/** Text shown instead of the card in an iframe narrower than TOO_SMALL_BELOW, the same as on the SVG card. */
+/**
+ * Below this height of the iframe (240px, as in the example of docs/embedding.md), or where the card would be stacked, viewers
+ * without JavaScript see no card, because only the script can tell whether the whole card fits (src/embed/fit.ts).
+ */
+const SAFE_HEIGHT = 240;
+
+/** Text shown instead of the card in an iframe that is too small for it, the same as on the SVG card. */
 export const TOO_SMALL_TEXT = STRINGS.tooSmall.join(' ');
 
 /** Colors as CSS variables. The badge of explicit tracks keeps its own background even on a transparent card */
@@ -82,6 +89,8 @@ export function cardStyles({
   // - An iframe too narrow for both side by side stacks the artwork above the text. The artwork keeps its size as long as
   //   it fits (#120 does not hide it), the logo keeps its 80px, and the band wraps instead of
   //   running out of the card. Narrower than that, only the text of .too-small is shown
+  // - .too-low hides a card that does not fit in the height, but keeps its layout so that the script can measure it. A scroll bar
+  //   would change the width while measuring, so there is none
   return `* { box-sizing: border-box; }
 .root, .too-small { ${base} }
 ${light}
@@ -120,5 +129,9 @@ ${bars}
   .listen { height: auto; min-height: ${LINK_BAND_HEIGHT}px; padding: 8px 0; line-height: 1.4; text-align: right; white-space: normal; }
 }
 @media (width < ${TOO_SMALL_BELOW}px) { .root { display: none; } .too-small { display: block; } }
+.root.${TOO_LOW_CLASS} { position: fixed; top: ${PAGE_PADDING}px; left: ${PAGE_PADDING}px; right: ${PAGE_PADDING}px; visibility: hidden; }
+.root.${TOO_LOW_CLASS} ~ .too-small { display: block; }
+@media (scripting: enabled) { html { overflow: hidden; } }
+@media (scripting: none) and ((height < ${SAFE_HEIGHT}px) or (width < ${STACK_BELOW}px)) { .root { display: none; } .too-small { display: block; } }
 @media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;
 }
