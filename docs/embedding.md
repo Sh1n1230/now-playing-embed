@@ -25,6 +25,8 @@ People whose GitHub theme differs from the setting of their OS see a card in the
 </a>
 ```
 
+When the image is shown at less than about 68% of its original size (in either width or height), it shows only "Too small to show the track" and neither the track nor the artwork. A narrow column of a table or a phone can shrink it that much. Smaller sizes aren't supported ([Display rules](display-rules.md)).
+
 The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy. To set it without changing the file, see [Settings](setup.md#settings).
 
 ## Site (iframe)
@@ -48,4 +50,4 @@ Make the iframe at least 238px wide. In a narrower one, the artwork moves to the
 
 The script tag (`embed.js`) of earlier versions has been removed, so that track information is never passed on as data without the logo and a link to the track ([Changelog](../CHANGELOG.md)).
 
-<!-- Translated from docs/ja/embedding.md (sha256: 7e2b8fe8c77e3086). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/embedding.md (sha256: 37c162f68f1c836b). Run `npm run docs:stamp` after updating. -->
