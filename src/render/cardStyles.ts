@@ -89,8 +89,7 @@ export function cardStyles({
   // - An iframe too narrow for both side by side stacks the artwork above the text. The artwork keeps its size as long as
   //   it fits (#120 does not hide it), the logo keeps its 80px, and the band wraps instead of
   //   running out of the card. Narrower than that, only the text of .too-small is shown
-  // - .too-low hides a card that does not fit in the height, but keeps its layout so that the script can measure it. A scroll bar
-  //   would change the width while measuring, so there is none
+  // - .too-low hides a card that does not fit in the height, but keeps its layout so that the script can measure it.
   return `* { box-sizing: border-box; }
 .root, .too-small { ${base} }
 ${light}
@@ -131,7 +130,6 @@ ${bars}
 @media (width < ${TOO_SMALL_BELOW}px) { .root { display: none; } .too-small { display: block; } }
 .root.${TOO_LOW_CLASS} { position: fixed; top: ${PAGE_PADDING}px; left: ${PAGE_PADDING}px; right: ${PAGE_PADDING}px; visibility: hidden; }
 .root.${TOO_LOW_CLASS} ~ .too-small { display: block; }
-@media (scripting: enabled) { html { overflow: hidden; } }
 @media (scripting: none) and ((height < ${SAFE_HEIGHT}px) or (width < ${STACK_BELOW}px)) { .root { display: none; } .too-small { display: block; } }
 @media (prefers-reduced-motion: reduce) { .eq i:nth-child(n) { animation: none; transform: ${STILL}; } }`;
 }

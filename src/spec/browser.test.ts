@@ -302,7 +302,7 @@ describe('appearance', () => {
     cardBottom = 260.4;
     await open(aNowPlaying());
     expect(root().classList.contains('too-low')).toBe(true);
-    expect(logged('error')).toContain('The iframe is 240px high, but this card needs 260px');
+    expect(logged('error')).toContain('The iframe is 240px high, but this card needs 261px');
     vi.mocked(console.error).mockClear(); // support.ts fails the test on unexpected errors
     cardBottom = 240;
     await advance(30 * SECOND);

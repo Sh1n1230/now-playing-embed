@@ -10,13 +10,16 @@ export function keepCardFitting(root: HTMLElement): () => void {
   const window = root.ownerDocument.defaultView;
   if (!window) return () => undefined;
   let reported = 0;
+  // A scroll bar would change the width while measuring. The card is never shown where it would need one
+  root.ownerDocument.documentElement.style.overflow = 'hidden';
 
   const check = () => {
     const card = root.firstElementChild;
     // 0 while the page hides the iframe
     if (!card || window.innerHeight === 0) return;
+    // Whole pixels, as the height of an iframe is. The small margin is for floating point only.
     // .too-low keeps the layout of the card, so that it can still be measured while it is hidden
-    const needed = Math.ceil(card.getBoundingClientRect().bottom - 0.5);
+    const needed = Math.ceil(card.getBoundingClientRect().bottom - 0.01);
     const tooLow = needed > window.innerHeight;
     root.classList.toggle(TOO_LOW_CLASS, tooLow);
     // For whoever adds the iframe. Say it again only if a card needs even more
