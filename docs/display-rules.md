@@ -21,7 +21,9 @@ The card on a site shrinks to fit its content, so that a short title doesn't lea
 
 When a card on a site is narrow, the artwork shrinks so that the text stays at least 120px wide. The whole artwork shrinks in proportion and is never cropped. If the text became narrower first, it would break in the middle of words and be hard to read.
 
-When the iframe is less than 238px wide and the artwork and the text no longer fit side by side even with the smaller artwork, the artwork moves to the top, with the text below it. The artwork is not hidden, and the logo stays 80px wide. The card gets taller, so if the iframe is not tall enough, the bottom of the card is cut off. Below 118px, the logo no longer fits, so neither the track information nor the logo is shown, and the card shows "Too small to show the track" instead. This is the same as the smallest size of the image for READMEs.
+When the iframe is less than 238px wide and the artwork and the text no longer fit side by side even with the smaller artwork, the artwork moves to the top, with the text below it. The artwork is not hidden, and the logo stays 80px wide. Below 118px, the logo no longer fits, so neither the track information nor the logo is shown, and the card shows "Too small to show the track" instead. This is the same as the smallest size of the image for READMEs.
+
+The card also switches to this text when the iframe is not high enough for the whole card. With its bottom cut off, the card would lose the text of the link to Spotify, or the logo. The height that it needs depends on the length of the title and on the width, so the script inside the iframe measures the card.
 
 The Spotify logo is never shown less than 70px wide, which is the minimum size in the Design & Branding Guidelines. In a narrow place, such as a column of a table or a phone, the image for READMEs shrinks together with its logo and text. So the card switches its layout to suit the size at which the image is really shown.
 
@@ -105,4 +107,4 @@ The background of the card is a near-black gray in dark and white in light. It d
 
 "Playing views" in the Design & Branding Guidelines recommends (as a DO) a background in a color taken from the artwork for views of what's playing, or Spotify's #191414 if that isn't possible. This is a recommendation, not a requirement. A background in the color of the artwork would make the text easier or harder to read depending on the track. #191414 would bring the card closer to the colors of Spotify's products. The card also shows the official logo, so Visual Differentiation comes first, and it uses neither.
 
-<!-- Translated from docs/ja/display-rules.md (sha256: f7706d2b7ec6a559). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/display-rules.md (sha256: 841da8e4931fbb06). Run `npm run docs:stamp` after updating. -->
