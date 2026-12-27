@@ -27,7 +27,11 @@ const UNKNOWN_CLIENT = 'unknown';
  * - Missing or unreadable addresses become UNKNOWN_CLIENT
  */
 export function rateLimitKey(address: string | null | undefined): string {
-  const raw = address?.trim().replace(/^\[|\]$/g, '').replace(/%.*$/, '') ?? '';
+  const raw =
+    address
+      ?.trim()
+      .replace(/^\[|\]$/g, '')
+      .replace(/%.*$/, '') ?? '';
   if (raw === '') return UNKNOWN_CLIENT;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(raw)) {
     // Convert each octet to a number, check that it is 0-255, and give spellings like 01 and 1 the same key
@@ -43,7 +47,10 @@ export function rateLimitKey(address: string | null | undefined): string {
     const [hi = 0, lo = 0] = groups.slice(6);
     return [hi >> 8, hi & 0xff, lo >> 8, lo & 0xff].join('.');
   }
-  return `${groups.slice(0, 4).map((g) => g.toString(16)).join(':')}::/64`;
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.toString(16))
+    .join(':')}::/64`;
 }
 
 /** Expands IPv6 to 8 groups of 16 bits. Handles `::` and a trailing IPv4 part. Null if unreadable. */
@@ -98,6 +105,6 @@ function warnIfUnknown(key: string): void {
   warnedUnknown = true;
   console.warn(
     '[rate-limit] Counting requests without a client IP address together in one bucket. ' +
-      'Check the cf-connecting-ip header that Cloudflare adds.'
+      'Check the cf-connecting-ip header that Cloudflare adds.',
   );
 }

@@ -10,12 +10,10 @@ The public API is what users add to their pages or configure. Compatibility is j
 
 | Item | What is promised |
 |---|---|
-| URLs | The paths and roles of `/embed.js`, `/embed`, `/badge.svg`, `/open`, and `/api/now-playing` |
-| Attributes of `embed.js` | The names, accepted values, and defaults of `data-target`, `data-theme`, `data-max-width`, `data-transparent`, and `data-refresh` |
+| URLs | The paths and roles of `/embed`, `/badge.svg`, and `/open` |
 | Query of `/embed` | The names, accepted values, and defaults of `theme`, `max_width`, `transparent`, and `refresh` |
 | Query of `/badge.svg` | The name, accepted values, and default of `theme` |
-| JSON of `/api/now-playing` | The names and types of the fields in a successful response (`NowPlayingResponse` in `src/types/index.ts`) |
-| Configuration | The names and meanings of `CORS_ORIGIN`, `TIME_ZONE`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REFRESH_TOKEN` |
+| Configuration | The names and meanings of `TIME_ZONE`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REFRESH_TOKEN` |
 | Commands | `npm run setup` and `npm run deploy` |
 | Runtime | The Node.js versions in `engines` in `package.json` |
 
@@ -66,4 +64,4 @@ A released version never changes, and its tag is never moved. Mistakes are fixed
 
 Pre-releases (such as `1.0.0-rc.1`) and build metadata (`+` and what follows) aren't used.
 
-<!-- Translated from docs/ja/versioning.md (sha256: 6273a5904b966d13). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/versioning.md (sha256: 0e1dbb05611f752a). Run `npm run docs:stamp` after updating. -->

@@ -2,16 +2,30 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../app.js';
+import { collectNowPlaying } from '../core/collect.js';
 import { getAccessToken } from '../spotify/auth.js';
 import { parseRetryAfter } from '../spotify/errors.js';
 import { SCOPES, exchangeCodeForTokens } from '../spotify/oauth.js';
 import { pickAlbumArt, toTrackSummary } from '../spotify/track.js';
-import { NOW, aSpotifyTrack, callsTo, givenNothingPlaying, givenPlaying, jsonOk, logged, respondTo } from './support.js';
+import {
+  NOW,
+  aSpotifyTrack,
+  callsTo,
+  givenNothingPlaying,
+  givenPlaying,
+  jsonOk,
+  logged,
+  respondTo,
+} from './support.js';
 
 const TOKEN = 'accounts.spotify.com/api/token';
 const PLAYING = '/me/player/currently-playing';
-const api = () => createApp().request('/api/now-playing');
-const tokenError = (error: string, status = 400) => () => Response.json({ error }, { status });
+/** Loads the card as an iframe does. Failures are 503, and the log or collectNowPlaying() tells what kind they are */
+const api = () => createApp().request('/embed');
+const tokenError =
+  (error: string, status = 400) =>
+  () =>
+    Response.json({ error }, { status });
 const sentForm = (index: number) => Object.fromEntries(callsTo(TOKEN)[index]?.init?.body as URLSearchParams);
 
 describe('track conversion', () => {
@@ -20,9 +34,10 @@ describe('track conversion', () => {
     expect(track.artist).toBe('A, B');
   });
 
-  it('picks the largest artwork of at least 300px, else the first, or an empty string without images', () => {
+  it('picks the smallest artwork that is sharp on 2x screens, else the first, or an empty string without images', () => {
     const image = (width: number | null) => ({ url: String(width), width, height: width });
-    expect(pickAlbumArt([image(300), image(640), image(64)])).toBe('640');
+    expect(pickAlbumArt([image(640), image(300), image(64)])).toBe('300');
+    expect(pickAlbumArt([image(640), image(223)])).toBe('640');
     expect(pickAlbumArt([image(64), image(null)])).toBe('64');
     expect(pickAlbumArt([])).toBe('');
   });
@@ -44,7 +59,7 @@ describe('access token', () => {
     vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret\n');
     await getAccessToken();
     expect(new Headers(callsTo(TOKEN)[0]?.init?.headers).get('Authorization')).toBe(
-      `Basic ${btoa('spec-client-id:spec-client-secret')}`
+      `Basic ${btoa('spec-client-id:spec-client-secret')}`,
     );
   });
 
@@ -62,8 +77,10 @@ describe('access token', () => {
   it('reports an authentication failure if a new token still gets a 401', async () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     const res = await api();
-    expect(res.status).toBe(502);
-    expect(await res.json()).toMatchObject({ code: 'spotify_auth_failed' });
+    expect(res.status).toBe(503);
+    // What the operator has to do goes to the log only
+    expect(await res.text()).not.toContain('npm run setup');
+    expect(logged('error')).toContain('npm run setup');
     expect(callsTo(PLAYING)).toHaveLength(2);
   });
 
@@ -72,7 +89,7 @@ describe('access token', () => {
     async (error) => {
       respondTo(TOKEN, tokenError(error));
       await api();
-      expect((await api()).status).toBe(502);
+      expect((await api()).status).toBe(503);
       expect(callsTo(TOKEN)).toHaveLength(1);
       expect(console.error).toHaveBeenCalledTimes(1);
       expect(logged('error')).toContain(error);
@@ -80,12 +97,12 @@ describe('access token', () => {
       vi.stubEnv('SPOTIFY_REFRESH_TOKEN', 'new-refresh-token');
       await api();
       expect(callsTo(TOKEN)).toHaveLength(2);
-    }
+    },
   );
 
   it('does not treat a 5xx as an authentication failure, and tries again after 15 seconds', async () => {
     respondTo(TOKEN, () => new Response('', { status: 503 }));
-    expect(await (await api()).json()).toMatchObject({ code: 'spotify_error', spotify_status: 503 });
+    await expect(collectNowPlaying()).rejects.toMatchObject({ name: 'SpotifyApiError', status: 503 });
     vi.setSystemTime(NOW.getTime() + 15_000);
     await api();
     expect(callsTo(TOKEN)).toHaveLength(2);
@@ -108,6 +125,42 @@ describe('access token', () => {
     respondTo(TOKEN, () => jsonOk({ access_token: 'b', expires_in: 3600 }));
     expect(await getAccessToken(true)).toBe('b');
     expect(sentForm(2)['refresh_token']).toBe('spec-refresh-token');
+  });
+
+  describe('when refreshes overlap and Spotify accepts the old refresh_token only once', () => {
+    const rotated = () => jsonOk({ access_token: 'a', expires_in: 3600, refresh_token: 'rotated-token' });
+
+    /** Starts two refreshes with the registered refresh_token. The test decides which one gets its response first. */
+    function startTwoRefreshes() {
+      const respond: ((res: Response) => void)[] = [];
+      respondTo(TOKEN, () => new Promise((resolve) => respond.push(resolve)));
+      const refreshes = [getAccessToken(true), getAccessToken(true)] as const;
+      return { respond, refreshes };
+    }
+
+    async function expectRotatedTokenInUse() {
+      respondTo(TOKEN, () => jsonOk({ access_token: 'b', expires_in: 3600 }));
+      expect(await getAccessToken(true)).toBe('b');
+      expect(sentForm(2)['refresh_token']).toBe('rotated-token');
+    }
+
+    it('uses the result of the refresh that succeeded if the other one fails after it', async () => {
+      const { respond, refreshes } = startTwoRefreshes();
+      respond[0]?.(rotated());
+      expect(await refreshes[0]).toBe('a');
+      respond[1]?.(tokenError('invalid_grant')());
+      expect(await refreshes[1]).toBe('a');
+      await expectRotatedTokenInUse();
+    });
+
+    it('recovers if the other one fails before it', async () => {
+      const { respond, refreshes } = startTwoRefreshes();
+      respond[1]?.(tokenError('invalid_grant')());
+      await expect(refreshes[1]).rejects.toThrow('invalid_grant');
+      respond[0]?.(rotated());
+      expect(await refreshes[0]).toBe('a');
+      await expectRotatedTokenInUse();
+    });
   });
 });
 
@@ -160,22 +213,21 @@ describe('429', () => {
 
 describe('missing and unreadable responses', () => {
   it.each([
-    ['timeout', () => Promise.reject(new DOMException('timeout', 'TimeoutError')), 504, 'spotify_timeout'],
-    ['failed connection', () => Promise.reject(new TypeError('fetch failed')), 502, 'spotify_unreachable'],
-    ['body that is not JSON', () => new Response('<html>'), 502, 'spotify_error'],
-  ])('%s', async (_name, respond, status, code) => {
+    ['timeout', () => Promise.reject(new DOMException('timeout', 'TimeoutError')), 'SpotifyTimeoutError'],
+    ['failed connection', () => Promise.reject(new TypeError('fetch failed')), 'SpotifyNetworkError'],
+    ['body that is not JSON', () => new Response('<html>'), 'SpotifyApiError'],
+  ])('%s', async (_name, respond, name) => {
     respondTo(PLAYING, respond);
-    const res = await api();
-    expect(res.status).toBe(status);
-    expect(await res.json()).toMatchObject({ code });
+    await expect(collectNowPlaying()).rejects.toMatchObject({ name });
+    expect((await api()).status).toBe(503);
   });
 
   it('remembers an outage for 15 seconds without calling Spotify, then fetches again', async () => {
     respondTo(PLAYING, () => new Response('', { status: 500 }));
-    expect((await api()).status).toBe(502);
+    expect((await api()).status).toBe(503);
     givenPlaying(aSpotifyTrack());
     vi.setSystemTime(NOW.getTime() + 14_999);
-    expect((await api()).status).toBe(502);
+    expect((await api()).status).toBe(503);
     expect(callsTo(PLAYING)).toHaveLength(1);
     vi.setSystemTime(NOW.getTime() + 15_000);
     expect((await api()).status).toBe(200);
@@ -185,7 +237,7 @@ describe('missing and unreadable responses', () => {
     respondTo(PLAYING, () => new Response(null, { status: 401 }));
     await api();
     const calls = callsTo('spotify.com').length;
-    expect((await api()).status).toBe(502);
+    expect((await api()).status).toBe(503);
     expect(callsTo('spotify.com')).toHaveLength(calls);
     expect(logged('error').split('unauthorized')).toHaveLength(2);
   });
@@ -196,6 +248,44 @@ describe('missing and unreadable responses', () => {
     expect(callsTo(TOKEN)[0]?.init?.signal).toBeInstanceOf(AbortSignal);
     expect(callsTo(PLAYING)[0]?.init?.signal).toBeInstanceOf(AbortSignal);
   });
+});
+
+describe('the log of a failed response', () => {
+  const spotifyError = { error: { status: 403, message: 'Insufficient client scope' }, item: aSpotifyTrack() };
+
+  it.each([
+    [
+      'the error message of the Spotify API',
+      PLAYING,
+      () => Response.json(spotifyError, { status: 403 }),
+      'Insufficient client scope',
+    ],
+    ['the error code of the token endpoint', TOKEN, tokenError('invalid_request'), 'invalid_request'],
+    [
+      'only the status for other JSON',
+      PLAYING,
+      () => Response.json({ item: aSpotifyTrack() }, { status: 500 }),
+      '(500)',
+    ],
+    [
+      'only the status for a body that is not JSON',
+      PLAYING,
+      () => new Response('Midnight Drive', { status: 500 }),
+      '(500)',
+    ],
+    ['no part of an unreadable success', PLAYING, () => new Response('{"item":{"name":"Midnight Drive"'), 'not JSON'],
+  ])('has %s, and never track information', async (_name, url, respond, reason) => {
+    respondTo(url, respond);
+    await api();
+    expect(logged('error')).toContain(reason);
+    expect(logged('error')).not.toContain('Midnight Drive');
+  });
+});
+
+it('explains a 403 with the conditions of the Personal Tier first', async () => {
+  respondTo(PLAYING, () => new Response('', { status: 403 }));
+  await api();
+  expect(logged('error')).toMatch(/Spotify Premium.*User Management.*scope/);
 });
 
 describe('OAuth', () => {

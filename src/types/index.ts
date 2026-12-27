@@ -15,7 +15,7 @@ export interface SpotifyTrack {
   name: string;
   artists: { name: string }[];
   album: { images: SpotifyImage[] };
-  external_urls: { spotify: string };
+  external_urls?: { spotify?: string };
 }
 
 export interface SpotifyPlaybackState {
@@ -32,12 +32,12 @@ export interface TrackSummary {
   name: string;
   /** Separated by commas (for example "Artist A, Artist B") */
   artist: string;
-  /** URL of the artwork (the largest size of at least 300px). Empty string if there is none */
+  /** URL of the artwork, in the size that suits the cards (usually 300px). Empty string if there is none */
   album_art_url: string;
   spotify_url: string;
 }
 
-/** Response of /api/now-playing. */
+/** The playback state that the cards show. It never leaves the Worker as data (#98). */
 export interface NowPlayingResponse {
   is_playing: boolean;
   /** The playing track, or the last played one. Null if neither is known */

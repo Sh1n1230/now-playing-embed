@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const ORIGINALS = 'docs/ja';
 const TRANSLATIONS = ['.', 'docs'];
-const STAMP = /\n*<!-- Translated from \S+ \(sha256: ([0-9a-f]+|none)\)\. Run `npm run docs:stamp` after updating\. -->\n*$/;
+const STAMP =
+  /\n*<!-- Translated from \S+ \(sha256: ([0-9a-f]+|none)\)\. Run `npm run docs:stamp` after updating\. -->\n*$/;
 
 const isOriginal = (file: string) => dirname(file) === ORIGINALS;
 export const originalOf = (translation: string) => join(ORIGINALS, basename(translation));
@@ -114,7 +115,7 @@ export function compare(original: string, originalText: string, translationText:
   const recorded = STAMP.exec(translationText)?.[1];
   if (recorded !== hashOf(originalText)) {
     problems.push(
-      `${translation}: ${original} has changed since it was translated. Update the translation, then run \`npm run docs:stamp\`.`
+      `${translation}: ${original} has changed since it was translated. Update the translation, then run \`npm run docs:stamp\`.`,
     );
   }
 
@@ -124,8 +125,11 @@ export function compare(original: string, originalText: string, translationText:
   for (let i = 0; i < length; i++) {
     const [a, b] = [from.blocks[i], to.blocks[i]];
     if (a?.kind === b?.kind) continue;
-    const describe = (file: string, block: typeof a) => (block ? `"${block.kind}" (${file}:${block.line})` : `nothing more in ${file}`);
-    problems.push(`${translation}: the structure differs. The original has ${describe(original, a)}, the translation ${describe(translation, b)}.`);
+    const describe = (file: string, block: typeof a) =>
+      block ? `"${block.kind}" (${file}:${block.line})` : `nothing more in ${file}`;
+    problems.push(
+      `${translation}: the structure differs. The original has ${describe(original, a)}, the translation ${describe(translation, b)}.`,
+    );
     break; // Everything after the first difference is shifted
   }
 
@@ -140,8 +144,10 @@ export function compare(original: string, originalText: string, translationText:
       return at < 0;
     });
   };
-  for (const link of missing(expected, actual)) problems.push(`${translation}: the link to ${link} in the original is missing.`);
-  for (const link of missing(actual, expected)) problems.push(`${translation}: the link to ${link} is not in the original.`);
+  for (const link of missing(expected, actual))
+    problems.push(`${translation}: the link to ${link} in the original is missing.`);
+  for (const link of missing(actual, expected))
+    problems.push(`${translation}: the link to ${link} is not in the original.`);
   return problems;
 }
 
@@ -163,7 +169,9 @@ function checkLinks(root: string, file: string): string[] {
     }
     // Only the switch between the languages may cross over
     if (target !== counterpart && isOriginal(target) !== isOriginal(file)) {
-      problems.push(`${file}: ${link} leads to the other language. Link to ${isOriginal(file) ? originalOf(target) : translationOf(target)}.`);
+      problems.push(
+        `${file}: ${link} leads to the other language. Link to ${isOriginal(file) ? originalOf(target) : translationOf(target)}.`,
+      );
     }
   }
   return problems;
@@ -179,19 +187,25 @@ export const findOriginals = (root: string) => markdownIn(root, ORIGINALS);
 /** Documents without a Japanese original, including those in the wrong folder. */
 const findOrphans = (root: string) =>
   TRANSLATIONS.flatMap((directory) => markdownIn(root, directory)).filter(
-    (file) => !existsSync(join(root, originalOf(file))) || translationOf(originalOf(file)) !== file
+    (file) => !existsSync(join(root, originalOf(file))) || translationOf(originalOf(file)) !== file,
   );
 
 export function checkAll(root: string): string[] {
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
-  const problems = findOrphans(root).map((file) => `${file}: there is no Japanese original ${originalOf(file)} that belongs to it.`);
+  const problems = findOrphans(root).map(
+    (file) => `${file}: there is no Japanese original ${originalOf(file)} that belongs to it.`,
+  );
   for (const original of findOriginals(root)) {
     const translation = translationOf(original);
     if (!existsSync(join(root, translation))) {
       problems.push(`${original}: the English translation ${translation} does not exist.`);
       continue;
     }
-    problems.push(...compare(original, read(original), read(translation)), ...checkLinks(root, original), ...checkLinks(root, translation));
+    problems.push(
+      ...compare(original, read(original), read(translation)),
+      ...checkLinks(root, original),
+      ...checkLinks(root, translation),
+    );
   }
   return problems;
 }

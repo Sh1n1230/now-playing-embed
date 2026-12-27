@@ -7,16 +7,17 @@
  */
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
+import { resetFetchOnce } from '../cache/fetchOnce.js';
 import { artCache, artFailureCache, failureCache, nowPlayingCache } from '../cache/index.js';
 import { resetAccessToken } from '../spotify/auth.js';
 import { resetSpotifyRateLimit } from '../spotify/client.js';
 import type { NowPlayingResponse, SpotifyTrack, TrackSummary } from '../types/index.js';
+import { ART_300, aSpotifyTrack } from './fixtures.js';
+
+export { ART_300, aSpotifyTrack } from './fixtures.js';
 
 export const NOW = new Date('2026-09-21T12:00:00.000Z');
 export const NOW_ISO = NOW.toISOString();
-
-export const ART_640 = 'https://i.scdn.co/image/ab67616d0000b273deadbeefdeadbeefdeadbeef';
-export const ART_300 = 'https://i.scdn.co/image/ab67616d00001e02deadbeefdeadbeefdeadbeef';
 
 export interface RecordedCall {
   url: string;
@@ -53,26 +54,9 @@ export function logged(method: 'info' | 'warn' | 'error'): string {
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
-/** A track in the form of Spotify's response. */
-export function aSpotifyTrack(overrides: Partial<SpotifyTrack> = {}): SpotifyTrack {
-  return {
-    id: 'track-1',
-    name: 'Midnight Drive',
-    artists: [{ name: 'Neon District' }],
-    album: {
-      images: [
-        { url: ART_640, width: 640, height: 640 },
-        { url: ART_300, width: 300, height: 300 },
-      ],
-    },
-    external_urls: { spotify: 'https://open.spotify.com/track/track-1' },
-    ...overrides,
-  };
-}
-
 /** A local file on the user's device. Returned without an ID or a link. */
 export function aLocalFile(): SpotifyTrack {
-  return aSpotifyTrack({ id: null, is_local: true, external_urls: {} as { spotify: string } });
+  return aSpotifyTrack({ id: null, is_local: true, external_urls: {} });
 }
 
 /** A track in the public form. */
@@ -81,7 +65,7 @@ export function aTrack(overrides: Partial<TrackSummary> = {}): TrackSummary {
     id: 'track-1',
     name: 'Midnight Drive',
     artist: 'Neon District',
-    album_art_url: ART_640,
+    album_art_url: ART_300,
     spotify_url: 'https://open.spotify.com/track/track-1',
     ...overrides,
   };
@@ -114,7 +98,6 @@ beforeEach(() => {
   vi.stubEnv('SPOTIFY_CLIENT_ID', 'spec-client-id');
   vi.stubEnv('SPOTIFY_CLIENT_SECRET', 'spec-client-secret');
   vi.stubEnv('SPOTIFY_REFRESH_TOKEN', 'spec-refresh-token');
-  vi.stubEnv('CORS_ORIGIN', '');
   vi.stubEnv('TIME_ZONE', '');
 
   // State shared within the isolate. If it stayed, results would depend on the order of the tests
@@ -122,6 +105,7 @@ beforeEach(() => {
   failureCache.flushAll();
   artCache.flushAll();
   artFailureCache.flushAll();
+  resetFetchOnce();
   resetAccessToken();
   resetSpotifyRateLimit();
 

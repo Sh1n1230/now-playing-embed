@@ -40,6 +40,8 @@ function isAllowedImageUrl(url: URL): boolean {
  * - https on *.scdn.co (redirect targets are checked the same way; left to fetch, the final location would go unchecked)
  * - content-type jpeg, png, webp, or gif (not image/svg+xml, to avoid embedding an SVG inside the SVG)
  * - at most MAX_IMAGE_BYTES, refused early by Content-Length, or cut off while reading if the header is missing
+ *
+ * The URL identifies the album and logs stay for days, so the log gets only the reason, never the URL.
  */
 export async function fetchImageDataUri(url: string): Promise<string | null> {
   if (!url) return null;
@@ -50,7 +52,7 @@ export async function fetchImageDataUri(url: string): Promise<string | null> {
     if (!res) return null;
 
     if (!res.ok) {
-      console.warn(`[image] Fetch failed (${res.status}): ${url}`);
+      console.warn(`[image] Fetch failed (${res.status})`);
       await discardBody(res);
       return null;
     }
@@ -82,7 +84,8 @@ export async function fetchImageDataUri(url: string): Promise<string | null> {
 
     return `data:${contentType};base64,${buffer.toString('base64')}`;
   } catch (err) {
-    console.warn('[image] Error while fetching:', url, err);
+    // The message can contain the URL, so only the kind of error (such as TimeoutError)
+    console.warn(`[image] Error while fetching: ${err instanceof Error ? err.name : 'unknown'}`);
     return null;
   }
 }
@@ -108,7 +111,7 @@ async function fetchAllowedImage(url: string, signal: AbortSignal): Promise<Resp
     const location = res.headers.get('location');
     await discardBody(res);
     if (!location || hops >= MAX_REDIRECTS) {
-      console.warn(`[image] Could not follow the redirect (${res.status}): ${parsed.href}`);
+      console.warn(`[image] Could not follow the redirect (${res.status})`);
       return null;
     }
     target = new URL(location, parsed).href;

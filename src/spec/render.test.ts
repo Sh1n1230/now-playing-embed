@@ -2,24 +2,35 @@
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 
-import { albumArtAtSize } from '../render/albumArt.js';
 import { renderNowPlayingCard, renderUnavailableCard, type CardInput } from '../render/card.js';
 import { formatDateTime } from '../render/dateTime.js';
 import { fetchImageDataUri } from '../render/image.js';
 import { escapeXml, truncateToWidth, visualWidth, wrapToWidth } from '../render/text.js';
-import { ARTIST_SIZE, LOGO_WIDTH, MAX_WIDTH } from '../render/layout.js';
+import { ARTIST_SIZE, ART_GAP, ART_SIZE, LOGO_WIDTH, MAX_WIDTH, PADDING } from '../render/layout.js';
 import { LOGO_HEIGHT } from '../render/spotifyLogo.js';
 import { THEMES } from '../render/theme.js';
-import { ART_300, ART_640, aNowPlaying, aTrack, callsTo, respondTo, respondWith } from './support.js';
+import { ART_300, aNowPlaying, aTrack, callsTo, logged, respondTo, respondWith } from './support.js';
 
 /** Titles in Japanese, because full-width characters take the most space and break between any two characters. */
 const SHORT_TITLE = '短い曲名';
 const LONG_TITLE = 'とても長い曲名'.repeat(20);
 
-/** Parses the drawn SVG as XML. Throws if it is malformed. */
+/** Parses the drawn SVG as XML. Throws if it is malformed. layer() is the layout for one range of sizes, and 'full' is the one for the size of the image itself. */
 function render(input: Partial<CardInput> = {}) {
-  const svg = renderNowPlayingCard({ nowPlaying: aNowPlaying(), artDataUri: null, theme: 'dark', timeZone: 'UTC', ...input });
-  return { svg, root: new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement };
+  const svg = renderNowPlayingCard({
+    nowPlaying: aNowPlaying(),
+    artDataUri: null,
+    theme: 'dark',
+    timeZone: 'UTC',
+    ...input,
+  });
+  const root = new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document.documentElement;
+  const layer = (name: string) => {
+    const found = root.querySelector(`[class^="now-playing-${name}-"]`);
+    if (!found) throw new Error(`No layer for ${name}`);
+    return found;
+  };
+  return { svg, root, layer };
 }
 
 describe('SVG card', () => {
@@ -27,7 +38,14 @@ describe('SVG card', () => {
     const { root } = render();
     expect(root.textContent).toContain('NOW PLAYING');
     expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive by Neon District');
-    expect(root.getAttribute('lang')).toBe('en');
+  });
+
+  it('marks only fixed text as English, because the language of track and artist names is unknown', () => {
+    const { root, layer } = render();
+    expect(root.getAttribute('lang')).toBe('');
+    const english = [...layer('full').querySelectorAll('text[lang="en"]')].map((text) => text.textContent);
+    expect(english).toEqual(['NOW PLAYING']);
+    expect(renderUnavailableCard('dark')).toMatch(/^<svg [^>]*lang="en"/);
   });
 
   it('survives XML special characters and control characters in the title', () => {
@@ -39,8 +57,8 @@ describe('SVG card', () => {
 
   it('wraps a long title to 2 lines, truncates it, and puts the artist below', () => {
     const y = (name: string) => {
-      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
-      const texts = [...root.querySelectorAll('text')];
+      const { layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+      const texts = [...layer('full').querySelectorAll('text')];
       return {
         lines: texts.filter((text) => text.getAttribute('font-size') === '17').length,
         artist: Number(texts.at(-1)?.getAttribute('y')),
@@ -54,9 +72,12 @@ describe('SVG card', () => {
   });
 
   it('draws no line for a missing artist, and does not end the label with "by"', () => {
-    const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ artist: '' }) }) });
+    const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ artist: '' }) }) });
     expect(root.getAttribute('aria-label')).toBe('Now playing: Midnight Drive');
-    expect(root.querySelectorAll('text')).toHaveLength(render().root.querySelectorAll('text').length - 1);
+    for (const name of ['full', 'narrow']) {
+      const lines = render().layer(name).querySelectorAll('text').length;
+      expect(layer(name).querySelectorAll('text'), name).toHaveLength(lines - 1);
+    }
   });
 
   it.each([
@@ -69,23 +90,101 @@ describe('SVG card', () => {
 
   it('draws the logo at 70px or more, with clear space above of at least half the icon height, even for 2-line titles', () => {
     expect(LOGO_WIDTH).toBeGreaterThanOrEqual(70);
-    const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
-    const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
+    const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name: LONG_TITLE }) }) });
+    const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
     const descent = ARTIST_SIZE * 0.3;
-    expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+    expect(Number(root.querySelector('svg')?.getAttribute('y')) - artistY - descent).toBeGreaterThanOrEqual(
+      LOGO_HEIGHT / 2,
+    );
+  });
+
+  it('wraps a long artist onto a second line only if the title takes one, without making the card taller', () => {
+    const artist = 'とても長いアーティスト名'.repeat(10);
+    const card = (name: string) => {
+      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name, artist }) }) });
+      const lines = [...root.querySelectorAll(`text[font-size="${ARTIST_SIZE}"]:not([lang], [aria-hidden])`)];
+      const logoBottom = Number(root.querySelector('svg')?.getAttribute('y')) + LOGO_HEIGHT;
+      return { lines: lines.map((line) => line.textContent), height: root.getAttribute('height'), logoBottom };
+    };
+    const short = card(SHORT_TITLE);
+    const long = card(LONG_TITLE);
+    expect(short.lines).toHaveLength(2);
+    expect(short.lines.at(-1)).toMatch(/…$/);
+    expect(long.lines).toHaveLength(1);
+    expect(short.height).toBe(long.height);
+    expect(Number(short.height) - short.logoBottom).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
   });
 
   it('places the logo right below the text, inside the bottom padding of the card', () => {
     const layout = (name: string) => {
-      const { root } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
+      const { root, layer } = render({ nowPlaying: aNowPlaying({ track: aTrack({ name }) }) });
       const logoY = Number(root.querySelector('svg')?.getAttribute('y'));
-      const artistY = Number([...root.querySelectorAll('text')].at(-1)?.getAttribute('y'));
+      const artistY = Number([...layer('full').querySelectorAll('text')].at(-1)?.getAttribute('y'));
       return { gap: logoY - artistY, bottom: Number(root.getAttribute('height')) - (logoY + LOGO_HEIGHT) };
     };
     const short = layout(SHORT_TITLE);
     const long = layout(LONG_TITLE);
     expect(short.gap).toBe(long.gap);
     expect(long.bottom).toBeGreaterThanOrEqual(LOGO_HEIGHT / 2);
+  });
+
+  it.each([
+    ['a short title', SHORT_TITLE, 'A'],
+    ['a long title and artist', LONG_TITLE, LONG_TITLE],
+  ])('keeps the logo clear of the text and inside the card in every layout, with %s', (_name, name, artist) => {
+    for (const is_playing of [true, false]) {
+      const { root, layer } = render({ nowPlaying: aNowPlaying({ is_playing, track: aTrack({ name, artist }) }) });
+      const card = { width: Number(root.getAttribute('width')), height: Number(root.getAttribute('height')) };
+      for (const size of ['full', 'narrow']) {
+        const logo = layer(size).querySelector('svg');
+        const [x = 0, y = 0, width = 0, height = 0] = ['x', 'y', 'width', 'height'].map((key) =>
+          Number(logo?.getAttribute(key)),
+        );
+        const texts = [...layer(size).querySelectorAll('text')];
+        const lowest = Math.max(
+          ...texts.map((text) => Number(text.getAttribute('y')) + Number(text.getAttribute('font-size')) * 0.3),
+        );
+        expect(y - lowest, size).toBeGreaterThanOrEqual(height / 2);
+        expect(card.height - (y + height), size).toBeGreaterThanOrEqual(height / 2 - 0.01);
+        expect(card.width - (x + width), size).toBeGreaterThanOrEqual(PADDING);
+        for (const text of texts) {
+          const end =
+            Number(text.getAttribute('x')) +
+            visualWidth(text.textContent) * Number(text.getAttribute('font-size')) +
+            text.textContent.length * Number(text.getAttribute('letter-spacing'));
+          expect(end, `${size}: ${text.textContent}`).toBeLessThanOrEqual(card.width - PADDING + 1);
+        }
+      }
+    }
+  });
+
+  it('shows no track information in the layout that is too small for the logo', () => {
+    const tiny = render().layer('tiny');
+    expect(tiny.querySelector('svg')).toBeNull();
+    expect([...tiny.querySelectorAll('text')].map((text) => text.textContent)).toEqual([
+      'Too small to',
+      'show the track',
+    ]);
+  });
+
+  it('has no layout without the artwork: below the narrow layout it hides the artwork together with the track', () => {
+    const { svg } = render({ artDataUri: 'data:image/jpeg;base64,AQID' });
+    const rules = [...svg.matchAll(/@media \(max-width: \d+px\), \(max-height: \d+px\) \{(.*) \}$/gm)].map(
+      (match) => match[1] ?? '',
+    );
+    const hidesArt = /\.now-playing-art-\S+ \{ display: none; \}/;
+    expect(rules).toHaveLength(2);
+    expect(rules[0]).toContain('now-playing-narrow-');
+    expect(rules[0]).not.toMatch(hidesArt);
+    expect(rules[1]).toContain('now-playing-tiny-');
+    expect(rules[1]).toMatch(hidesArt);
+    expect(svg).not.toContain('now-playing-small-');
+  });
+
+  it('shows only the full layout where CSS is not applied', () => {
+    const { layer } = render();
+    expect(layer('full').hasAttribute('display')).toBe(false);
+    for (const name of ['narrow', 'tiny']) expect(layer(name).getAttribute('display'), name).toBe('none');
   });
 
   it('does not crop the artwork (fits it whole even if it is not square)', () => {
@@ -149,6 +248,60 @@ describe('text wrapping (<text> does not wrap by itself)', () => {
     expect(text).toMatch(/\S…$/);
   });
 
+  /**
+   * The largest bold or regular advance (em, rounded up) of each ASCII character in San Francisco, Selawik (which Microsoft made with
+   * the same widths as Segoe UI), and Arial, measured in Chrome on macOS with SVG text.
+   */
+  const MEASURED: [number, string][] = [
+    [0.29, ' ijl'],
+    [0.32, 'I'],
+    [0.33, "',.|"],
+    [0.34, '!:;'],
+    [0.39, 'ft'],
+    [0.41, '()[]r{}'],
+    [0.44, '\\'],
+    [0.45, '/'],
+    [0.48, '*-'],
+    [0.5, '`'],
+    [0.55, '"z'],
+    [0.56, 'svx'],
+    [0.57, 'ac'],
+    [0.58, '17Jeky'],
+    [0.61, '_'],
+    [0.62, '2?FLghnou'],
+    [0.63, 'bdpq'],
+    [0.64, '5T'],
+    [0.65, '#$3'],
+    [0.66, '069'],
+    [0.67, '48EPSZ'],
+    [0.69, 'Y'],
+    [0.7, 'V'],
+    [0.71, '+<=>X^~'],
+    [0.73, 'ABCKR'],
+    [0.74, 'DU'],
+    [0.77, 'H'],
+    [0.78, 'GOQ'],
+    [0.79, 'N'],
+    [0.83, 'w'],
+    [0.85, '&'],
+    [0.92, 'm'],
+    [0.96, 'M'],
+    [1.01, 'W'],
+    [1.02, '%@'],
+  ];
+
+  it('keeps a full line of any character inside the card in the fonts of macOS and Windows, without leaving much space', () => {
+    const TEXT_WIDTH = MAX_WIDTH - PADDING - ART_SIZE - ART_GAP - PADDING;
+    expect(MEASURED.flatMap(([, characters]) => [...characters])).toHaveLength(95);
+    for (const [width, characters] of MEASURED) {
+      for (const character of characters) {
+        const overflow = TEXT_WIDTH * (width / visualWidth(character) - 1);
+        expect(overflow, character).toBeLessThan(PADDING);
+        expect(visualWidth(character), character).toBeLessThanOrEqual(width + 0.1);
+      }
+    }
+  });
+
   it('drops unpaired surrogates, which XML cannot represent', () => {
     expect(escapeXml('a\uD800b')).toBe('ab');
   });
@@ -168,7 +321,8 @@ describe('colors', () => {
   };
 
   it.each(Object.entries(THEMES))('%s has text with at least 4.5:1 contrast', (_name, theme) => {
-    for (const color of [theme.fg, theme.muted, theme.accent]) expect(contrast(color, theme.bg)).toBeGreaterThanOrEqual(4.5);
+    for (const color of [theme.fg, theme.muted, theme.accent])
+      expect(contrast(color, theme.bg)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.sub, theme.placeholder)).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -189,11 +343,6 @@ describe('only small images from the Spotify CDN are embedded in the SVG', () =>
   const image = (headers: Record<string, string> = {}, body: BodyInit = new Uint8Array([1, 2, 3])) =>
     new Response(body, { headers: { 'content-type': 'image/jpeg', ...headers } });
 
-  it('picks the size by changing the URL, and keeps URLs in unknown forms', () => {
-    expect(albumArtAtSize(ART_640, 300)).toBe(ART_300);
-    expect(albumArtAtSize('https://i.scdn.co/image/other', 300)).toBe('https://i.scdn.co/image/other');
-  });
-
   it('turns https images on *.scdn.co into data URIs', async () => {
     expect(await fetchImageDataUri(ART_300)).toBe('data:image/jpeg;base64,AQID');
   });
@@ -204,7 +353,7 @@ describe('only small images from the Spotify CDN are embedded in the SVG', () =>
       respondWith(() => image());
       expect(await fetchImageDataUri(url)).toBeNull();
       expect(callsTo('')).toHaveLength(0);
-    }
+    },
   );
 
   it.each([
@@ -212,10 +361,24 @@ describe('only small images from the Spotify CDN are embedded in the SVG', () =>
     ['an empty body', () => image({}, '')],
     ['a Content-Length over the limit', () => image({ 'content-length': String(512 * 1024 + 1) })],
     ['a body over the limit', () => image({}, new Uint8Array(512 * 1024 + 1))],
-    ['a redirect to a host that is not allowed', () => new Response(null, { status: 302, headers: { location: 'https://evil.example/' } })],
+    [
+      'a redirect to a host that is not allowed',
+      () => new Response(null, { status: 302, headers: { location: 'https://evil.example/' } }),
+    ],
   ])('does not use %s', async (_name, respond) => {
     respondTo('i.scdn.co', respond);
     expect(await fetchImageDataUri(ART_300)).toBeNull();
     expect(callsTo('evil.example')).toHaveLength(0);
+  });
+
+  it.each([
+    ['an error status', () => new Response('', { status: 404 })],
+    ['a failed connection', () => Promise.reject(new TypeError(`fetch failed: ${ART_300}`))],
+    ['endless redirects', () => new Response(null, { status: 302, headers: { location: ART_300 } })],
+  ])('logs %s without the URL, which identifies the album', async (_name, respond) => {
+    respondTo('i.scdn.co', respond);
+    expect(await fetchImageDataUri(ART_300)).toBeNull();
+    expect(logged('warn')).toContain('[image]');
+    expect(logged('warn')).not.toContain('/image/');
   });
 });

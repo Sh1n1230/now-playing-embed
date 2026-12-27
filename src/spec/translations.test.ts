@@ -34,7 +34,8 @@ npm run dev  # Run it locally
 \`\`\`
 `;
 const stamped = (translation = TRANSLATION, original = ORIGINAL) => stamp('docs/ja/guide.md', original, translation);
-const problems = (translation: string, original = ORIGINAL) => compare('docs/ja/guide.md', original, translation).join('\n');
+const problems = (translation: string, original = ORIGINAL) =>
+  compare('docs/ja/guide.md', original, translation).join('\n');
 
 describe('comparing a translation with its original', () => {
   it('accepts a stamped translation with the same structure', () => {
@@ -67,7 +68,10 @@ describe('comparing a translation with its original', () => {
 
 describe('translationOf', () => {
   it('puts names in capitals in the root, and the others in docs', () => {
-    expect([translationOf('docs/ja/README.md'), translationOf('docs/ja/display-rules.md')]).toEqual(['README.md', 'docs/display-rules.md']);
+    expect([translationOf('docs/ja/README.md'), translationOf('docs/ja/display-rules.md')]).toEqual([
+      'README.md',
+      'docs/display-rules.md',
+    ]);
   });
 });
 

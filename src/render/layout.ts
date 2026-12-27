@@ -6,7 +6,10 @@ export const PADDING = 14;
 export const CORNER_RADIUS = 12;
 
 export const ART_SIZE = 112;
-export const ART_RADIUS = 8;
+/** How many pixels wide the image file should be at least, so that the artwork stays sharp on 2x screens */
+export const ART_MIN_PIXELS = ART_SIZE * 2;
+/** The guidelines ask for 4px on small and medium devices and 8px on large ones (docs/display-rules.md explains the choice). */
+export const ART_RADIUS = 4;
 /** Between the artwork and the text */
 export const ART_GAP = 16;
 
@@ -16,5 +19,9 @@ export const TITLE_SIZE = 17;
 export const TITLE_LINE_HEIGHT = 21;
 export const ARTIST_SIZE = 12;
 
-/** Width of the Spotify logo. The guidelines require at least 70px. */
+/**
+ * The Spotify logo is never shown smaller than this. The guidelines require 70px, and the official file has an empty margin of
+ * about 1.5% on both sides, so this keeps the part that is drawn at 70px too.
+ */
+export const LOGO_MIN_WIDTH = 73;
 export const LOGO_WIDTH = 80;

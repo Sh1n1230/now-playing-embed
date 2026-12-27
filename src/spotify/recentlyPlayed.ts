@@ -32,7 +32,10 @@ export async function fetchRecentlyPlayed(): Promise<RecentlyPlayedData | null> 
   // Entries are newest first, so the first catalog track is the last played one.
   for (const item of data?.items ?? []) {
     if (item?.track && isCatalogTrack(item.track)) {
-      return { track: toTrackSummary(item.track), playedAt: Number.isNaN(Date.parse(item.played_at)) ? null : item.played_at };
+      return {
+        track: toTrackSummary(item.track),
+        playedAt: Number.isNaN(Date.parse(item.played_at)) ? null : item.played_at,
+      };
     }
   }
   return null;

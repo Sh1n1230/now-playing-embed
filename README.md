@@ -5,12 +5,13 @@ English | [日本語](docs/ja/README.md)
 Show a card with the track you are playing on Spotify. Put it on your site or in a GitHub README. When nothing is playing, the card shows the last track you played.
 
 <p align="center">
-  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg" alt="Card with the track that the author is playing on Spotify"></a>
+  <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><picture><source media="(prefers-color-scheme: dark)" srcset="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=dark"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=light" alt="Card with the track that the author is playing on Spotify"></picture></a>
   <br><sub>The track the author is playing now, or the last one they played. This README shows it with this tool.</sub>
 </p>
 
 [![CI](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml/badge.svg)](https://github.com/Sh1n1230/now-playing-embed/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/Sh1n1230/now-playing-embed)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Sh1n1230/now-playing-embed/badge)](https://scorecard.dev/viewer/?uri=github.com/Sh1n1230/now-playing-embed)
 [![justforfunnoreally.dev badge](https://img.shields.io/badge/justforfunnoreally-dev-9ff)](https://justforfunnoreally.dev)
 
 [Releases](https://github.com/Sh1n1230/now-playing-embed/releases) · [Changelog](CHANGELOG.md)
@@ -18,19 +19,30 @@ Show a card with the track you are playing on Spotify. Put it on your site or in
 ## :sparkles: Features
 
 - :arrows_counterclockwise: Cloudflare Workers draws the card each time it's displayed. You don't have to edit your site or README when the track changes.
-- :pushpin: Add it to a GitHub README as an image, or to a site with a script tag or an iframe.
+- :pushpin: Add it to a GitHub README as an image, or to a site with an iframe.
 - :package: Track information is never saved to a database or a file, so you don't need any server besides the Worker.
+
+## :balance_scale: Respecting Spotify's terms
+
+This project aims to follow Spotify's [terms](https://developer.spotify.com/terms) and [design guidelines](https://developer.spotify.com/documentation/design). It isn't approved by or affiliated with Spotify.
+
+- **Logo**: Cards with a track carry the Spotify logo in its full form with the name, not only the icon.
+- **Artwork**: Apart from rounded corners, the artwork isn't altered. It's never blurred or covered with text.
+- **Colors and name**: To avoid being mistaken for a Spotify product, the card [doesn't use green](docs/display-rules.md#why-now-playing-is-blue), and the name of the project doesn't contain Spotify.
+- **Data**: Track information is kept only in memory, to reuse it for up to 30 seconds, and artwork for up to 10 minutes. [After that, it's never used, and the next request to the same place deletes it](docs/privacy.md#information-about-the-operator). The playback history is never collected, and nothing is passed to AI. Track information is only shown as a card with the logo and a link, never as data.
+
+For the reasons, see [Display rules](docs/display-rules.md) and [Privacy](docs/privacy.md).
 
 <a id="quick-start"></a>
 
 ## :rocket: Quick start
 
-You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a Cloudflare account, and a Spotify Premium account.
+You need Node.js (22.23, 24.22, or 26.12, or a later release of one of them), a Cloudflare account, and a Spotify Premium account. Check these points before you start.
 
-Check these two points before you start.
-
-- Deploying makes what you listen to public. For who can see what, see [Published information](#published-information).
-- Spotify's authorization expires after 6 months, and you have to [renew it](docs/credentials.md#renew-every-6-months) each time.
+- **What you listen to becomes public.** Anyone who knows the URL of your Worker can see the track you are playing, or the last track you played and when you played it. For details, see [Privacy](docs/privacy.md).
+- **You run it at your own risk.** Create your own Spotify app, and agree to the [Developer Terms](https://developer.spotify.com/terms) and the [Developer Policy](https://developer.spotify.com/policy). Connect only your own account, and use it only for personal, non-commercial purposes (see Spotify's [access tiers](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)).
+- **You need multi-factor authentication.** Spotify's terms require it, so turn it on for your Spotify, Cloudflare, and GitHub accounts.
+- **You have to renew it every 6 months.** This is because Spotify's authorization expires. Also check the [steps to renew it](docs/credentials.md#renew-every-6-months).
 
 1. [Fork](https://github.com/Sh1n1230/now-playing-embed/fork) this repository and clone your fork. Replace `your-name` with your GitHub username.
 
@@ -40,119 +52,55 @@ Check these two points before you start.
    ```
 
 2. Create an app in the [Spotify Dashboard](https://developer.spotify.com/dashboard) and register `http://127.0.0.1:8899/callback` as a Redirect URI.
-3. Get your credentials. They're saved to `.dev.vars`, which Git ignores.
+3. Get your credentials and deploy. The credentials are saved to `.dev.vars`, which Git ignores.
 
    ```sh
    npm install
    npm run setup
-   ```
-
-4. Deploy. This also registers the credentials in `.dev.vars` with Cloudflare.
-
-   ```sh
    npm run deploy
    ```
 
-The README of your fork still shows the author's card at the top. Replace it with your own, or remove it.
+4. Add the card. Replace `https://your-worker.example` with the URL of the Worker you deployed.
 
-### Start from the Cloudflare button
+   In a GitHub README, paste this Markdown.
 
-Instead of step 1, you can also start from this button.
+   ```markdown
+   [![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
+   ```
+
+   On a site, paste this iframe.
+
+   ```html
+   <iframe src="https://your-worker.example/embed" width="468" height="200" style="border:0" title="Now playing" loading="lazy" referrerpolicy="no-referrer"></iframe>
+   ```
+
+For details, such as how to change the colors and size, see [Add the card](docs/embedding.md).
+
+Instead of step 1, you can also start from this button. The first deployment fails, because there are no credentials yet. Read the [steps that follow](docs/setup.md#start-from-the-cloudflare-button) first.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Sh1n1230/now-playing-embed)
 
-It creates a copy of this repository in your GitHub account, and Cloudflare deploys it each time you push to `main`. Keep `now-playing-embed` as the name of the Worker.
+## :question: Getting help
 
-The first deployment fails, because there are no Spotify credentials yet. Clone the new repository and continue with steps 2 to 4 to make it work.
-
-### If your credentials leak
-
-For the steps to take, see [Handling credentials](docs/credentials.md).
-
-<a id="embedding"></a>
-
-## :pushpin: Add the card
-
-Replace `https://your-worker.example` with the URL of the Worker you deployed.
-
-### GitHub README
-
-```markdown
-[![Now playing on Spotify](https://your-worker.example/badge.svg)](https://your-worker.example/open)
-```
-
-`/open` redirects to the Spotify page of the track on the card. If the track changes after the image was displayed, the redirect goes to the new track.
-
-The colors follow the dark or light setting of the viewer's OS. To fix them, use `badge.svg?theme=dark` or `badge.svg?theme=light`.
-
-The time of the last played track is in UTC. To change it, set `TIME_ZONE` in `cloudflare.config.ts` to the name of a time zone, such as `Asia/Tokyo`, and deploy.
-
-### Site (script tag)
-
-```html
-<script src="https://your-worker.example/embed.js"></script>
-```
-
-First, set `CORS_ORIGIN` in `cloudflare.config.ts` to the origin of your site (for example, `https://yoursite.example`) and deploy. Otherwise, the card shows "Could not load the track" instead of the track.
-
-| Attribute | Value | Default |
-|---|---|---|
-| `data-target` | CSS selector of the element to put the card in | Right after the script |
-| `data-theme` | `auto` (follows the setting of the viewer's OS) / `dark` / `light` | `auto` |
-| `data-max-width` | Maximum width of the card. 240 to 1920 (px) / `full` (as wide as the parent) | `460` |
-| `data-transparent` | `true` for a transparent background | None |
-| `data-refresh` | Seconds between updates. 10 to 3600 | `30` |
-
-### Site (iframe)
-
-```html
-<iframe src="https://your-worker.example/embed" width="468" height="180" style="border:0" title="Now playing"></iframe>
-```
-
-You can set `theme`, `max_width`, `transparent`, and `refresh`, with the same values as in the preceding table. You don't need to set `CORS_ORIGIN`. Where JavaScript doesn't run, the iframe shows the same image as in a README. That image doesn't update by itself.
-
-## :handshake: Your responsibilities
-
-Each user creates their own Spotify app, agrees to the [Developer Terms](https://developer.spotify.com/terms) and the [Developer Policy](https://developer.spotify.com/policy), and runs this project at their own risk. Connect only your own account, and use it only for personal, non-commercial purposes. Don't connect and publish anyone else's account. Also check Spotify's [access tiers](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers).
-
-Turn on multi-factor authentication for your Spotify, Cloudflare, and GitHub accounts. Spotify's terms require it for developer accounts and management consoles.
-
-<a id="published-information"></a>
-
-## :eyes: Published information
-
-Anyone who knows the URL of your Worker can see the track you are playing, or the last track you played and when you played it. This applies to the JSON at `/api/now-playing` as well as the card. `CORS_ORIGIN` only restricts reads from browsers on other sites. Before you publish the card, read [Privacy](docs/privacy.md).
-
-## :question: Troubleshooting
-
-When you see "Could not load the track" on a card, check the following.
-
-| Where it appears | What to check |
-|---|---|
-| Only on cards added to a site with a script tag | Whether `CORS_ORIGIN` contains the origin of that site |
-| On every card | Whether your credentials have expired ([how to renew them](docs/credentials.md#renew-every-6-months)), and whether you have exceeded the number of calls that Spotify allows |
-
-All apps of the same developer account share the number of calls that Spotify allows. This Worker reuses each result for 30 seconds. Once the limit is exceeded, it doesn't call Spotify until the time that Spotify specifies.
-
-For questions and problems you can't solve, open an [issue](https://github.com/Sh1n1230/now-playing-embed/issues). English and Japanese are both welcome. One person maintains this project, so there is no promised response time. Don't report vulnerabilities in a public issue. Follow the [security policy](SECURITY.md) instead.
+See [Troubleshooting](docs/troubleshooting.md) first. For other problems and questions, open an [issue](https://github.com/Sh1n1230/now-playing-embed/issues). English and Japanese are both welcome. One person maintains this project, so there is no promised response time. Don't report vulnerabilities in a public issue. Follow the [security policy](SECURITY.md) instead.
 
 ## :books: Documentation
 
 | Document | Contents |
 |---|---|
+| [Add the card](docs/embedding.md) | Using a README or an iframe, and what you can change |
+| [Setup details](docs/setup.md) | Starting from the Cloudflare button, and the settings |
+| [Troubleshooting](docs/troubleshooting.md) | What to check when the card doesn't load |
 | [Handling credentials](docs/credentials.md) | Where they're stored, what to do if they leak, and renewing them every 6 months |
 | [Privacy](docs/privacy.md) | What is published and stored, and how to disconnect |
 | [Display rules](docs/display-rules.md) | What the card shows, its colors, times, and language, and the reasons |
 | [Versioning](docs/versioning.md) | What compatibility covers, how version numbers change, and how to release |
-| [Changelog](CHANGELOG.md) | Changes in each version |
 
-This project is in initial development (0.y.z), so URLs, attributes, the JSON format, and so on can change. Check the changelog before you upgrade.
+This project is in initial development (0.y.z), so check the [changelog](CHANGELOG.md) before you upgrade.
 
 ## :computer: Development and contributing
 
-[@Sh1n1230](https://github.com/Sh1n1230) made this project to put the card on their own site and README, and maintains it. It's public so that anyone who wants the same thing can use it. Gaining users or revenue isn't a goal.
-
-Experimental proposals and detours are welcome too. To run it locally, use `npm run dev`. For how to submit changes, and for features that can't be accepted, see [CONTRIBUTING.md](CONTRIBUTING.md).
+[@Sh1n1230](https://github.com/Sh1n1230) made this project to put the card on their own site and README, and maintains it. Gaining users or revenue isn't a goal. Experimental proposals and detours are welcome too. For how to start, and for features that can't be accepted, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## :scroll: License
 
@@ -162,4 +110,4 @@ The Spotify logo (in `src/render/spotifyLogo.ts` and on the card) is a trademark
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
-<!-- Translated from docs/ja/README.md (sha256: fa4acc6d33e7320a). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/README.md (sha256: aa9b3c9bf6ff5007). Run `npm run docs:stamp` after updating. -->

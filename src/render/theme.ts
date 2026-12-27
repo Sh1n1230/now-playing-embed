@@ -53,7 +53,7 @@ export function resolveTheme(name: string | undefined): ThemeName {
 
 /**
  * Themes that a card accepts. auto (the default) follows the viewer's dark or light setting.
- * With different defaults, the same card would change color depending on how it is embedded (embed.js, /embed, /badge.svg), so all of them use auto.
+ * With different defaults, the same card would change color depending on how it is embedded (/embed, /badge.svg), so all of them use auto.
  */
 export type ThemeOption = ThemeName | 'auto';
 

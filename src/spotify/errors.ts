@@ -9,21 +9,42 @@
 export class SpotifyApiError extends Error {
   status: number;
   path: string;
-  constructor(status: number, path: string, body: string) {
-    super(describe(status, path, body));
+  /** @param reason Goes to the log, so never pass a response body as it is (see errorReason) */
+  constructor(status: number, path: string, reason: string) {
+    super(describe(status, path, reason));
     this.name = 'SpotifyApiError';
     this.status = status;
     this.path = path;
   }
 }
 
-function describe(status: number, path: string, body: string): string {
-  const detail = body.trim() ? ` ${body.trim().slice(0, 200)}` : '';
+/**
+ * Picks the reason out of the body of a failed response. Logs stay for days, and a body can be anything, including track
+ * information, so only the fields that Spotify defines for errors are used. Empty if there are none.
+ *
+ * - Spotify API: `{"error":{"status":403,"message":"..."}}`
+ * - Token endpoint: `{"error":"invalid_request", ...}` (RFC 6749 §5.2)
+ *
+ * https://developer.spotify.com/documentation/web-api/concepts/api-calls
+ */
+export function errorReason(body: string): string {
+  let error: unknown;
+  try {
+    error = (JSON.parse(body) as { error?: unknown } | null)?.error;
+  } catch {
+    return '';
+  }
+  const reason = error && typeof error === 'object' && 'message' in error ? error.message : error;
+  return typeof reason === 'string' ? reason.trim().slice(0, 200) : '';
+}
+
+function describe(status: number, path: string, reason: string): string {
+  const detail = reason ? ` ${reason}` : '';
   if (status === 403) {
     return (
       `Spotify refused ${path} (403). ` +
-      'The app lacks a required scope, or the endpoint is restricted ' +
-      `for apps created since November 2024.${detail}`
+      'Check that the owner of the app has Spotify Premium, and that the connected account is listed under User Management ' +
+      `in the Spotify Dashboard. If both are fine, a scope may be missing: run \`npm run setup\` to authorize again.${detail}`
     );
   }
   if (status === 404) return `Spotify endpoint not found: ${path} (404).${detail}`;
@@ -41,7 +62,7 @@ export class SpotifyRateLimitError extends Error {
 
 /**
  * Upper limit for Retry-After (24 days). Waits for an exceeded quota can be very long, so respect them instead of cutting them short.
- * The limit exists because embed.js passes this value to setTimeout (beyond about 24.8 days, it fires immediately instead of waiting).
+ * The limit exists because the script of /embed passes this value to setTimeout (beyond about 24.8 days, it fires immediately instead of waiting).
  * https://developer.spotify.com/personal/documentation/web-api/concepts/rate-limits-personal
  */
 export const MAX_RETRY_AFTER_SECONDS = 24 * 86_400;

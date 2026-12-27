@@ -23,7 +23,13 @@ __pycache__/
 !.vale/styles/config/
 
 # Bundled from src/embed (tools/embedScript.ts)
+public/embed-refresh.js
+# Made by versions before embed.js was removed. tools/embedScript.ts deletes it, so that it is never deployed
 public/embed.js
 
 # Output of npm run test:coverage
 coverage/
+
+# Output of npm run test:e2e
+playwright-report/
+test-results/

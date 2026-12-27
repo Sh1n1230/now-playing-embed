@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import type { ExecutionContext } from '@cloudflare/workers-types';
 
 import { ask, askSpotifyApp, browserCommand, renewalDate, runOAuthFlow, upsertVarsFile } from '../cli/setup.js';
-import { corsNotice } from '../corsOrigins.js';
 import { analyzeTimeZone } from '../timeZone.js';
 import { givenNothingPlaying, jsonOk, logged, respondTo } from './support.js';
 
@@ -38,17 +37,27 @@ describe('typing the Client Secret', () => {
 });
 
 describe('Worker entry point', () => {
-  const request = async (env: object = {}) => {
+  const loadWorker = async () => {
     vi.resetModules();
-    const { default: worker } = await import('../worker.js');
-    return worker.fetch(new Request('https://card.example/api/now-playing'), env, {} as ExecutionContext);
+    return (await import('../worker.js')).default;
   };
+  const request = async (env: object = {}) =>
+    (await loadWorker()).fetch(new Request('https://card.example/embed'), env, {} as ExecutionContext);
 
   it('logs missing settings and answers requests with 503', async () => {
     vi.stubEnv('SPOTIFY_REFRESH_TOKEN', '');
     expect((await request()).status).toBe(503);
     expect(logged('error')).toContain('SPOTIFY_REFRESH_TOKEN');
     expect(logged('error')).toContain('npm run setup');
+  });
+
+  it('logs missing settings once, not on every view (/badge.svg is not rate limited)', async () => {
+    vi.stubEnv('SPOTIFY_REFRESH_TOKEN', '');
+    const worker = await loadWorker();
+    for (const path of ['/badge.svg', '/badge.svg', '/open', '/embed']) {
+      await worker.fetch(new Request(`https://card.example${path}`), {}, {} as ExecutionContext);
+    }
+    expect(vi.mocked(console.error).mock.calls).toHaveLength(1);
   });
 
   it('runs without limits if the rate limiting binding is missing, and says so', async () => {
@@ -60,16 +69,6 @@ describe('Worker entry point', () => {
   it('uses the binding if there is one', async () => {
     const res = await request({ RATE_LIMITER: { limit: () => Promise.resolve({ success: false }) } });
     expect(res.status).toBe(429);
-  });
-
-  it('reports unreadable values of CORS_ORIGIN and what an empty one means', async () => {
-    vi.stubEnv('CORS_ORIGIN', 'a.example');
-    givenNothingPlaying();
-    await request();
-    expect(logged('warn')).toContain('a.example');
-    expect(logged('info')).toContain('embed.js on other sites cannot read the API');
-    expect(corsNotice(['*'])).toContain('any site can call the API');
-    expect(corsNotice(['https://a.example'])).toBeNull();
   });
 
   it('reports an unreadable TIME_ZONE and uses UTC instead', async () => {
@@ -111,7 +110,10 @@ describe('npm run setup', () => {
 
   it('passes a URL with & as a single argument on Windows', () => {
     const url = 'https://accounts.spotify.com/authorize?a=1&b=2';
-    expect(browserCommand(url, 'win32')).toEqual({ command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url] });
+    expect(browserCommand(url, 'win32')).toEqual({
+      command: 'rundll32.exe',
+      args: ['url.dll,FileProtocolHandler', url],
+    });
     expect(browserCommand(url, 'darwin')).toEqual({ command: 'open', args: [url] });
   });
 
@@ -125,7 +127,7 @@ describe('npm run setup', () => {
       const path = join(dir, '.dev.vars');
       upsertVarsFile(path, values);
       expect(readFileSync(path, 'utf8')).toBe(
-        'SPOTIFY_CLIENT_ID=id\nSPOTIFY_CLIENT_SECRET=secret\nSPOTIFY_REFRESH_TOKEN=AQ-token_1\n'
+        'SPOTIFY_CLIENT_ID=id\nSPOTIFY_CLIENT_SECRET=secret\nSPOTIFY_REFRESH_TOKEN=AQ-token_1\n',
       );
       expect(statSync(path).mode & 0o777).toBe(0o600);
     });
@@ -154,7 +156,10 @@ describe('npm run setup', () => {
     const visit = async (query: string) => {
       const { get } = await import('node:http');
       return new Promise<number | undefined>((done, fail) => {
-        get(`${app.redirectUri}?${query}`, { agent: false }, (res) => (res.resume(), done(res.statusCode))).on('error', fail);
+        get(`${app.redirectUri}?${query}`, { agent: false }, (res) => (res.resume(), done(res.statusCode))).on(
+          'error',
+          fail,
+        );
       });
     };
     const start = () => {

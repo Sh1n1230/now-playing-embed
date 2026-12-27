@@ -16,13 +16,21 @@ const PATHS = [
   'm803.56,98.29c.82-.6,1.23-1.4,1.23-2.39s-.4-1.83-1.2-2.43c-.8-.6-1.96-.9-3.48-.9h-5.36v11.2h2.59v-4.45h1.41l3.41,4.45h3.18l-3.73-4.72c.79-.15,1.46-.4,1.96-.77Zm-3.86-.99h-2.36v-2.74h2.45c.73,0,1.29.11,1.68.34.39.23.59.58.59,1.06,0,.45-.21.79-.61,1.01-.41.23-.99.34-1.75.34Z',
 ];
 
-export const LOGO_HEIGHT = (LOGO_WIDTH * VIEW_BOX.height) / VIEW_BOX.width;
+const heightFor = (width: number) => (width * VIEW_BOX.height) / VIEW_BOX.width;
+
+export const LOGO_HEIGHT = heightFor(LOGO_WIDTH);
+
+/** Height, and the clear space that the guidelines require on all sides (half the height of the icon, which is a little less than the logo). */
+export function logoBox(width: number): { height: number; clearSpace: number } {
+  const height = heightFor(width);
+  return { height, clearSpace: height / 2 };
+}
 
 /** White on dark backgrounds and black on light ones. Green is only allowed on pure black or white. */
 export const LOGO_COLORS: Record<ThemeName, string> = { dark: '#fff', light: '#000' };
 
 /** attributes is for things like the position (x and y) when placed inside another SVG. */
-export function renderSpotifyLogo(theme: ThemeName, attributes = ''): string {
+export function renderSpotifyLogo(theme: ThemeName, attributes = '', width: number = LOGO_WIDTH): string {
   const paths = PATHS.map((d) => `<path d="${d}"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${attributes} width="${LOGO_WIDTH}" height="${LOGO_HEIGHT.toFixed(2)}" viewBox="0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}" fill="${LOGO_COLORS[theme]}" aria-hidden="true">${paths}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${attributes} width="${width}" height="${heightFor(width).toFixed(2)}" viewBox="0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}" fill="${LOGO_COLORS[theme]}" aria-hidden="true">${paths}</svg>`;
 }

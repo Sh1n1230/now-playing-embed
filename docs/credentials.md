@@ -8,7 +8,7 @@ With your Client Secret and refresh token, someone else can read the playback st
 
 `npm run setup` writes the credentials to `.dev.vars` on your machine. Git ignores this file. `npm run deploy` registers the same values as secrets in Cloudflare.
 
-They're never registered with GitHub. The CI of this repository doesn't use credentials and doesn't deploy.
+These credentials are never registered with GitHub. If you turn on [deploying from GitHub Actions](setup.md#deploy-from-github-actions), you register only a Cloudflare API token and account ID there.
 
 Don't include the contents of `.dev.vars` in issues, pull requests, or screenshots.
 
@@ -27,4 +27,4 @@ Spotify's authorization expires after 6 months. Before it expires, run `npm run 
 
 To stop using the card, follow the steps in [Privacy](privacy.md#disconnect).
 
-<!-- Translated from docs/ja/credentials.md (sha256: 79fb66f71a270372). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/credentials.md (sha256: 98b12e642288aaa8). Run `npm run docs:stamp` after updating. -->

@@ -1,18 +1,19 @@
 /** Converts raw Spotify tracks to the public form (TrackSummary in src/types/index.ts). This is the only place that maps them. */
+import { ART_MIN_PIXELS } from '../render/layout.js';
 import type { SpotifyImage, SpotifyTrack, TrackSummary } from '../types/index.js';
 
 /** A track in the Spotify catalog. Its `id` is always a string. */
 export type CatalogTrack = SpotifyTrack & { id: string };
 
 /**
- * The largest image of at least 300px (usually 640px). Otherwise the first one, or an empty string without images.
- * A smaller version can be derived from a large one by changing the URL (albumArtAtSize) but not the other way around, so take the largest.
+ * The smallest image that is sharp enough for the cards (usually the 300px one of 640, 300, and 64). Larger ones are visibly slower.
+ * Otherwise the first one, which Spotify lists as the widest, or an empty string without images.
  */
 export function pickAlbumArt(images: SpotifyImage[]): string {
-  const large = images
-    .filter((img) => img.width !== null && img.width >= 300)
-    .sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
-  return (large[0] ?? images[0])?.url ?? '';
+  const sharp = images
+    .filter((img) => img.width !== null && img.width >= ART_MIN_PIXELS)
+    .sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  return (sharp[0] ?? images[0])?.url ?? '';
 }
 
 /**

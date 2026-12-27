@@ -11,4 +11,6 @@ export const STRINGS = {
   /** Added for screen readers where the card is a link */
   openInSpotify: ' (opens in Spotify)',
   noArt: 'no art',
+  /** In place of the track where the image is shown too small for the logo. One string for each line */
+  tooSmall: ['Too small to', 'show the track'],
 } as const;
