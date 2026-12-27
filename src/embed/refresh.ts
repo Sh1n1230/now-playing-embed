@@ -3,6 +3,7 @@
  * swaps in its card. It never sees the playback state in any other form.
  */
 import { formatDateTime } from '../render/dateTime.js';
+import { keepCardFitting } from './fit.js';
 import { startPolling } from './polling.js';
 
 export function startRefresh(document: Document): void {
@@ -10,6 +11,7 @@ export function startRefresh(document: Document): void {
   if (!root) return;
   const unavailable = document.querySelector<HTMLTemplateElement>('template#unavailable');
   if (root.firstElementChild) localizeTime(root.firstElementChild);
+  const checkFit = keepCardFitting(root);
 
   const show = (card: Element | null) => {
     const next = card ?? unavailable?.content.firstElementChild?.cloneNode(true);
@@ -18,6 +20,7 @@ export function startRefresh(document: Document): void {
     // If nothing changed, leave the DOM alone (rebuilding it would lose keyboard focus and the reading position of screen readers)
     if (root.firstElementChild?.outerHTML === next.outerHTML) return;
     root.replaceChildren(next);
+    checkFit();
   };
 
   startPolling({
