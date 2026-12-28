@@ -4,6 +4,10 @@ body:
   - type: markdown
     attributes:
       value: |
+        2027-01-07 からはメンテナンスモードに入り、新しい機能の提案は受け付けません。
+
+        From 2027-01-07 this project is in maintenance mode and doesn't accept proposals for new features.
+
         Spotify の規約に関わるため入れられない機能があります。先に [CONTRIBUTING.md](https://github.com/Sh1n1230/now-playing-embed/blob/main/docs/ja/CONTRIBUTING.md) の「変えてよい範囲」を確かめてください。
 
         Some features can't be accepted because of Spotify's terms. Check "What you can change" in [CONTRIBUTING.md](https://github.com/Sh1n1230/now-playing-embed/blob/main/CONTRIBUTING.md) first.

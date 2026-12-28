@@ -4,6 +4,9 @@
 
 Spotify で聴いている曲のカードを、自分のサイトや GitHub の README に出すツールです。再生していないときは、最後に聴いた曲を出します。
 
+> [!NOTE]
+> **2027-01-07 からメンテナンスモードに入ります。** 新しい機能は作らず、依存の更新、不具合の修正、Spotify の規約への対応だけを続けます。作者のカードはこれからも動かします。Spotify の規約が変わって対応できなくなったときは、公開をやめることがあります。
+
 <p align="center">
   <a href="https://now-playing-embed.sh1n1230.workers.dev/open"><picture><source media="(prefers-color-scheme: dark)" srcset="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=dark"><img src="https://now-playing-embed.sh1n1230.workers.dev/badge.svg?theme=light" alt="作者が Spotify で聴いている曲のカード"></picture></a>
   <br><sub>作者が今聴いている曲か、最後に聴いた曲です。このツールで README に貼っています。</sub>
