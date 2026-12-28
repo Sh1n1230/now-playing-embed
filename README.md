@@ -109,7 +109,7 @@ This project is in initial development (0.y.z), so check the [changelog](CHANGEL
 
 [MIT License](LICENSE)
 
-The Spotify logo on the card is a trademark of Spotify AB and isn't covered by the MIT License. This repository doesn't contain it, and [the build downloads it](docs/setup.md#download-of-the-logo). Neither are the track information and artwork that come from Spotify. When you use them, follow Spotify's [Design & Branding Guidelines](https://developer.spotify.com/documentation/design).
+The Spotify logo on the card is a trademark of Spotify AB and isn't covered by the MIT License. This repository doesn't contain it, and [the build downloads it](docs/setup.md#download-of-the-logo). The track information and artwork that come from Spotify aren't covered by the license either. When you use them, follow Spotify's [Design & Branding Guidelines](https://developer.spotify.com/documentation/design).
 
 This project isn't affiliated with, endorsed by, or sponsored by Spotify.
 
