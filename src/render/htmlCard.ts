@@ -7,6 +7,7 @@
 import { LABEL_SEPARATOR, describeCard, type CardContent } from './content.js';
 import { BARS } from './equalizer.js';
 import { ARROW_PATH } from './linkBack.js';
+import { renderSpotifyLogo } from './spotifyLogo.js';
 import { STRINGS } from './strings.js';
 import { escapeXml } from './text.js';
 import type { ThemeOption } from './theme.js';
@@ -64,9 +65,8 @@ function renderArt(url: string): string {
   return `<img class="art" src="${esc(url)}" alt="" decoding="async">`;
 }
 
-/** The Spotify logo, which must accompany track information. White on dark, black on light (auto follows the viewer's setting). */
+/** The Spotify logo, which must accompany track information. White on dark, black on light (for auto, cardStyles.ts switches it). */
 function renderLogo(theme: ThemeOption): string {
-  const logoUrl = (name: 'dark' | 'light') => `/spotify-logo.svg?theme=${name}`;
-  const light = theme === 'auto' ? `<source media="(prefers-color-scheme: light)" srcset="${logoUrl('light')}">` : '';
-  return `<picture>${light}<img class="logo" src="${logoUrl(theme === 'auto' ? 'dark' : theme)}" alt="Spotify"></picture>`;
+  const logo = renderSpotifyLogo(theme === 'auto' ? 'dark' : theme, 'class="logo"');
+  return `<span class="logo-box" role="img" aria-label="Spotify" lang="en">${logo}</span>`;
 }

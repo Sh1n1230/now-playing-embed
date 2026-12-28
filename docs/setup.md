@@ -38,8 +38,14 @@ Write them in `env` in `cloudflare.config.ts`, and deploy with `npm run deploy` 
 
 You can also set both as environment variables when you deploy (for example, `TIME_ZONE=Asia/Tokyo npm run deploy`). The environment variable takes precedence over the value in the file. If you deploy without it the next time, the value in the file applies again. If a value can't be used, the default applies and the log says so.
 
+## Download of the logo
+
+This repository doesn't contain the Spotify logo. The terms allow you to use it, but they don't allow passing that permission on to people who copy the repository. The first `npm run dev`, `npm run build`, or `npm run deploy` downloads the logo that Spotify offers on the page of its [Design & Branding Guidelines](https://developer.spotify.com/documentation/design), and saves it as `.spotify-logo.svg`. After that, this file is used. Don't add it to Git.
+
+If the logo can't be downloaded, or if its shape has changed, the command stops with an error. The card that you already published keeps working. To provide the logo yourself, get the zip file from "Download Full Logo" on the same page, and put the `Full_Logo_White_RGB.svg` in it at the root of the repository, with the name `.spotify-logo.svg`.
+
 ## Update the README of your copy
 
 The README of your fork or copy still shows the author's card at the top. Replace it with [your own card](embedding.md#github-readme), or remove it.
 
-<!-- Translated from docs/ja/setup.md (sha256: c39a22fa62aea8f2). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/setup.md (sha256: 2b886b7bde6eb9c1). Run `npm run docs:stamp` after updating. -->

@@ -66,6 +66,7 @@ jobs:
 
   # Build the same bundle that gets deployed, and check the configuration and bindings. Nothing is uploaded, and no credentials are needed
   # https://developers.cloudflare.com/cf/ci/
+  # The logo is a fictional one, so that no PR depends on Spotify's site. links.yml checks the download of the real one
   worker-bundle:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -82,7 +83,7 @@ jobs:
           cache: npm
 
       - run: npm ci --ignore-scripts
-      - run: npm run build
+      - run: npm run build -- --mode e2e
       - run: npx --no-install cf deploy --prebuilt --dry-run
 
   # Run the built Worker and open the card in Chromium. Spotify is replaced with fictional tracks (e2e/worker.ts)

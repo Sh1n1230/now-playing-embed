@@ -19,7 +19,7 @@ The public API is what users add to their pages or configure. Compatibility is j
 
 The following are internal and can change in any version.
 
-- Modules and functions in `src/`, and URLs that aren't in the table (`/health`, `/spotify-logo.svg`, and the demo page)
+- Modules and functions in `src/`, and URLs that aren't in the table (`/health` and the demo page)
 - The structure of the HTML, CSS, and SVG inside the card, and its colors and text
 - The body of error responses, logs, cache durations, and rate limits
 - Commands and dependencies for development
@@ -64,4 +64,4 @@ A released version never changes, and its tag is never moved. Mistakes are fixed
 
 Pre-releases (such as `1.0.0-rc.1`) and build metadata (`+` and what follows) aren't used.
 
-<!-- Translated from docs/ja/versioning.md (sha256: fac727b6cc14578c). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/versioning.md (sha256: 74e69389ae23d355). Run `npm run docs:stamp` after updating. -->

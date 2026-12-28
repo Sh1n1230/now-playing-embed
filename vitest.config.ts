@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
+import { FICTIONAL_LOGO } from './src/spec/fixtures.js';
+import { spotifyLogo } from './tools/spotifyLogo.js';
 
 export default defineConfig({
+  plugins: [spotifyLogo(() => FICTIONAL_LOGO)],
   test: {
     include: ['src/spec/**/*.test.ts'],
     // Do not leak mocks and environment variables even from test files that forget to import support.ts

@@ -116,9 +116,17 @@ describe('ci.yml', () => {
     expect(build?.env).toEqual({ TIME_ZONE: '${{ vars.TIME_ZONE }}', CARD_WIDTH: '${{ vars.CARD_WIDTH }}' });
   });
 
+  it('uses the real logo only in what it deploys, and checks weekly that the build can still get it', () => {
+    const builds = (job?: Job) =>
+      (job?.steps ?? []).flatMap(({ run = '' }) => (/npm run build/.test(run) ? [run] : []));
+    expect(builds(deploy)).toEqual(['npm run build']);
+    for (const run of Object.values(checks).flatMap(builds)) expect(run).toContain('--mode e2e');
+    expect(builds(load('links.yml').jobs['logo'])).toEqual(['npm run build']);
+  });
+
   it('checks the bundle without uploading it', () => {
     const runs = load('ci.yml').jobs['worker-bundle']?.steps.map((step) => step.run ?? '') ?? [];
-    expect(runs).toContain('npm run build');
+    expect(runs).toContain('npm run build -- --mode e2e');
     for (const run of runs.filter((command) => command.includes('cf deploy'))) expect(run).toContain('--dry-run');
     expect(runs.join('\n')).toContain('cf deploy --prebuilt --dry-run');
   });

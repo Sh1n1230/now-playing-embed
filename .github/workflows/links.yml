@@ -32,3 +32,22 @@ jobs:
             --exclude 'deploy\.workers\.cloudflare\.com/\?url='
             *.md docs/*.md docs/ja/*.md
           fail: true
+
+  # Every deployment downloads the Spotify logo (tools/spotifyLogo.ts). This finds out early if it has moved or changed
+  logo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_SEND_TELEMETRY: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+      - run: npm run build

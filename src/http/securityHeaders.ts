@@ -25,7 +25,7 @@ export const EMBED_PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'unsafe-inline'",
-  `img-src 'self' ${IMAGE_CSP_SOURCES}`,
+  `img-src ${IMAGE_CSP_SOURCES}`,
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
