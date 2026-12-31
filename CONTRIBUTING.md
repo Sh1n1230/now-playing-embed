@@ -39,9 +39,18 @@ If Spotify asks, there's a duty to disclose which tools were used, for what, and
 
 ## What you can change
 
-Feel free to experiment with the appearance, the ways to add the card, the setup, the tests, and the documents, and to propose changes. You can write issues and pull requests in English or Japanese.
+On 2027-01-07 this project goes into [maintenance mode](README.md). From then on, only these changes are accepted.
 
-The following can't be accepted, because Spotify's terms restrict them.
+- Bug fixes and security fixes
+- Dependency updates
+- Changes needed for Spotify's terms or API
+- Corrections to the documents
+
+Proposals for new features aren't accepted. If you need one, feel free to build it in a fork. Replies may take a while.
+
+Until then, you can also experiment with the appearance, the ways to add the card, the setup, the tests, and the documents, and propose changes. You can write issues and pull requests in English or Japanese.
+
+The following can't be accepted at any time, because Spotify's terms restrict them.
 
 - Features that pass track information to an LLM or other AI
 - Storing or aggregating the playback history
@@ -220,4 +229,4 @@ This guide and the design decisions are based on the following documents. Not ev
 | [Brutalist Web Design](https://brutalist-web.design/), [Motherfucking Website](https://motherfuckingwebsite.com/) | Light pages, readability, how links look, and a working back button |
 | [Just for Fun. No, Really.](https://justforfunnoreally.dev/) | Not aiming for users or revenue |
 
-<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: a7b75921067ccd61). Run `npm run docs:stamp` after updating. -->
+<!-- Translated from docs/ja/CONTRIBUTING.md (sha256: fac0709fb0086dcb). Run `npm run docs:stamp` after updating. -->
